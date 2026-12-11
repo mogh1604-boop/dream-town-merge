@@ -67,12 +67,12 @@ export const REGIONS = [
 ];
 
 export const NPCS = [
-  { name: 'نرگس خانم', face: '👩🏻', happy: '😊', surprised: '😮', line: 'سلام عزیزم! برای شروع روزم یه کاپوچینوی خوش‌عطر می‌خوام؛ روی دست‌پختت حساب کردم.' },
-  { name: 'آرمان', face: '🧑🏻', happy: '😄', surprised: '🤩', line: 'بعد از یه روز شلوغ، دلم یه چلوکباب درست‌وحسابی می‌خواد. می‌تونی آماده‌اش کنی؟' },
-  { name: 'عمو رحیم', face: '👨🏻‍🦳', happy: '😁', surprised: '😲', line: 'رفیق، یه چای ایرانی با نبات می‌چسبه! تازه دم و خوش‌رنگ باشه‌ها.' },
-  { name: 'رها', face: '👧🏻', happy: '🥰', surprised: '😯', line: 'من و دوستم برای عصرونه اومدیم؛ یه برش کیک شکلاتی و شیک خوشمزه می‌خوایم.' },
-  { name: 'خانم مهتاب', face: '👩🏻', happy: '😊', surprised: '✨', line: 'برای ناهار هوس قورمه‌سبزی کردم؛ از اون خوش‌عطرها که آدم رو یاد خونه می‌ندازه.' },
-  { name: 'استاد بهرام', face: '👨🏻‍🍳', happy: '🙂', surprised: '😮', line: 'من آشپز قدیمی‌ام؛ مواد اولیه تمیز و درست‌وحسابی می‌خوام تا یه غذای درجه‌یک از آب دربیاد.' },
+  { name: 'نرگس خانم', face: '👩🏻', happy: '😊', surprised: '😮', line: 'سلام، یه اسپرسو لطفاً.' },
+  { name: 'آرمان', face: '🧑🏻', happy: '😄', surprised: '🤩', line: 'سلام، یه پرس چلوکباب می‌خوام.' },
+  { name: 'عمو رحیم', face: '👨🏻‍🦳', happy: '😁', surprised: '😲', line: 'سلام، یه چای تازه‌دم لطفاً.' },
+  { name: 'رها', face: '👧🏻', happy: '🥰', surprised: '😯', line: 'سلام، یه کروسان تازه لطفاً.' },
+  { name: 'خانم مهتاب', face: '👩🏻', happy: '😊', surprised: '✨', line: 'سلام، یه برش کیک شکلاتی می‌خوام.' },
+  { name: 'استاد بهرام', face: '👨🏻‍🍳', happy: '🙂', surprised: '😮', line: 'سلام، یه سفارش ویژه از منوی شما دارم.' },
 ];
 
 function compatibleOrderNpcIndices(chain, level) {
@@ -93,45 +93,47 @@ function orderNpc(chain, level, seed = 0) {
 function orderNpcLine(npc, chain, level, seed = 0, extra = null) {
   const menuLines = {
     wood: {
-      3: ['یه شات اسپرسوی تازه می‌خوام؛ عطر قهوه‌اش باید حسابی بلند بشه.', 'برای شروع قرارمون یه اسپرسوی غلیظ و خوش‌عطر لطفاً.', 'یه اسپرسوی داغ می‌خوام؛ از همون قهوه‌های درست‌وحسابی خودت.'],
-      4: ['یه کاپوچینوی خوش‌فوم می‌خوام؛ فوم شیرش رو هم قشنگ دربیار.', 'برای عصرونه یه کاپوچینو با قهوه تازه و شیر گرم سفارش می‌دم.', 'یه کاپوچینوی خوش‌طعم برای میز کنار پنجره آماده می‌کنی؟'],
-      5: ['یه موکای شکلاتی می‌خوام؛ ترکیب قهوه و شکلاتش عالیه.', 'امروز هوس موکا کردم؛ نه خیلی تلخ، نه خیلی شیرین.', 'برای مهمونم یه موکای گرم و خوش‌عطر آماده کن.'],
-      6: ['یه لاته زعفرونی مخصوص غذامذا می‌خوام؛ امضای کافه‌ات باید معلوم باشه.', 'لاته زعفرونی رو با شیر لطیف و عطر زعفرون آماده می‌کنی؟', 'یه نوشیدنی ویژه می‌خوام؛ لاته زعفرونی انتخاب امروزمونه.'],
+      3: ['سلام، یه اسپرسو لطفاً.', 'یه شات اسپرسوی داغ می‌خوام.', 'اسپرسو دارید؟ یکی لطفاً.'],
+      4: ['یه کاپوچینو لطفاً.', 'کاپوچینو با فوم شیر می‌خوام.', 'یه کاپوچینوی گرم، ممنون.'],
+      5: ['یه موکای شکلاتی لطفاً.', 'موکا دارید؟ یکی می‌خوام.', 'یه موکای گرم و کم‌شیرین لطفاً.'],
+      6: ['یه لاته زعفرونی مخصوص می‌خوام.', 'لاته زعفرونی دارید؟ یکی لطفاً.', 'یه لاته زعفرونی خوش‌عطر لطفاً.'],
     },
     farm: {
-      3: ['یه کروسان تازه و برشته برای قهوه‌ام می‌خوام؛ لایه‌هاش ترد باشه.', 'کروسان تازه داری؟ برای صبحونه یه دونه خوش‌عطر کنار بذار.', 'یه کروسان گرم می‌خوام؛ همون شیرینی لایه‌ای خوشمزه.'],
-      4: ['یه مافین شکلاتی تازه برای عصرونه می‌خوام.', 'برای بچه‌ها چند تا مافین خوش‌طعم آماده کن؛ شکلاتی باشه لطفاً.', 'یه مافین نرم و تازه از ویترینت برام کنار بذار.'],
-      5: ['یه برش کیک شکلاتی با بافت نرم می‌خوام؛ خامه‌اش هم تازه باشه.', 'برای قرار عصرونه‌مون کیک شکلاتی انتخاب همیشگیه؛ یه برش لطفاً.', 'یه کیک شکلاتی خوشگل و تازه برای میز دونفره می‌خوام.'],
-      6: ['چیزکیک توت‌فرنگی مخصوص غذامذا رو می‌خوام؛ همون دسر خوش‌رنگت.', 'یه برش چیزکیک خنک با توت‌فرنگی تازه آماده می‌کنی؟', 'برای مهمون ویژه‌ام چیزکیک توت‌فرنگی می‌خوام.'],
+      3: ['یه کروسان تازه لطفاً.', 'کروسان دارید؟ یکی می‌خوام.', 'یه کروسان گرم برای من بذارید.'],
+      4: ['یه مافین شکلاتی لطفاً.', 'مافین شکلاتی تازه دارید؟', 'یه مافین برای عصرونه می‌خوام.'],
+      5: ['یه برش کیک شکلاتی لطفاً.', 'کیک شکلاتی دارید؟ یه برش می‌خوام.', 'یه برش کیک تازه برای من بذارید.'],
+      6: ['یه چیزکیک توت‌فرنگی لطفاً.', 'چیزکیک توت‌فرنگی دارید؟', 'یه برش چیزکیک خنک می‌خوام.'],
     },
     decor: {
-      3: ['یه پرس کباب کوبیده تازه و آبدار می‌خوام؛ خوب گریل شده باشه.', 'برای ناهار دو سیخ کوبیده خوش‌عطر سفارش می‌دم.', 'کباب کوبیده داغ و تازه داری؟ یه پرس برام آماده کن.'],
-      4: ['یه پرس برنج زعفرونی خوش‌عطر می‌خوام؛ دونه‌هاش جدا باشن.', 'چلو زعفرونی غذامذا رو برای میز خانواده آماده کن.', 'یه برنج ایرانی خوش‌پخت با ته‌دیگ طلایی می‌خوام.'],
-      5: ['یه سینی کباب با دورچین گوجه و سبزی می‌خوام؛ برای دو نفره.', 'برای ناهار خانوادگی یه سینی کباب و دورچین سفارش می‌دم.', 'کباب رو با گوجه گریل‌شده و سبزی تازه سرو کن، لطفاً.'],
-      6: ['یه چلوکباب کوبیده ویژه می‌خوام؛ همون طعم اصیل ایرانی.', 'چلوکباب مخصوص غذامذا رو برای مهمونام آماده کن.', 'یه پرس چلوکباب کامل با برنج زعفرونی و دورچین سفارش می‌دم.'],
+      3: ['یه پرس کباب کوبیده لطفاً.', 'دو سیخ کوبیده با نون می‌خوام.', 'کباب کوبیده تازه دارید؟ یه پرس.'],
+      4: ['یه چلو زعفرونی کنار غذا می‌خوام.', 'یه پرس برنج زعفرونی لطفاً.', 'چلو زعفرونی تازه دارید؟'],
+      5: ['یه سینی کباب با دورچین لطفاً.', 'سینی کباب دو نفره می‌خوام.', 'کباب با گوجه گریل‌شده، ممنون.'],
+      6: ['یه چلوکباب ویژه لطفاً.', 'یه پرس چلوکباب کامل می‌خوام.', 'چلوکباب مخصوص دارید؟ یکی لطفاً.'],
     },
     nature: {
-      3: ['یه استکان چای ایرانی تازه‌دم می‌چسبه؛ پررنگ و خوش‌رنگ باشه.', 'یه چای تازه‌دم می‌خوام؛ قند یا نبات هم کنارش عالیه.', 'برای بعد از غذا یه استکان چای داغ لطفاً.'],
-      4: ['یه چای هل‌دار خوش‌عطر می‌خوام؛ عطر هلش ملایم باشه.', 'چای با هل تازه دم می‌کنی؟ یه سینی کوچیک لطفاً.', 'یه چای معطر با هل برای میز مهمونام می‌خوام.'],
-      5: ['یه دمنوش نعناع تازه می‌خوام؛ سبک و آرامش‌بخش.', 'برای عصرونه دمنوش نعناع سفارش می‌دم؛ عطرش عالیه.', 'یه دمنوش خوش‌رنگ با نعناع برای من آماده کن.'],
-      6: ['یه سینی چای ایرانی برای دو نفر می‌خوام؛ مرتب و خوش‌سرو.', 'برای مهمونام سینی چای با استکان‌های خوش‌رنگ آماده می‌کنی؟', 'یه سینی چای کامل برای میز خانوادگی لازم دارم.'],
+      3: ['یه استکان چای تازه‌دم لطفاً.', 'یه چای ایرانی پررنگ می‌خوام.', 'یه چای داغ بعد از غذا لطفاً.'],
+      4: ['یه چای هل‌دار لطفاً.', 'چای با هل تازه دارید؟', 'یه سینی چای معطر می‌خوام.'],
+      5: ['یه دمنوش نعناع لطفاً.', 'دمنوش نعناع تازه دارید؟', 'یه دمنوش گرم برای من بیارید.'],
+      6: ['یه سینی چای دو نفره لطفاً.', 'برای دو نفر چای می‌خوام.', 'یه سینی چای ایرانی آماده می‌کنید؟'],
     },
     kitchen: {
-      5: ['یه قورمه‌سبزی جاافتاده می‌خوام؛ با سبزی خوش‌عطر و لوبیای پخته.', 'برای ناهار خورش قورمه‌سبزی غذامذا رو سفارش می‌دم؛ جاافتاده باشه.', 'یه کاسه قورمه‌سبزی داغ و خوش‌عطر برای من آماده کن.'],
-      6: ['یه چلوخورش قورمه‌سبزی کامل می‌خوام؛ برنج ایرانی و خورش جاافتاده.', 'ناهار امروز چلوخورش قورمه‌سبزیه؛ با ته‌دیگ هم عالی می‌شه.', 'یه پرس چلوخورش قورمه‌سبزی مخصوص غذامذا برای میز ما بیار.'],
+      5: ['یه کاسه قورمه‌سبزی لطفاً.', 'قورمه‌سبزی جاافتاده دارید؟ یه پرس.', 'یه خورش قورمه‌سبزی داغ می‌خوام.'],
+      6: ['یه چلوخورش قورمه‌سبزی لطفاً.', 'چلوخورش کامل می‌خوام، ممنون.', 'یه پرس چلوخورش با برنج ایرانی لطفاً.'],
     },
     craft: {
-      4: ['یه شیک شکلات غلیظ می‌خوام؛ با شیر سرد و بستنی.', 'برای عصرونه یه شیک شکلات خنک و خوشمزه سفارش می‌دم.', 'یه شیک شکلات حسابی خنک برام آماده کن.'],
-      5: ['یه شیک توت‌فرنگی با میوه تازه می‌خوام؛ خوش‌رنگ و خنک.', 'امروز دلم شیک توت‌فرنگی می‌خواد؛ با بستنی لطفاً.', 'برای میز دوستامون دو تا شیک توت‌فرنگی سفارش می‌دم.'],
-      6: ['یه شیک پسته‌ای ویژه غذامذا می‌خوام؛ خنک و غلیظ.', 'شیک پسته‌ای با طعم اصیل و بستنی تازه آماده می‌کنی؟', 'برای مهمون ویژه‌ام شیک پسته‌ای سفارش می‌دم.'],
+      4: ['یه شیک شکلات خنک لطفاً.', 'شیک شکلات دارید؟ یکی می‌خوام.', 'یه شیک غلیظ با شیر سرد لطفاً.'],
+      5: ['یه شیک توت‌فرنگی لطفاً.', 'شیک توت‌فرنگی با بستنی می‌خوام.', 'یه شیک میوه‌ای خنک لطفاً.'],
+      6: ['یه شیک پسته‌ای ویژه لطفاً.', 'شیک پسته‌ای دارید؟ یکی می‌خوام.', 'یه شیک پسته‌ای غلیظ ممنون.'],
     },
   };
-  const choices = menuLines[chain]?.[level] || ['یه سفارش خوشمزه از منوی غذامذا می‌خوام؛ روی سلیقه‌ات حساب کردم.', 'برای میز ما یه خوراکی تازه و خوش‌طعم آماده می‌کنی؟', 'از منوی امروزت یه انتخاب خوشمزه برام کنار بذار.'];
+  const choices = menuLines[chain]?.[level] || ['سلام، از منوی شما یه سفارش خوشمزه می‌خوام.'];
   let line = choices[Math.abs(seed) % choices.length];
-  if (extra) line += ` در کنارش ${itemInfo({ chain: extra.chain, level: extra.level })?.name || 'یه محصول خوشمزه دیگه'} هم آماده کن.`;
+  const extras = (Array.isArray(extra) ? extra : extra ? [extra] : [])
+    .map((item) => itemInfo({ chain: item.chain, level: item.level })?.name)
+    .filter(Boolean);
+  if (extras.length) line = `${line.replace(/[.!؟]+$/, '')}؛ در کنارش ${extras.join(' و ')} هم لطفاً.`;
   return line;
 }
-
 const clone = (value) => JSON.parse(JSON.stringify(value));
 const emptyBoard = (size = COLS * START_ROWS) => Array(size).fill(null);
 const makeItem = (chain, level, serial) => ({ id: `${chain}-${level}-${serial}`, chain, level });
@@ -236,8 +238,8 @@ export function createInitialState(now = Date.now()) {
     createdAt: now,
   };
   state.orders = [
-    { id: 'welcome-1', npc: { ...clone(NPCS[0]), line: 'برای شروع روزم یه قهوه خوش‌عطر می‌خوام. دو دونه قهوه رو آماده کن و سفارش اولمون رو با هم آماده کنیم!' }, requires: [{ chain: 'wood', level: 3, qty: 1 }], reward: { coins: 190_000, xp: 28, gems: 0, keys: {} }, delivered: false },
-    { id: 'welcome-2', npc: { ...clone(NPCS[3]), line: 'حالا نوبت یه عصرونه خوشمزه‌ست! کروسان تازه رو آماده کن تا ویترین غذامذا اولین شیرینی‌ش رو داشته باشه.' }, requires: [{ chain: 'farm', level: 3, qty: 1 }], reward: { coins: 150_000, xp: 26, gems: 0, keys: {} }, delivered: false },
+    { id: 'welcome-1', npc: { ...clone(NPCS[0]), line: 'سلام، یه اسپرسو لطفاً.' }, requires: [{ chain: 'wood', level: 3, qty: 1 }], reward: { coins: 190_000, xp: 28, gems: 0, keys: {} }, delivered: false },
+    { id: 'welcome-2', npc: { ...clone(NPCS[3]), line: 'سلام، یه کروسان تازه لطفاً.' }, requires: [{ chain: 'farm', level: 3, qty: 1 }], reward: { coins: 150_000, xp: 26, gems: 0, keys: {} }, delivered: false },
   ];
   return state;
 }
@@ -457,7 +459,9 @@ export function createOrder(state, id = `order-${state.serial++}`) {
   // From level 4 onward, some customers place a two-product request.
   // Each requested chain is already unlocked and uses a customer-facing menu item.
   const secondaryEligible = accessible.filter((key) => key !== chain);
-  if (state.level >= 4 && secondaryEligible.length && seed % 3 === 0) {
+  const vip = state.level >= 8 && seed % 7 === 0;
+  const multiOrderDivisor = state.level >= 12 ? 2 : state.level >= 8 ? 3 : 4;
+  if (state.level >= 4 && secondaryEligible.length && (vip || seed % multiOrderDivisor === 0)) {
     const secondChain = secondaryEligible[(seed + 1) % secondaryEligible.length];
     const secondMinLevel = secondChain === 'kitchen' ? 5 : secondChain === 'craft' ? 4 : 3;
     const secondMaxLevel = Math.max(secondMinLevel, Math.min(6, secondMinLevel + Math.floor(Math.max(0, state.level - 1) / 3)));
@@ -465,16 +469,17 @@ export function createOrder(state, id = `order-${state.serial++}`) {
     requires.push({ chain: secondChain, level: secondLevel, qty: 1 });
   }
   const npc = orderNpc(chain, level, state.ordersDone + state.orders.length + seed);
-  const npcData = { ...clone(npc), line: orderNpcLine(npc, chain, level, seed, requires[1] || null) };
+  const npcData = { ...clone(npc), line: orderNpcLine(npc, chain, level, seed, requires.slice(1)) };
   const requestedValue = requires.reduce((sum, req) => sum + menuPriceToman(req.chain, req.level) * req.qty, 0);
   const levelFactor = 1 + Math.min(1.2, Math.max(0, state.level - 1) * 0.025);
   const streakBonus = Math.min(80_000, Math.floor(state.ordersDone / 8) * 5_000);
   const menuTip = Math.round(requestedValue * 0.06);
   const multiDishBonus = requires.length > 1 ? 25_000 : 0;
-  const coins = Math.ceil((requestedValue + (menuTip + streakBonus + multiDishBonus) * levelFactor) / 1_000) * 1_000;
-  const reward = { coins, xp: 16 + level * 7 + (requires.length > 1 ? 8 : 0) + (state.renovationCycle || 0) * 2, gems: state.ordersDone % 6 === 5 ? 1 : 0, keys: {} };
+  const vipBonus = vip ? 0.15 : 0;
+  const coins = Math.ceil((requestedValue + (menuTip + streakBonus + multiDishBonus) * levelFactor) * (1 + vipBonus) / 1_000) * 1_000;
+  const reward = { coins, xp: 16 + level * 7 + (requires.length > 1 ? 8 : 0) + (vip ? 10 : 0) + (state.renovationCycle || 0) * 2, gems: state.ordersDone % 6 === 5 ? 1 : 0, keys: {} };
   if (state.ordersDone > 0 && state.ordersDone % 5 === 4) reward.keys.bronze = 1;
-  return { id, npc: npcData, requires, reward, delivered: false };
+  return { id, npc: npcData, requires, reward, delivered: false, kind: vip ? 'vip' : (requires.length > 1 ? 'combo' : 'standard') };
 }
 
 export function fulfillOrder(state, orderId) {
@@ -701,10 +706,11 @@ export function upgradeBoard(state, currency = 'coins') {
 }
 
 export function purchaseCosmetic(state, cosmeticId) {
-  const catalog = { lantern: { cost: 8, name: 'فانوس زرین' }, turquoise: { cost: 12, name: 'فیروزه ایرانی' }, seasonal: { cost: 16, name: 'جشن بهار' } };
+  const catalog = { lantern: { cost: 8, unlockLevel: 3, name: 'فانوس زرین' }, turquoise: { cost: 12, unlockLevel: 6, name: 'نشان فیروزه‌ای' }, seasonal: { cost: 16, unlockLevel: 10, name: 'تاج گل بهاری' } };
   const item = catalog[cosmeticId];
   if (!item) return { ok: false, reason: 'invalid' };
   if (state.cosmetics.unlocked.includes(cosmeticId)) return { ok: false, reason: 'owned' };
+  if (state.level < item.unlockLevel) return { ok: false, reason: 'locked', level: item.unlockLevel };
   if (state.gems < item.cost) return { ok: false, reason: 'funds', cost: item.cost };
   state.gems -= item.cost;
   state.cosmetics.unlocked.push(cosmeticId);

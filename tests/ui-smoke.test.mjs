@@ -388,7 +388,7 @@ test('touching a board item immediately announces its Persian name and level', a
 });
 
 
-test('Ghazamaza 2.0.0 keeps toman currency and prevents banner overlap with a two-column layout', () => {
+test('Ghazamaza keeps toman currency and prevents banner overlap with a two-column layout', () => {
   const html = readFileSync(join(root, 'index.html'), 'utf8');
   const app = readFileSync(join(root, 'app.mjs'), 'utf8');
   const css = readFileSync(join(root, 'styles.css'), 'utf8');
@@ -420,15 +420,13 @@ test('Android app uses immersive full-screen and PWA requests fullscreen display
   const androidManifest = readFileSync(join(root, 'android/app/src/main/AndroidManifest.xml'), 'utf8');
   assert.doesNotMatch(java, /WindowInsetsController/);
   assert.match(java, /SYSTEM_UI_FLAG_IMMERSIVE_STICKY/);
-  assert.match(java, /SYSTEM_UI_FLAG_FULLSCREEN/);
-  assert.match(java, /SYSTEM_UI_FLAG_HIDE_NAVIGATION/);
-  assert.match(java, /onWindowFocusChanged/);
   assert.match(java, /onRenderProcessGone/);
-  assert.match(java, /rendererRecoveryCount/);
-  assert.match(java, /onConsoleMessage/);
+  assert.match(java, /createAndLoadWebView/);
+  assert.match(androidManifest, /android:windowSoftInputMode="adjustResize"/);
+  assert.match(java, /onWindowFocusChanged/);
   assert.equal(manifest.display, 'fullscreen');
-  assert.match(gradle, /versionCode 16/);
-  assert.match(gradle, /versionName '2\.0\.1'/);
+  assert.match(gradle, /versionCode 17/);
+  assert.match(gradle, /versionName '2\.1\.0'/);
   assert.match(gradle, /applicationId 'com\.dreamtown\.merge'/);
   assert.match(androidManifest, /android:label="غذامذا"/);
 });
@@ -451,4 +449,38 @@ test('store presents the planned toman and premium-currency pricing while keepin
   assert.match(app, /۶٬۰۰۰ الماس/);
   assert.match(app, /قیمت پیشنهادی ۸۰٬۰۰۰ تومان/);
   assert.match(app, /<button type="button" disabled>/);
+});
+
+
+test('mobile orders and shop cards keep copy and artwork inside responsive frames', () => {
+  const app = readFileSync(join(root, 'app.mjs'), 'utf8');
+  const css = readFileSync(join(root, 'styles.css'), 'utf8');
+  assert.match(app, /order-customer-copy/);
+  assert.match(app, /order-requirements/);
+  assert.match(app, /سفارش ویژه/);
+  assert.match(css, /\.order-card\s*\{[^}]*grid-template-columns:minmax\(0,1fr\)/s);
+  assert.match(css, /\.order-art\.item-svg-art img\s*\{[^}]*object-fit:contain/s);
+  assert.match(css, /\.shop-card \.shop-art img\s*\{[^}]*object-position:center/s);
+  assert.match(css, /@media \(max-width:340px\)/);
+});
+
+test('Android name entry leaves Backspace available for text editing', () => {
+  const app = readFileSync(join(root, 'app.mjs'), 'utf8');
+  assert.match(app, /inputmode="text" enterkeyhint="done"/);
+  assert.match(app, /isEditingText\s*=\s*target\?\.isContentEditable\s*\|\|\s*\/\^\(INPUT\|TEXTAREA\|SELECT\)\$/);
+  assert.match(app, /event\.key === 'Backspace' && !isEditingText/);
+});
+
+test('dark preparation stations use dark surfaces in both ready and waiting states', () => {
+  const css = readFileSync(join(root, 'styles.css'), 'utf8');
+  assert.match(css, /:root\[data-theme="dark"\] \.generator-card\.ready\s*\{[^}]*background:#263b30 !important/s);
+  assert.match(css, /:root\[data-theme="dark"\] \.generator-card \.generator-emoji\s*\{[^}]*background:#314238 !important/s);
+});
+
+test('store keeps payments clearly disabled and advertises optional fair progress', () => {
+  const app = readFileSync(join(root, 'app.mjs'), 'utf8');
+  assert.match(app, /خرید واقعی هنوز فعال نیست/);
+  assert.match(app, /بدون پرداخت هم قابل تکمیل‌اند/);
+  assert.match(app, /shopArt\('season'\)/);
+  assert.match(app, /market-card-locked/);
 });

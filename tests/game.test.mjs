@@ -300,6 +300,7 @@ test('jewelry unlocks distinct gameplay perks through active order rewards', () 
   for (const [cosmetic, field] of [['lantern','coins'],['turquoise','xp'],['seasonal','coins']]) {
     const state = createInitialState(now);
     state.gems = 100;
+    state.level = { lantern:3, turquoise:6, seasonal:10 }[cosmetic];
     assert.equal(purchaseCosmetic(state, cosmetic).ok, true);
     const order = state.orders[0];
     const original = { ...order.reward };
@@ -601,4 +602,33 @@ test('v4 saves migrate legacy coin balances and pending orders to toman without 
   assert.equal(migrated.orders[0].reward.coins, 70_000);
   assert.equal(migrated.level, old.level);
   assert.equal(migrated.gems, old.gems);
+});
+
+
+test('customer orders become more varied at higher levels and VIP orders pay a clear bonus', () => {
+  const early = createInitialState(now);
+  const easyOrders = Array.from({ length: 30 }, (_, i) => createOrder({ ...early, orders: [], serial: i + 1, ordersDone: i }, `easy-${i}`));
+  assert.ok(easyOrders.every((order) => order.kind === 'standard'));
+  assert.ok(easyOrders.every((order) => order.requires.length === 1));
+
+  const advanced = createInitialState(now);
+  advanced.level = 10;
+  const orders = Array.from({ length: 70 }, (_, i) => createOrder({ ...advanced, orders: [], serial: i + 1, ordersDone: i }, `advanced-${i}`));
+  const vip = orders.filter((order) => order.kind === 'vip');
+  assert.ok(vip.length > 0);
+  assert.ok(vip.every((order) => order.requires.length === 2));
+  assert.ok(vip.every((order) => order.reward.xp >= 10));
+  assert.ok(vip.every((order) => order.npc.line.length <= 110));
+});
+
+
+test('special cafe decorations unlock by level before they can be obtained with gems', () => {
+  const state = createInitialState(now);
+  state.gems = 100;
+  assert.equal(purchaseCosmetic(state, 'lantern').reason, 'locked');
+  assert.equal(purchaseCosmetic(state, 'turquoise').reason, 'locked');
+  assert.equal(purchaseCosmetic(state, 'seasonal').reason, 'locked');
+  state.level = 3;
+  assert.equal(purchaseCosmetic(state, 'lantern').ok, true);
+  assert.equal(purchaseCosmetic(state, 'turquoise').reason, 'locked');
 });

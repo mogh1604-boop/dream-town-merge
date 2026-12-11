@@ -23,6 +23,11 @@ test('Ghazamaza logo, cafe stages, six shop icons, music and SFX are packaged', 
   assert.ok(statSync(join(root,'regions','welcome-cafe.svg')).size > 1000);
   assert.ok(statSync(join(root,'regions','ghazamaza-interior.svg')).size > 1000);
   for (const name of ['gem','coin','chest','key','pass','cosmetic']) assert.ok(existsSync(join(root,'shop',`${name}.svg`)));
+  for (const name of ['starter','crystal','coins','key','season','lantern']) {
+    const path = join(root,'shop','2026',`${name}.webp`);
+    assert.ok(existsSync(path), path);
+    assert.ok(statSync(path).size > 10000, path);
+  }
   for (let i=0;i<6;i++) for (let j=0;j<4;j++) assert.ok(statSync(join(root,'audio','music',`region-${i}-${j}.ogg`)).size > 4000);
   for (const name of ['tap','merge','reward','chest','order','levelup','coin','fail','notification']) assert.ok(statSync(join(root,'audio','sfx',`${name}.ogg`)).size > 1000);
   for (let i=1;i<=6;i++) assert.ok(statSync(join(root,'audio','sfx',`merge-${i}.ogg`)).size > 1000);
@@ -31,9 +36,10 @@ test('offline font files and service worker are bundled for the new brand', () =
   for (const weight of ['Regular','Medium','SemiBold','Bold']) assert.ok(statSync(join(root,'fonts',`Vazirmatn-${weight}.woff2`)).size > 10000);
   assert.ok(existsSync(join(root,'fonts','OFL-Vazirmatn.txt')));
   const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-  assert.match(sw, /ghazamaza-full-v20/);
+  assert.match(sw, /ghazamaza-full-v21/);
   assert.match(sw, /items\/\$\{c\}_\$\{i\+1\}\.webp/);
   assert.match(sw, /Vazirmatn-Regular\.woff2/);
+  assert.match(sw, /assets\/shop\/2026\/\$\{x\}\.webp/);
 });
 test('ten profile portraits remain available offline', () => {
   for (const name of ['boy-child','girl-child','boy-teen','girl-teen','young-man','young-woman','middle-man','middle-woman','elder-man','elder-woman']) {
