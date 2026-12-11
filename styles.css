@@ -867,3 +867,64 @@ select,
 textarea {
   font-family: var(--font-game) !important;
 }
+
+/* v1.0.1 - mobile stability and tutorial polish */
+html, body {
+  overflow-x: clip;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.app-shell {
+  overflow-x: clip;
+  overflow-y: visible;
+}
+.main-content {
+  touch-action: pan-y;
+  overscroll-behavior-y: auto;
+}
+.modal {
+  min-height: 0;
+}
+.modal-body {
+  min-height: 0;
+  flex: 1 1 auto;
+  -webkit-overflow-scrolling: touch;
+}
+.coach-card {
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: center;
+}
+.coach-avatar {
+  width: 64px;
+  height: 78px;
+}
+.coach-copy {
+  overflow-wrap: anywhere;
+}
+.tutorial-focus {
+  outline: 2px solid rgba(220, 167, 78, .8) !important;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px rgba(220, 167, 78, .13) !important;
+  animation: none !important;
+}
+#overlay-root[data-tutorial-open="true"] .modal {
+  max-height: min(52dvh, 410px);
+}
+@media (max-width: 380px) {
+  .coach-card {
+    grid-template-columns: 54px minmax(0, 1fr);
+    gap: 8px;
+    padding: 8px;
+  }
+  .coach-avatar {
+    width: 54px;
+    height: 68px;
+  }
+  .banner-copy {
+    min-width: 0;
+  }
+  .banner-copy h1,
+  .banner-copy p {
+    overflow-wrap: anywhere;
+  }
+}
