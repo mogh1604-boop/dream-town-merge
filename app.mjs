@@ -64,12 +64,13 @@ function requestPlayerName(editing = false) {
 const TUTORIAL_STEPS = [
   { target: '.topbar', title: 'سطح و دارایی‌های شهرک', text: 'سلام {name} جان! من نرگسم و قدم‌به‌قدم کنارت هستم. این نوار همیشه بالای صفحه می‌مونه؛ سطح، سکه و الماس‌هات رو همین‌جا می‌بینی.', hint: 'با اسکرول صفحه هم این نوار در دسترس می‌ماند.' },
   { target: '#board', title: 'تخته ادغام؛ محل ساخت آیتم‌های تازه', text: 'دو آیتم هم‌نام و هم‌سطح را روی هم بکش تا به سطح بالاتر تبدیل شوند. اگر کشیدن سخت بود، یک آیتم را لمس کن و سپس همتای آن را انتخاب کن. با لمس هر آیتم، نامش را می‌بینی. ادغام دستی رایگان است و توان کمکی مصرف نمی‌کند.', hint: 'دو آیتم یکسان را پیدا کن و با هم ترکیب کن.' },
-  { target: '#generators', title: 'کارگاه‌ها برایت آیتم می‌سازند', text: 'کارگاه چوب، باغچه، گلخانه و چشمه سنگی در گذر زمان محصول تولید می‌کنند. وقتی آماده شدند، روی دریافت بزن تا آیتم وارد تخته شود.', hint: 'تولید خودکار است؛ دریافت محصول با توست.' },
+  { target: '#generators', title: 'کارگاه‌ها برایت آیتم می‌سازند', text: 'کارگاه چوب، باغچه، گلخانه، چشمه سنگی و در سطح‌های بالاتر آشپزخانه محلی و کارگاه صنایع دستی در گذر زمان محصول تولید می‌کنند. وقتی آماده شدند، روی دریافت بزن تا آیتم وارد تخته شود.', hint: 'تولید خودکار است؛ دریافت محصول با توست.' },
   { target: '.nav-item[data-action="orders"]', title: 'سفارش‌ها؛ هدف اصلی تو', text: 'مشتری‌ها آیتم مشخصی می‌خواهند. روی سفارش‌ها بزن، مواد لازم را ببین، آن‌ها را با ادغام و تولید بساز و وقتی همه آماده شد سفارش را تحویل بده تا سکه و تجربه بگیری.', hint: 'هر سفارش، یک هدف روشن برای ادغام‌هایت می‌دهد.' },
   { target: '.nav-item[data-action="warehouse"]', title: 'انبار برای خلوت‌کردن تخته', text: 'اگر خانه‌های تخته کم شد، آیتم‌های اضافی را به انبار بفرست. هر زمان لازم داشتی می‌توانی آن‌ها را به تخته برگردانی.', hint: 'خانه خالی یعنی فرصت بیشتر برای ادغام.' },
   { target: '.nav-item[data-action="regions"]', title: 'مناطق؛ دلیل ساختن شهرک', text: 'با تکمیل هدف‌های بازسازی، بخش‌های تازه‌ای از شهرک را آباد می‌کنی. پنل بازسازی در صفحه اصلی هم نشان می‌دهد برای قدم بعدی چه چیزی لازم داری.', hint: 'سفارش‌ها و ادغام‌ها به بازسازی شهر کمک می‌کنند.' },
   { target: '.stamina-count', title: 'توان کمکی؛ ابزارهای یک‌لمسی', text: 'توان کمکی برای مرتب‌سازی تخته و جمع‌آوری یک‌جای محصولات کارگاه‌ها مصرف می‌شود؛ هر بار یک واحد. حداکثر ۵ واحد داری و هر ۵ دقیقه، یک واحد به‌طور خودکار برمی‌گردد. ادغام دستی و دریافت تکی محصول به توان نیاز ندارند. مقدار باقی‌مانده را بالای بخش کارگاه‌ها می‌بینی.', hint: 'توان کمکی محدود است؛ آن را برای زمانی نگه دار که واقعاً لازم داری.' },
   { target: '.nav-item[data-action="shop"]', title: 'فروشگاه و ابزارهای کمکی', text: 'از فروشگاه می‌تونی امکانات و زینت‌های شهرکت رو ببینی. توی مغازه کوچیک هم آیتم‌های پایه رو با سکه می‌خری. قیمت و موجودی همیشه قبل از خرید مشخصه.', hint: 'قبل از خرج‌کردن، قیمت و کاربرد را بررسی کن.' },
+  { target: '.encyclopedia-tool', title: 'دانشنامه آیتم‌ها و دستور ساخت', text: 'در دانشنامه می‌بینی هر زنجیره از چه آیتم‌هایی ساخته می‌شود، دو آیتم هم‌سطح چطور به مرحله بعد می‌رسند و کدام محصولات را هنوز کشف نکرده‌ای.', hint: 'هر بار محصول تازه‌ای بسازی، اینجا ثبت می‌شود.' },
   { target: '.settings-btn', title: 'هدیه‌ها، صندوقچه‌ها و تنظیمات', text: 'هدیه روزانه، صندوقچه‌ها، دستاوردها و گذر فصل جایزه‌های جانبی دارند. از تنظیمات هم می‌توانی حالت تاریک، صدا و اجرای دوباره آموزش را مدیریت کنی. حالا آماده‌ای شهرک را بسازی!', hint: 'هر وقت خواستی، آموزش را دوباره ببین.' },
 ];
 function applyTheme() { if (document.documentElement) document.documentElement.dataset.theme = state.settings.theme === 'dark' ? 'dark' : 'light'; }
@@ -81,7 +82,20 @@ function renderTutorialStep() {
   clearTutorialHighlight();
   if (!step) { state.tutorial.completed = true; state.tutorial.step = 0; saveState(); closeModal(); toast('آفرین! حالا می‌توانی شهرک را خودت بسازی.'); return; }
   const target = document.querySelector(step.target);
-  if (target) { tutorialTarget = target; target.classList.add('tutorial-focus'); target.scrollIntoView?.({ behavior: 'smooth', block: 'center' }); }
+  if (target) {
+    tutorialTarget = target;
+    target.classList.add('tutorial-focus');
+    // Keep fixed HUD/navigation targets in place; scroll only the document for content targets.
+    const fixedTarget = target.matches('.topbar, .bottom-nav, .nav-item, .settings-btn');
+    if (!fixedTarget && typeof window !== 'undefined') {
+      const rect = target.getBoundingClientRect();
+      const safeTop = 92;
+      const safeBottom = window.innerHeight - 190;
+      if (rect.top < safeTop || rect.bottom > safeBottom) {
+        window.scrollBy({ top: rect.top - safeTop, behavior: 'smooth' });
+      }
+    }
+  }
   const progress = `${formatFa(state.tutorial.step + 1)} از ${formatFa(TUTORIAL_STEPS.length)}`;
   const body = `<div class="coach-card"><div class="coach-avatar"><img src="assets/npcs/narges-happy.webp" alt="نرگس، راهنمای شهرک"></div><div class="coach-copy"><span class="coach-kicker">راهنمای قدم‌به‌قدم · ${progress}</span><h3>${step.title}</h3><p>${personalize(step.text)}</p><small>${personalize(step.hint)}</small></div></div><div class="coach-progress"><i style="width:${((state.tutorial.step + 1) / TUTORIAL_STEPS.length) * 100}%"></i></div>`;
   openModal('آموزش شهرک', body, { action: 'tutorial', footer: `<button class="secondary-btn" data-action="tutorial-pause">بستن آموزش و ورود به بازی</button><button class="primary-btn" data-action="tutorial-next">${state.tutorial.step === TUTORIAL_STEPS.length - 1 ? 'پایان آموزش' : 'مرحله بعد'}</button>` });
@@ -195,9 +209,12 @@ function npcPortrait(npc, mood = 'neutral') {
 }
 function shopArt(name) { return `assets/shop/${name}.svg`; }
 function itemPicture(item, className = 'item-art') {
-  const row = ['wood','farm','decor','nature'].indexOf(item.chain);
+  const info = itemInfo(item);
+  const atlasChains = ['wood','farm','decor','nature'];
+  const row = atlasChains.indexOf(item.chain);
   const col = Math.max(0, Math.min(5, item.level - 1));
-  return `<span class="${className} item-atlas" role="img" aria-label="${itemInfo(item)?.name || 'آیتم'}" style="background-position:${col * 20}% ${row * (100 / 3)}%"></span>`;
+  if (row < 0) return `<span class="${className} item-emoji-art" role="img" aria-label="${info?.name || 'آیتم'}">${info?.emoji || '✨'}</span>`;
+  return `<span class="${className} item-atlas" role="img" aria-label="${info?.name || 'آیتم'}" style="background-position:${col * 20}% ${row * (100 / 3)}%"></span>`;
 }
 function animateCoinFlight(source) {
   if (!source || typeof document.createElement !== 'function' || !document.body) return;
@@ -225,10 +242,10 @@ function renderTown() {
   const region = currentRegion();
   const banner = $('.town-banner');
   banner.className = `town-banner region-${region.palette} cosmetic-${state.cosmetics.active || 'default'}`;
-  $('#region-caption').textContent = region.story;
+  $('#region-caption').textContent = state.allRegionsCompleted && state.renovationCycle > 0 ? `دوره بازسازی ${formatFa(state.renovationCycle)}؛ قصر رویایی را دوباره زیباتر کن.` : region.story;
   const greeting = $('#welcome-greeting');
   if (greeting) greeting.textContent = playerName() ? `سلام ${playerName()} جان، خوش اومدی!` : 'به شهرک خودت خوش اومدی';
-  $('#region-progress-label').textContent = 'بازسازی ' + region.name;
+  $('#region-progress-label').textContent = state.allRegionsCompleted && state.renovationCycle > 0 ? 'بازسازی دوباره قصر رویایی' : 'بازسازی ' + region.name;
   const progress = Math.min(100, state.regionProgress / region.goal * 100);
   $('#region-progress-bar').style.width = `${progress}%`;
   $('#region-progress-count').textContent = `${formatFa(state.regionProgress)} از ${formatFa(region.goal)}`;
@@ -270,7 +287,7 @@ function renderBoard() {
 function renderGenerators() {
   syncGeneratorProduction(state);
   const now = Date.now();
-  $('#generators').innerHTML = Object.entries(state.generators).map(([chain, generator]) => {
+  $('#generators').innerHTML = Object.entries(state.generators).filter(([chain]) => (CHAINS[chain]?.generatorUnlockLevel || 1) <= state.level).map(([chain, generator]) => {
     const info = CHAINS[chain];
     const remaining = Math.max(0, generator.readyAt - now);
     const stored = generator.stored || 0;
@@ -426,17 +443,42 @@ function renderRegions() {
   const cards = REGIONS.map((region, index) => {
     const unlocked = index <= state.regionIndex;
     const active = index === state.regionIndex;
-    const completed = index < state.regionIndex || (index === state.regionIndex && state.allRegionsCompleted);
+    const completed = index < state.regionIndex || (index === state.regionIndex && state.allRegionsCompleted && state.renovationCycle === 0);
     const progress = index < state.regionIndex ? region.goal : active ? state.regionProgress : 0;
     const status = completed ? '✓' : active ? '📍' : '🔒';
     const built = Math.min(progress, region.builds.length);
-    const nextBuild = region.builds[built] || 'تمام ساختمان‌ها تکمیل شده‌اند';
+    const nextBuild = region.builds[built] || (index === REGIONS.length - 1 && state.renovationCycle > 0 ? 'مرحله بازسازی دوباره قصر' : 'تمام ساختمان‌ها تکمیل شده‌اند');
     const stars = completed ? 3 : unlocked ? Math.min(3, Math.floor((progress / region.goal) * 3)) : 0;
     const starRow = `<div class="region-stars">${Array.from({length:3},(_,i)=>`<span class="${i < stars ? 'earned' : ''}">★</span>`).join('')}</div>`;
-    return `<article class="region-card ${unlocked ? '' : 'locked'} ${active ? 'active-region' : ''}"><div class="region-art"><img src="assets/regions/${region.id}.svg" alt="${region.name}"></div><div class="region-copy"><b>${region.name}</b><p>${region.subtitle}</p><small>${unlocked ? `بازسازی ${formatFa(progress)} از ${formatFa(region.goal)}` : 'با تکمیل منطقه قبلی باز می‌شود'}</small>${starRow}<small class="region-story">${unlocked ? (completed ? 'این منطقه آباد شده است.' : `ساخت بعدی: ${nextBuild}`) : region.story}</small></div><span class="region-status">${status}</span></article>`;
+    return `<article class="region-card ${unlocked ? '' : 'locked'} ${active ? 'active-region' : ''}"><div class="region-art"><img src="assets/regions/${region.id}.svg" alt="${region.name}"></div><div class="region-copy"><b>${region.name}</b><p>${region.subtitle}</p><small>${unlocked ? (index === REGIONS.length - 1 && state.renovationCycle > 0 ? `دوره ${formatFa(state.renovationCycle)} · بازسازی ${formatFa(progress)} از ${formatFa(region.goal)}` : `بازسازی ${formatFa(progress)} از ${formatFa(region.goal)}`) : 'با تکمیل منطقه قبلی باز می‌شود'}</small>${starRow}<small class="region-story">${unlocked ? (completed ? 'این منطقه آباد شده است.' : `ساخت بعدی: ${nextBuild}`) : region.story}</small></div><span class="region-status">${status}</span></article>`;
   }).join('');
-  openModal('نقشه مناطق', `<p class="shop-note" style="margin-top:0">مسیر شش منطقه از بازار قدیمی تا قصر رویایی؛ با تکمیل سفارش‌ها ستاره‌های هر منطقه روشن می‌شوند.</p><div class="region-map-route"><div class="region-list">${cards}</div></div>`, { action: 'regions' }); activeNav('regions');
+  openModal('نقشه مناطق', `<p class="shop-note" style="margin-top:0">شش منطقه اصلی را آباد کن؛ پس از تکمیل قصر رویایی، فصل‌های بازسازی دوباره با پاداش‌های تازه ادامه پیدا می‌کنند.</p><div class="region-map-route"><div class="region-list">${cards}</div></div>`, { action: 'regions' }); activeNav('regions');
 }
+function renderEncyclopedia() {
+  const chains = Object.entries(CHAINS).map(([key, chain]) => {
+    const chainLocked = state.level < chain.unlockLevel;
+    const items = chain.items.map((row, index) => {
+      const [id, name, emoji] = row;
+      const discovered = Array.isArray(state.discoveredItems) && state.discoveredItems.includes(id);
+      const previous = index === 0 ? null : chain.items[index - 1];
+      const recipe = previous ? `۲ × ${previous[1]} → ${name}` : `دریافت از ${chain.name}`;
+      const status = chainLocked ? `قفل تا سطح ${formatFa(chain.unlockLevel)}` : discovered ? 'کشف‌شده' : 'هنوز کشف نشده';
+      return `<article class="encyclopedia-item ${discovered ? 'discovered' : 'undiscovered'} ${chainLocked ? 'locked' : ''}">
+        <span class="encyclopedia-emoji" aria-hidden="true">${chainLocked && !discovered ? '🔒' : discovered ? emoji : '❔'}</span>
+        <span class="encyclopedia-copy"><b>${chainLocked && !discovered ? 'آیتم ناشناخته' : name}</b><small>سطح ${formatFa(index + 1)} · ${recipe}</small></span>
+        <em>${status}</em>
+      </article>`;
+    }).join('');
+    return `<section class="encyclopedia-chain ${chainLocked ? 'locked' : ''}">
+      <header><span>${chain.icon}</span><div><b>${chain.name}</b><small>${chainLocked ? `بازشدن در سطح ${formatFa(chain.unlockLevel)}` : `${chain.items.filter((row) => state.discoveredItems?.includes(row[0])).length} از ${formatFa(chain.items.length)} آیتم کشف شده`}</small></div></header>
+      <div class="encyclopedia-items">${items}</div>
+    </section>`;
+  }).join('');
+  const discoveredCount = state.discoveredItems?.length || 0;
+  const totalCount = Object.values(CHAINS).reduce((sum, chain) => sum + chain.items.length, 0);
+  openModal('دانشنامه آیتم‌ها', `<div class="encyclopedia-summary"><b>📚 ${formatFa(discoveredCount)} از ${formatFa(totalCount)} آیتم کشف شده</b><p>برای ساخت هر مرحله، دو آیتم یکسان و هم‌سطح را با هم ادغام کن. زنجیره‌های قفل‌شده با بالا رفتن سطح باز می‌شوند.</p></div>${chains}`, { action: 'encyclopedia' });
+}
+
 function renderWarehouse() {
   const entries = state.inventory.map((item, index) => ({ item, index }));
   entries.sort((a, b) => warehouseSort === 'level' ? b.item.level - a.item.level : Object.keys(CHAINS).indexOf(a.item.chain) - Object.keys(CHAINS).indexOf(b.item.chain) || a.item.level - b.item.level);
@@ -602,6 +644,7 @@ function rerenderCurrentModal() {
     case 'shop': renderShop(); break;
     case 'regions': renderRegions(); break;
     case 'warehouse': renderWarehouse(); break;
+    case 'encyclopedia': renderEncyclopedia(); break;
     case 'chests': renderChests(); break;
     case 'daily': renderDaily(); break;
     case 'achievements': renderAchievements(); break;
@@ -621,6 +664,7 @@ function runAction(action, target) {
     case 'shop': renderShop(target.dataset.tab || shopTab); break;
     case 'shop-tab': renderShop(target.dataset.tab); break;
     case 'warehouse': renderWarehouse(); break;
+    case 'encyclopedia': renderEncyclopedia(); break;
     case 'warehouse-sort': warehouseSort = target.dataset.sort; renderWarehouse(); break;
     case 'settings': renderSettings(); break;
     case 'help': renderHelp(); break;
@@ -675,7 +719,11 @@ function runAction(action, target) {
         animateCoinFlight(target); playTone('order'); render(); renderOrders();
         toast(`سفارش انجام شد؛ ${formatFa(result.reward.coins)} سکه دریافت کردی.`, 'gold');
         if (result.levelUps.length) showLevelUps(result.levelUps);
-        if (result.completedRegion) toast(result.completedGame ? 'تبریک! هر شش منطقه شهرک آباد شد! 🏰' : 'یک منطقه تازه برای آبادانی باز شد!');
+        if (result.completedRegion) {
+          if (result.completedGame) toast('تبریک! هر شش منطقه شهرک آباد شد! 🏰');
+          else if (result.completedCycle) toast(`قصر دوباره بازسازی شد؛ پاداش ویژه دوره دریافت کردی! 🏰`);
+          else toast('یک منطقه تازه برای آبادانی باز شد!');
+        }
       }
       break;
     }

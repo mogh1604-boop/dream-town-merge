@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   COLS, START_ROWS, MAX_BOARD, CHAINS, REGIONS, createInitialState, normalizeState,
-  mergeAt, spawnFromGenerator, speedUpGenerator, syncGeneratorProduction, syncStamina,
+  addXp, mergeAt, spawnFromGenerator, speedUpGenerator, syncGeneratorProduction, syncStamina,
   fulfillOrder, canFulfillOrder, moveToWarehouse, returnFromWarehouse, openChest,
   claimDailyReward, boardSpace, upgradeBoard, buyWithCurrency, collectAllGenerators,
   sortBoard, createOrder, purchaseBaseItem, purchaseCosmetic, getSeasonProgress, claimSeasonReward,
@@ -29,7 +29,7 @@ test('new save has a 7 by 6 board, starter items, resources and starter orders',
 });
 
 test('all merge chains contain six levels and the six themed regions exist', () => {
-  assert.equal(Object.keys(CHAINS).length, 4);
+  assert.equal(Object.keys(CHAINS).length, 6);
   for (const chain of Object.values(CHAINS)) assert.equal(chain.items.length, 6);
   assert.equal(REGIONS.length, 6);
   assert.deepEqual(REGIONS.map((x) => x.id), ['bazaar','garden','mountain','desert','coast','palace']);
@@ -103,6 +103,21 @@ test('generator speed-up spends the selected currency and makes an item ready', 
   gen.stored = 0;
   gen.readyAt = now + 300_000;
   assert.equal(speedUpGenerator(state, 'wood', now, 'gems').reason, 'funds');
+});
+
+test('new kitchen and craft chains unlock their generators at the intended levels', () => {
+  const state = createInitialState(now);
+  assert.equal(spawnFromGenerator(state, 'kitchen', now).reason, 'locked');
+  assert.equal(spawnFromGenerator(state, 'craft', now).reason, 'locked');
+  addXp(state, 50 + 78 + 106);
+  assert.equal(state.level, 4);
+  assert.ok(state.generators.kitchen.readyAt > Date.now());
+  assert.equal(spawnFromGenerator(state, 'kitchen', now).ok, true);
+  assert.equal(spawnFromGenerator(state, 'craft', now).reason, 'locked');
+  addXp(state, 134 + 162);
+  assert.equal(state.level, 6);
+  assert.ok(state.generators.craft.readyAt > Date.now());
+  assert.equal(spawnFromGenerator(state, 'craft', now).ok, true);
 });
 
 test('collecting all ready generators uses one helper stamina and leaves manual merge available', () => {
@@ -300,11 +315,11 @@ test('old version-one saves migrate and malformed saves reset safely', () => {
   delete old.generators.nature;
   delete old.collections.nature;
   const migrated = normalizeState(old);
-  assert.equal(migrated.version, 3);
+  assert.equal(migrated.version, 4);
   assert.ok(migrated.generators.nature);
   assert.equal(migrated.board.length, 42);
   const bad = normalizeState({ version: 999, board: [] });
-  assert.equal(bad.version, 3);
+  assert.equal(bad.version, 4);
   assert.equal(bad.board.length, 42);
 });
 
@@ -351,7 +366,7 @@ test('damaged version-two saves are normalized into a safe playable state', () =
   assert.equal(repaired.coins, 420);
   assert.equal(repaired.gems, 0);
   assert.equal(repaired.keys.bronze, 2);
-  assert.deepEqual(Object.keys(repaired.generators).sort(), ['decor', 'farm', 'nature', 'wood']);
+  assert.deepEqual(Object.keys(repaired.generators).sort(), ['craft', 'decor', 'farm', 'kitchen', 'nature', 'wood']);
   assert.equal(repaired.settings.music, 100);
   assert.equal(repaired.settings.silent, false);
   assert.equal(repaired.board.length, 42);
@@ -368,7 +383,7 @@ test('v2 save migration preserves progress while adding player identity and sort
   old.settings.silent = true;
   old.settings.silentModeSet = true;
   const migrated = normalizeState(old);
-  assert.equal(migrated.version, 3);
+  assert.equal(migrated.version, 4);
   assert.equal(migrated.playerName, 'مریم');
   assert.equal(migrated.coins, 987);
   assert.equal(migrated.settings.silent, true);
@@ -401,9 +416,88 @@ test('generated farm orders are assigned to a fitting neighbor and Mahtab asks f
         ? ['آرمان', 'خانم مهتاب']
         : req.chain === 'decor'
           ? ['نرگس خانم', 'رها']
-          : ['آرمان', 'عمو رحیم'];
+          : req.chain === 'nature'
+            ? ['آرمان', 'عمو رحیم']
+            : req.chain === 'kitchen'
+              ? ['آرمان', 'خانم مهتاب']
+              : ['نرگس خانم', 'رها', 'استاد بهرام'];
     assert.ok(valid.includes(order.npc.name));
   }
+});
+
+test('kitchen and craft product lines unlock progressively and stay out of early orders and chests', () => {
+  const state = createInitialState(now);
+  const earlyOrders = Array.from({ length: 60 }, (_, i) => createOrder({ ...state, orders: [], serial: i + 1, ordersDone: 0 }, `early-${i}`));
+  assert.ok(earlyOrders.every((order) => order.requires.every((req) => !['kitchen', 'craft'].includes(req.chain))));
+  state.keys.glass = 1;
+  const earlyChest = openChest(state, 'glass');
+  assert.ok(earlyChest.ok);
+  assert.ok(!['kitchen', 'craft'].includes(earlyChest.item.chain));
+
+  state.level = 8;
+  const laterOrders = Array.from({ length: 120 }, (_, i) => createOrder({ ...state, orders: [], serial: i + 1, ordersDone: 0 }, `later-${i}`));
+  const chains = new Set(laterOrders.flatMap((order) => order.requires.map((req) => req.chain)));
+  assert.ok(chains.has('kitchen'));
+  assert.ok(chains.has('craft'));
+});
+
+test('merges and generators record discovered products for the item encyclopedia', () => {
+  const state = emptyState();
+  state.board[0] = { id: 'a', chain: 'wood', level: 1 };
+  state.board[1] = { id: 'b', chain: 'wood', level: 1 };
+  assert.equal(mergeAt(state, 0, 1).ok, true);
+  assert.ok(state.discoveredItems.includes('wood_2'));
+  state.generators.farm.stored = 1;
+  assert.equal(spawnFromGenerator(state, 'farm', now).ok, true);
+  assert.ok(state.discoveredItems.includes('farm_1'));
+});
+
+test('legacy v3 save migration preserves progress and seeds encyclopedia discoveries', () => {
+  const old = createInitialState(now);
+  old.version = 3;
+  old.coins = 1234;
+  old.board[0] = { id: 'saved-wood-3', chain: 'wood', level: 3 };
+  old.collections.wood = true;
+  delete old.discoveredItems;
+  delete old.renovationCycle;
+  const migrated = normalizeState(old);
+  assert.equal(migrated.version, 4);
+  assert.equal(migrated.coins, 1234);
+  assert.equal(migrated.renovationCycle, 0);
+  assert.ok(migrated.discoveredItems.includes('wood_3'));
+  assert.ok(migrated.discoveredItems.includes('wood_6'));
+});
+
+test('some midgame orders request two distinct product lines and include both in dialogue', () => {
+  const state = createInitialState(now);
+  state.level = 8;
+  const generated = Array.from({ length: 60 }, (_, i) => createOrder({ ...state, orders: [], serial: i + 1, ordersDone: i }, `multi-${i}`));
+  const multi = generated.find((order) => order.requires.length === 2);
+  assert.ok(multi, 'at least one generated order should have two ingredients');
+  assert.notEqual(multi.requires[0].chain, multi.requires[1].chain);
+  assert.ok(multi.npc.line.includes('در کنارش'));
+  const restored = normalizeState({ ...state, orders: [multi] });
+  assert.equal(restored.orders[0].requires.length, 2);
+  assert.ok(restored.orders[0].npc.line.includes('در کنارش'));
+});
+
+test('palace renovations continue after the six-region story and reward repeat cycles', () => {
+  const state = emptyState();
+  state.regionIndex = REGIONS.length - 1;
+  state.regionsCompleted = REGIONS.length;
+  state.allRegionsCompleted = true;
+  state.regionProgress = REGIONS.at(-1).goal - 1;
+  const before = state.coins;
+  state.board[0] = { id: 'last-need', chain: 'wood', level: 1 };
+  state.orders = [{ id: 'cycle-finish', npc: {}, requires: [{ chain: 'wood', level: 1, qty: 1 }], reward: { coins: 10, xp: 1, gems: 0, keys: {} } }];
+  const result = fulfillOrder(state, 'cycle-finish');
+  assert.equal(result.ok, true);
+  assert.equal(result.completedRegion, true);
+  assert.equal(result.completedCycle, true);
+  assert.equal(result.completedGame, false);
+  assert.equal(state.renovationCycle, 1);
+  assert.equal(state.regionProgress, 0);
+  assert.ok(state.coins > before + 10);
 });
 
 test('season pass renews after each four-week period and resets the free track', () => {

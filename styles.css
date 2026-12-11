@@ -928,3 +928,155 @@ html, body {
     overflow-wrap: anywhere;
   }
 }
+
+
+/* v1.1.0: stable Android page scrolling, readable tutorial and item encyclopedia */
+html, body {
+  height: auto;
+  min-height: 100%;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior-y: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+}
+body { position: relative; }
+.app-shell {
+  height: auto !important;
+  min-height: 100dvh;
+  overflow: visible !important;
+  padding-bottom: calc(92px + env(safe-area-inset-bottom));
+}
+.main-content {
+  touch-action: pan-y !important;
+  overscroll-behavior-y: auto !important;
+}
+.board-wrap, .board-viewport, .board-grid, .board-cell {
+  touch-action: pan-y !important;
+}
+.topbar {
+  position: fixed !important;
+  z-index: 120 !important;
+}
+#overlay-root { z-index: 60 !important; }
+.tutorial-focus {
+  position: static !important;
+  z-index: auto !important;
+  outline: 3px solid #e6b34f !important;
+  outline-offset: 3px;
+  box-shadow: none !important;
+  animation: none !important;
+}
+#overlay-root[data-tutorial-open="true"] .modal {
+  max-height: min(62dvh, 520px) !important;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+#overlay-root[data-tutorial-open="true"] .modal-body {
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+#overlay-root[data-tutorial-open="true"] .coach-card {
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: start;
+}
+#overlay-root[data-tutorial-open="true"] .coach-copy {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#overlay-root[data-tutorial-open="true"] .coach-copy p {
+  font-size: 14px;
+  line-height: 1.8;
+}
+.encyclopedia-summary {
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper-2);
+  color: var(--ink);
+}
+.encyclopedia-summary b { display: block; font-size: 15px; }
+.encyclopedia-summary p {
+  margin: 4px 0 0;
+  color: var(--ink-soft);
+  font-size: 12px;
+  line-height: 1.8;
+}
+.encyclopedia-chain {
+  margin: 12px 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--card);
+}
+.encyclopedia-chain > header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 9px;
+  border-bottom: 1px solid var(--line);
+}
+.encyclopedia-chain > header > span { font-size: 25px; }
+.encyclopedia-chain > header div { display: flex; flex-direction: column; }
+.encyclopedia-chain > header b { color: var(--ink); }
+.encyclopedia-chain > header small { color: var(--ink-soft); font-size: 11px; }
+.encyclopedia-items { display: grid; gap: 7px; padding-top: 9px; }
+.encyclopedia-item {
+  display: grid;
+  grid-template-columns: 38px minmax(0,1fr) auto;
+  gap: 8px;
+  align-items: center;
+  padding: 7px 8px;
+  border-radius: 11px;
+  background: var(--paper-2);
+}
+.encyclopedia-emoji { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--card); font-size: 21px; }
+.encyclopedia-copy { display: flex; flex-direction: column; min-width: 0; }
+.encyclopedia-copy b { font-size: 12px; color: var(--ink); }
+.encyclopedia-copy small { color: var(--ink-soft); font-size: 10px; line-height: 1.55; }
+.encyclopedia-item em {
+  color: var(--green);
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.encyclopedia-item.undiscovered em { color: var(--ink-soft); }
+.encyclopedia-item.locked { opacity: .7; }
+:root[data-theme="dark"] .encyclopedia-summary,
+:root[data-theme="dark"] .encyclopedia-chain,
+:root[data-theme="dark"] .encyclopedia-item { background: var(--card); border-color: var(--line); }
+:root[data-theme="dark"] .encyclopedia-emoji { background: var(--paper-2); }
+@media (max-width: 380px) {
+  #overlay-root[data-tutorial-open="true"] .modal { max-height: 68dvh !important; }
+  .encyclopedia-item { grid-template-columns: 34px minmax(0,1fr); }
+  .encyclopedia-emoji { width: 32px; height: 32px; }
+  .encyclopedia-item em { grid-column: 2; justify-self: start; }
+}
+
+
+/* Additional mid/late-game product families */
+.item-emoji-art {
+  display: inline-grid;
+  place-items: center;
+  background: linear-gradient(145deg, #fff8e7, #eadfc7);
+  border: 1px solid rgba(151, 119, 70, .18);
+  border-radius: 12px;
+  font-family: var(--font-game);
+  font-size: clamp(24px, 6vw, 36px);
+  line-height: 1;
+  box-shadow: inset 0 1px 3px rgba(255,255,255,.8), 0 3px 7px rgba(74,58,35,.12);
+}
+.generator-art.item-emoji-art { font-size: 25px; border-radius: 10px; }
+.warehouse-art.item-emoji-art { font-size: 23px; }
+.board-cell.chain-kitchen { background: linear-gradient(145deg, #f8edda, #e8d6ad); }
+.board-cell.chain-craft { background: linear-gradient(145deg, #f3e8f1, #e2d2e8); }
+:root[data-theme="dark"] .item-emoji-art {
+  background: linear-gradient(145deg, #45483c, #343d37);
+  border-color: var(--line);
+}

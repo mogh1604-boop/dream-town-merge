@@ -4,7 +4,7 @@ export const MAX_BOARD = 70;
 export const START_COINS = 420;
 export const START_GEMS = 12;
 export const GENERATOR_COOLDOWN_MS = 180_000;
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 export const CHAINS = {
   wood: {
@@ -39,6 +39,22 @@ export const CHAINS = {
       ['nature_5', 'چشمه کوچک', '⛲'], ['nature_6', 'نگین فیروزه', '🔷'],
     ],
   },
+  kitchen: {
+    name: 'آشپزخانه محلی', icon: '🍲', color: 'kitchen', unlockLevel: 4, generatorUnlockLevel: 4,
+    items: [
+      ['kitchen_1', 'برگ خشک معطر', '🍃'], ['kitchen_2', 'ادویه محلی', '🫙'],
+      ['kitchen_3', 'چاشنی خانگی', '🥣'], ['kitchen_4', 'ترشی خانگی', '🥒'],
+      ['kitchen_5', 'سبد خوراکی', '🧺'], ['kitchen_6', 'سفره رنگین محلی', '🍲'],
+    ],
+  },
+  craft: {
+    name: 'صنایع دستی ایرانی', icon: '🧵', color: 'craft', unlockLevel: 6, generatorUnlockLevel: 6,
+    items: [
+      ['craft_1', 'نخ رنگی', '🧵'], ['craft_2', 'پارچه نقش‌دار', '🪡'],
+      ['craft_3', 'گلدوزی سنتی', '🧶'], ['craft_4', 'کیف دست‌دوز', '👜'],
+      ['craft_5', 'جعبه خاتم‌کاری', '🎁'], ['craft_6', 'صندوقچه هنری', '🏺'],
+    ],
+  },
 };
 
 export const REGIONS = [
@@ -64,6 +80,8 @@ function compatibleOrderNpcIndices(chain, level) {
   if (chain === 'farm') return level >= 4 ? [4] : [1];
   if (chain === 'decor') return [0, 3];
   if (chain === 'nature') return [1, 2];
+  if (chain === 'kitchen') return [1, 4];
+  if (chain === 'craft') return [0, 3, 5];
   return [0];
 }
 
@@ -72,20 +90,35 @@ function orderNpc(chain, level, seed = 0) {
   return NPCS[choices[Math.abs(seed) % choices.length]];
 }
 
-function orderNpcLine(npc, chain, level) {
+function orderNpcLine(npc, chain, level, seed = 0, extra = null) {
   if (chain === 'farm' && npc.name === 'خانم مهتاب') {
     if (level === 4) return 'امشب مهمون دارم؛ برای نون خونگی به یه بسته آرد تازه نیاز دارم.';
     if (level === 5) return 'می‌خوام برای مهمونام نون خونگی بپزم؛ یه خمیر نون خوب لازم دارم.';
     return 'مهمون‌های عزیزم قراره بیان؛ یه سبد نون محلی تازه می‌خوام تا با دست‌پخت خودمون ازشون پذیرایی کنیم.';
   }
-  if (chain === 'farm') return 'برای باغچه‌ی شهرک چندتا بذر و محصول تازه لازم دارم.';
-  if (chain === 'wood' && npc.name === 'نرگس خانم') return 'برای ویترین مغازه‌ام یه وسیله چوبی خوش‌ساخت می‌خوام.';
-  if (chain === 'wood' && npc.name === 'عمو رحیم') return 'نیمکت‌های بازار لق شدن؛ چند تکه چوب محکم برای تعمیرشون لازم دارم.';
-  if (chain === 'wood') return 'برای تعمیر کارگاه چند قطعه چوبی محکم و سالم لازم دارم.';
-  if (chain === 'decor' && npc.name === 'رها') return 'برای جشن کوچیکمون چندتا گل و وسیله رنگارنگ می‌خوام.';
-  if (chain === 'decor') return 'می‌خوام ویترین مغازه رو با چندتا وسیله قشنگ تازه کنم.';
-  if (chain === 'nature' && npc.name === 'عمو رحیم') return 'جوی آب کنار بازار به رسیدگی نیاز داره؛ چندتا سنگ تراش‌خورده لازم دارم.';
-  return 'می‌خوام باغچه و حوض شهرک رو مرتب کنم؛ چندتا وسیله طبیعی لازم دارم.';
+  const lines = {
+    farm: [
+      'برای باغچه‌ی شهرک چندتا محصول تازه لازم دارم؛ می‌خوام سفره‌مون رنگین باشه.',
+      'دارم برای بازارچه خوراکی آماده می‌کنم؛ محصولات باغچه‌ات به کارم میاد.',
+      'محصولات تازه‌ات همیشه عطر خوبی دارن؛ این بار هم روی کمکت حساب کردم.',
+    ],
+    wood: npc.name === 'نرگس خانم'
+      ? ['ویترین مغازه‌ام خالی شده؛ یه وسیله چوبی خوش‌ساخت می‌خوام.', 'برای دکور تازه مغازه دنبال کار چوبی قشنگم؛ کمکم می‌کنی؟', 'یه سفارش خاص برای ویترین دارم؛ چوب‌کاری تمیز و خوش‌طرح لازممه.']
+      : npc.name === 'عمو رحیم'
+        ? ['نیمکت‌های بازار لق شدن؛ چند قطعه چوب محکم برای تعمیرشون لازم دارم.', 'کارگاه قدیمی رو مرتب می‌کنم؛ این بار چوب مرغوب لازم دارم.', 'برای گذر بازار یه کار چوبی تازه در نظر گرفتم؛ روی مهارتت حساب می‌کنم.']
+        : ['برای تعمیر کارگاه چند قطعه چوبی محکم و سالم لازم دارم.', 'یه سفارش نجاری تازه دارم؛ از کارگاهت محصول خوش‌ساخت می‌خوام.', 'چوب‌کاری این منطقه باید جان تازه بگیره؛ کمکم می‌کنی؟'],
+    decor: npc.name === 'رها'
+      ? ['برای جشن کوچیکمون چندتا گل و وسیله رنگارنگ می‌خوام.', 'می‌خوام میدانچه رو برای جشن آماده کنم؛ چندتا تزئین قشنگ لازم دارم.', 'یه گوشه دنج برای جشن درست می‌کنیم؛ گل‌های تو خیلی به کارمون میان.']
+      : ['می‌خوام ویترین مغازه رو با چندتا وسیله قشنگ تازه کنم.', 'برای باغچه دنبال تزئین تازه‌ام؛ این سفارش رو به تو می‌سپارم.', 'چندتا وسیله خوش‌رنگ برای جشن محله لازم داریم.'],
+    nature: npc.name === 'عمو رحیم'
+      ? ['جوی آب کنار بازار به رسیدگی نیاز داره؛ چندتا سنگ تراش‌خورده لازم دارم.', 'می‌خوام آب‌نما رو تعمیر کنم؛ مصالح طبیعی خوبی لازم دارم.', 'برای مسیر کنار رودخانه چند قطعه سنگ و وسیله طبیعی می‌خوام.']
+      : ['می‌خوام باغچه و حوض شهرک رو مرتب کنم؛ چندتا وسیله طبیعی لازم دارم.', 'برای آب‌نمای محله یه سفارش تازه دارم؛ روی کمکت حساب می‌کنم.', 'چشمه شهرک باید زیباتر بشه؛ چندتا محصول طبیعی لازم دارم.'],
+    kitchen: ['برای بازارچه محلی خوراکی تازه آماده می‌کنم؛ از آشپزخانه‌ات کمک می‌خوام.', 'عطر ادویه‌های شهرک پیچیده؛ چند محصول خوش‌طعم لازم دارم.', 'برای دورهمی همسایه‌ها سفره می‌چینم؛ سفارش خوراکی دارم.'],
+    craft: ['برای جشن شهرک دنبال یک اثر دست‌ساز ایرانی هستم؛ به هنرت اعتماد دارم.', 'کارگاه صنایع دستی به محصول تازه نیاز داره؛ این سفارش رو می‌سپارم به تو.', 'می‌خوام ویترین هنرهای محلی رو کامل کنم؛ چند کار ظریف لازم دارم.'],
+  };
+  let line = (lines[chain] || lines.wood)[Math.abs(seed) % 3];
+  if (extra) line += ` در کنارش ${itemInfo({ chain: extra.chain, level: extra.level })?.name || 'یک محصول دیگر'} هم لازم دارم.`;
+  return line;
 }
 
 const clone = (value) => JSON.parse(JSON.stringify(value));
@@ -137,12 +170,16 @@ export function createInitialState(now = Date.now()) {
       farm: makeGenerator('باغچه', '🌱', GENERATOR_COOLDOWN_MS * 1.15, now, 0),
       decor: makeGenerator('گلخانه', '🌷', GENERATOR_COOLDOWN_MS * 1.3, now, 0),
       nature: makeGenerator('چشمه سنگی', '💧', GENERATOR_COOLDOWN_MS * 1.45, now, 0),
+      kitchen: makeGenerator('آشپزخانه محلی', '🍲', GENERATOR_COOLDOWN_MS * 1.55, now, 0),
+      craft: makeGenerator('کارگاه صنایع دستی', '🧵', GENERATOR_COOLDOWN_MS * 1.7, now, 0),
     },
     stamina: { value: 5, max: 5, regenMs: 5 * 60_000, readyAt: now + 5 * 60_000 },
     orders: [],
     regionIndex: 0,
     regionProgress: 0,
-    collections: { wood: false, farm: false, decor: false, nature: false },
+    renovationCycle: 0,
+    discoveredItems: ['wood_1', 'farm_1', 'decor_1', 'nature_1'],
+    collections: { wood: false, farm: false, decor: false, nature: false, kitchen: false, craft: false },
     regionsCompleted: 0,
     allRegionsCompleted: false,
     daily: { nextDay: 1, lastClaim: null, eventClaims: [] },
@@ -174,6 +211,12 @@ function levelUpRewards(state) {
   while (state.xp >= xpToNext(state.level)) {
     state.xp -= xpToNext(state.level);
     state.level += 1;
+    for (const [chain, info] of Object.entries(CHAINS)) {
+      if (info.generatorUnlockLevel === state.level && state.generators?.[chain]) {
+        state.generators[chain].stored = 0;
+        state.generators[chain].readyAt = Date.now() + state.generators[chain].cooldown;
+      }
+    }
     const coins = 60 + state.level * 15;
     state.coins += coins;
     state.gems += 2;
@@ -192,6 +235,13 @@ export function addXp(state, amount, source = 'game') {
   return levelUpRewards(state);
 }
 
+function recordDiscovered(state, item) {
+  const id = itemInfo(item)?.id;
+  if (!id) return;
+  if (!Array.isArray(state.discoveredItems)) state.discoveredItems = [];
+  if (!state.discoveredItems.includes(id)) state.discoveredItems.push(id);
+}
+
 export function mergeAt(state, from, to) {
   if (!Number.isInteger(from) || !Number.isInteger(to) || from === to || from < 0 || to < 0 || from >= state.board.length || to >= state.board.length) return { ok: false, reason: 'invalid' };
   const a = state.board[from], b = state.board[to];
@@ -201,6 +251,7 @@ export function mergeAt(state, from, to) {
   if (a.level >= maxLevel) return { ok: false, reason: 'max' };
   state.board[from] = null;
   state.board[to] = makeItem(a.chain, a.level + 1, state.serial++);
+  recordDiscovered(state, state.board[to]);
   const collectionUnlocked = state.board[to].level === maxLevel && !state.collections?.[a.chain];
   if (collectionUnlocked) state.collections[a.chain] = true;
   state.merges += 1;
@@ -214,6 +265,7 @@ export function syncGeneratorProduction(state, now = Date.now()) {
   const produced = [];
   for (const [chain, generator] of Object.entries(state.generators)) {
     if (!generator || !Number.isFinite(generator.readyAt)) continue;
+    if ((CHAINS[chain]?.generatorUnlockLevel || 1) > state.level) continue;
     if (now < generator.readyAt) continue;
     const cycles = Math.floor((now - generator.readyAt) / generator.cooldown) + 1;
     const before = generator.stored || 0;
@@ -227,11 +279,13 @@ export function syncGeneratorProduction(state, now = Date.now()) {
 export function spawnFromGenerator(state, chain, now = Date.now()) {
   const generator = state.generators[chain];
   if (!generator) return { ok: false, reason: 'missing' };
+  if ((CHAINS[chain]?.generatorUnlockLevel || 1) > state.level) return { ok: false, reason: 'locked' };
   syncGeneratorProduction(state, now);
   if ((generator.stored || 0) <= 0) return { ok: false, reason: 'cooldown', remaining: Math.max(0, generator.readyAt - now) };
   const index = state.board.indexOf(null);
   if (index < 0) return { ok: false, reason: 'full' };
   state.board[index] = makeItem(chain, 1, state.serial++);
+  recordDiscovered(state, state.board[index]);
   generator.stored -= 1;
   generator.count += 1;
   state.stats.totalItemsMade += 1;
@@ -241,6 +295,7 @@ export function spawnFromGenerator(state, chain, now = Date.now()) {
 export function speedUpGenerator(state, chain, now = Date.now(), currency = 'coins') {
   const generator = state.generators[chain];
   if (!generator) return { ok: false, reason: 'missing' };
+  if ((CHAINS[chain]?.generatorUnlockLevel || 1) > state.level) return { ok: false, reason: 'locked' };
   syncGeneratorProduction(state, now);
   if ((generator.stored || 0) > 0) return { ok: false, reason: 'ready' };
   const remaining = Math.max(0, generator.readyAt - now);
@@ -289,7 +344,7 @@ export function sortBoard(state) {
 export function collectAllGenerators(state, now = Date.now()) {
   if (state.stamina.value <= 0) return { ok: false, reason: 'stamina' };
   syncGeneratorProduction(state, now);
-  const ready = Object.entries(state.generators).filter(([, g]) => (g.stored || 0) > 0);
+  const ready = Object.entries(state.generators).filter(([chain, g]) => (CHAINS[chain]?.generatorUnlockLevel || 1) <= state.level && (g.stored || 0) > 0);
   if (!ready.length) return { ok: false, reason: 'none' };
   const capacity = boardSpace(state);
   if (capacity <= 0) return { ok: false, reason: 'full' };
@@ -299,6 +354,7 @@ export function collectAllGenerators(state, now = Date.now()) {
       const index = state.board.indexOf(null);
       if (index < 0) break;
       state.board[index] = makeItem(chain, 1, state.serial++);
+      recordDiscovered(state, state.board[index]);
       g.stored -= 1;
       g.count += 1;
       state.stats.totalItemsMade += 1;
@@ -349,16 +405,25 @@ export function createOrder(state, id = `order-${state.serial++}`) {
   const accessible = chainKeys.length ? chainKeys : ['wood', 'farm'];
   const seed = (state.ordersDone + state.orders.length + state.serial) >>> 0;
   const chain = accessible[seed % accessible.length];
-  const maxLevel = Math.min(5, 2 + Math.floor(Math.max(0, state.level - 1) / 5));
+  const maxLevel = Math.min(6, 2 + Math.floor(Math.max(0, state.level - 1) / 3));
   let level = 2 + (seed % Math.max(1, maxLevel - 1));
   if (chain === 'farm' && level < 4 && state.level >= 4 && seed % 2 === 0) level = 4;
   const qty = level >= 4 ? 1 : (seed % 4 === 0 ? 2 : 1);
+  const requires = [{ chain, level, qty }];
+  // From level 4 onward, some residents place a two-part request.
+  // Both ingredients always come from already-unlocked chains.
+  const secondaryEligible = accessible.filter((key) => key !== chain);
+  if (state.level >= 4 && secondaryEligible.length && seed % 3 === 0 && !(chain === 'farm' && level >= 4)) {
+    const secondChain = secondaryEligible[(seed + 1) % secondaryEligible.length];
+    const secondLevel = Math.max(2, Math.min(maxLevel, 2 + ((seed + 2) % Math.max(1, maxLevel - 1))));
+    requires.push({ chain: secondChain, level: secondLevel, qty: 1 });
+  }
   const npc = orderNpc(chain, level, state.ordersDone + state.orders.length + seed);
-  const npcData = { ...clone(npc), line: orderNpcLine(npc, chain, level) };
-  const coins = 55 + level * 28 + (qty - 1) * 22 + Math.floor(state.ordersDone * 1.5);
-  const reward = { coins, xp: 16 + level * 7, gems: state.ordersDone % 6 === 5 ? 1 : 0, keys: {} };
+  const npcData = { ...clone(npc), line: orderNpcLine(npc, chain, level, seed, requires[1] || null) };
+  const coins = 55 + level * 28 + (qty - 1) * 22 + Math.floor(state.ordersDone * 1.5) + (state.renovationCycle || 0) * 15 + (requires.length > 1 ? 35 : 0);
+  const reward = { coins, xp: 16 + level * 7 + (requires.length > 1 ? 8 : 0) + (state.renovationCycle || 0) * 2, gems: state.ordersDone % 6 === 5 ? 1 : 0, keys: {} };
   if (state.ordersDone > 0 && state.ordersDone % 5 === 4) reward.keys.bronze = 1;
-  return { id, npc: npcData, requires: [{ chain, level, qty }], reward, delivered: false };
+  return { id, npc: npcData, requires, reward, delivered: false };
 }
 
 export function fulfillOrder(state, orderId) {
@@ -377,22 +442,38 @@ export function fulfillOrder(state, orderId) {
   const activeGoal = REGIONS[state.regionIndex].goal;
   const reachedRegionGoal = state.regionProgress < activeGoal && state.regionProgress + 1 >= activeGoal;
   state.regionProgress = Math.min(activeGoal, state.regionProgress + 1);
+  let completedCycle = false;
   if (reachedRegionGoal) {
-    state.regionsCompleted += 1;
     state.gems += 5;
     state.stats.totalGemsEarned += 5;
     state.keys.silver += 1;
     if (state.regionIndex < REGIONS.length - 1) {
+      state.regionsCompleted = Math.min(REGIONS.length, state.regionsCompleted + 1);
       state.regionIndex += 1;
       state.regionProgress = 0;
-    } else {
+    } else if (!state.allRegionsCompleted) {
+      state.regionsCompleted = REGIONS.length;
       state.allRegionsCompleted = true;
+      state.regionProgress = 0;
+      completedCycle = true;
+    } else {
+      // The palace becomes a repeatable renovation chapter after the main story.
+      state.renovationCycle = (state.renovationCycle || 0) + 1;
+      state.regionProgress = 0;
+      const bonus = 450 + Math.min(900, state.renovationCycle * 90);
+      state.coins += bonus;
+      state.stats.totalCoinsEarned += bonus;
+      if (state.renovationCycle % 2 === 0) {
+        state.gems += 2;
+        state.stats.totalGemsEarned += 2;
+      }
+      completedCycle = true;
     }
   }
   while (state.orders.length < 3) state.orders.push(createOrder(state));
   if (state.ordersDone % 3 === 0) state.keys.bronze += 1;
   if (state.ordersDone % 7 === 0) state.keys.silver += 1;
-  return { ok: true, reward: clone(order.reward), levelUps, completedRegion: reachedRegionGoal, completedGame: state.allRegionsCompleted };
+  return { ok: true, reward: clone(order.reward), levelUps, completedRegion: reachedRegionGoal, completedGame: state.allRegionsCompleted && state.renovationCycle === 0, completedCycle };
 }
 
 export function moveToWarehouse(state, index) {
@@ -413,8 +494,8 @@ export function returnFromWarehouse(state, index) {
 
 const CHEST_REWARDS = {
   bronze: [['wood', 1], ['farm', 1], ['decor', 1], ['nature', 1], ['wood', 2], ['farm', 2], ['decor', 2]],
-  silver: [['wood', 3], ['farm', 3], ['decor', 3], ['nature', 3], ['wood', 4], ['farm', 4], ['decor', 4]],
-  glass: [['wood', 5], ['farm', 5], ['decor', 5], ['nature', 5], ['wood', 6], ['farm', 6], ['decor', 6], ['nature', 6]],
+  silver: [['wood', 3], ['farm', 3], ['decor', 3], ['nature', 3], ['kitchen', 3], ['craft', 3], ['wood', 4], ['farm', 4]],
+  glass: [['wood', 5], ['farm', 5], ['decor', 5], ['nature', 5], ['kitchen', 5], ['craft', 5], ['wood', 6], ['farm', 6], ['decor', 6], ['nature', 6], ['kitchen', 6], ['craft', 6]],
 };
 export function openChest(state, type) {
   const boardSlot = state.board.indexOf(null);
@@ -422,10 +503,11 @@ export function openChest(state, type) {
   if (!Object.hasOwn(CHEST_REWARDS, type)) return { ok: false, reason: 'invalid' };
   if ((state.keys[type] || 0) <= 0) return { ok: false, reason: 'key' };
   state.keys[type] -= 1;
-  const options = CHEST_REWARDS[type];
+  const options = CHEST_REWARDS[type].filter(([chain]) => CHAINS[chain].unlockLevel <= state.level);
   const [chain, level] = options[(state.chestsOpened * 3 + state.ordersDone) % options.length];
   const rewardItem = makeItem(chain, level, state.serial++);
   state.board[boardSlot] = rewardItem;
+  recordDiscovered(state, rewardItem);
   state.chestsOpened += 1;
   if (type === 'glass') {
     state.gems += 1;
@@ -609,9 +691,19 @@ export function normalizeState(raw) {
     migrated.tutorial ||= base.tutorial;
   }
   if (migrated.version === 2) {
-    migrated.version = SAVE_VERSION;
+    migrated.version = 3;
     migrated.playerName = typeof migrated.playerName === 'string' ? migrated.playerName : '';
     migrated.lastSortSignature = typeof migrated.lastSortSignature === 'string' ? migrated.lastSortSignature : null;
+  }
+  if (migrated.version === 3) {
+    migrated.version = 4;
+    migrated.renovationCycle = safeNumber(migrated.renovationCycle, 0, 0, 1_000_000);
+    const present = [...(Array.isArray(migrated.board) ? migrated.board : []), ...(Array.isArray(migrated.inventory) ? migrated.inventory : [])];
+    migrated.discoveredItems = [...new Set([
+      ...(Array.isArray(migrated.discoveredItems) ? migrated.discoveredItems : []),
+      ...present.map((item) => itemInfo(item)?.id).filter(Boolean),
+      ...Object.entries(migrated.collections || {}).filter(([, unlocked]) => unlocked).flatMap(([chain]) => (CHAINS[chain]?.items || []).map((row) => row[0])),
+    ])];
   }
   if (migrated.version !== SAVE_VERSION) return base;
 
@@ -636,6 +728,9 @@ export function normalizeState(raw) {
   merged.serial = safeNumber(migrated.serial, 1, 1, 2_000_000_000);
   merged.regionIndex = safeNumber(migrated.regionIndex, 0, 0, REGIONS.length - 1);
   merged.regionProgress = safeNumber(migrated.regionProgress, 0, 0, REGIONS[merged.regionIndex].goal);
+  merged.renovationCycle = safeNumber(migrated.renovationCycle, 0, 0, 1_000_000);
+  merged.discoveredItems = Array.isArray(migrated.discoveredItems) ? [...new Set(migrated.discoveredItems.filter((id) => typeof id === 'string' && Object.values(CHAINS).some((chain) => chain.items.some((row) => row[0] === id))))] : [];
+  for (const item of [...merged.board, ...merged.inventory]) { const id = itemInfo(item)?.id; if (id && !merged.discoveredItems.includes(id)) merged.discoveredItems.push(id); }
   merged.regionsCompleted = safeNumber(migrated.regionsCompleted, 0, 0, REGIONS.length);
   merged.allRegionsCompleted = safeBoolean(migrated.allRegionsCompleted);
 
@@ -685,7 +780,7 @@ export function normalizeState(raw) {
     const chosen = compatible.includes(requestedIndex) ? NPCS[requestedIndex] : orderNpc(req.chain, req.level, index + merged.ordersDone);
     return {
       id: order.id.slice(0, 80),
-      npc: { ...clone(chosen), line: orderNpcLine(chosen, req.chain, req.level) },
+      npc: { ...clone(chosen), line: orderNpcLine(chosen, req.chain, req.level, index + merged.ordersDone, order.requires[1] || null) },
       requires: order.requires.map((r) => ({ chain: r.chain, level: r.level, qty: r.qty })),
       reward: {
         coins: safeNumber(order.reward?.coins, 50, 0, 1_000_000),

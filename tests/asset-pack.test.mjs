@@ -49,5 +49,5 @@ test('bundled Vazirmatn fonts are licensed, loaded and precached', () => {
   for (const weight of ['Regular', 'Medium', 'SemiBold', 'Bold']) {
     assert.ok(sw.includes(`Vazirmatn-${weight}.woff2`));
   }
-  assert.ok(sw.includes('dreamtown-full-v11'));
+  assert.ok(sw.includes('dreamtown-full-v12'));
 });

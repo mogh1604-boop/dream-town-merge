@@ -86,11 +86,12 @@ function clickCell(index) {
 test('UI renders the board and all principal screens without missing selectors or runtime errors', () => {
   assert.match(nodes.get('#board').innerHTML, /board-cell/);
   assert.match(nodes.get('#generators').innerHTML, /generator-card/);
+  assert.doesNotMatch(nodes.get('#generators').innerHTML, /آشپزخانه محلی|کارگاه صنایع دستی/);
   for (const [action, expected] of [
     ['orders','تابلوی سفارش‌ها'], ['regions','نقشه مناطق'], ['shop','فروشگاه شهرک'],
     ['warehouse','انبار'], ['settings','تنظیمات'], ['help','راهنمای بازی'],
     ['profile','پروفایل بازیکن'], ['chests','صندوقچه‌ها'], ['daily','هدیه روزانه'],
-    ['market','مغازه کوچک'], ['season','گذر فصل'], ['achievements','دستاوردها'],
+    ['market','مغازه کوچک'], ['season','گذر فصل'], ['achievements','دستاوردها'], ['encyclopedia','دانشنامه آیتم‌ها'],
   ]) {
     clickAction(action);
     assert.ok(nodes.get('#overlay-root').innerHTML.includes(expected), `screen ${action} should render`);
@@ -142,6 +143,18 @@ test('original art appears in board, region and resident order cards', () => {
   assert.match(nodes.get('#overlay-root').innerHTML, /assets\/regions\/bazaar\.svg/);
 });
 
+test('item encyclopedia explains merge recipes and tracks discovered items', () => {
+  clickAction('encyclopedia');
+  const panel = nodes.get('#overlay-root').innerHTML;
+  assert.match(panel, /دانشنامه آیتم‌ها/);
+  assert.match(panel, /۲ × چوب خام/);
+  assert.match(panel, /کشف‌شده/);
+  assert.match(panel, /هنوز کشف نشده/);
+  assert.match(panel, /آشپزخانه محلی/);
+  assert.match(panel, /صنایع دستی ایرانی/);
+  assert.match(panel, /قفل تا سطح/);
+});
+
 test('store keeps paid options unavailable until billing is integrated and preserves real in-game purchases', () => {
   clickAction('shop', { tab: 'gems' });
   const gemsPanel = nodes.get('#overlay-root').innerHTML;
@@ -189,6 +202,8 @@ test('mobile scrolling and Persian UI badges have explicit readability safeguard
   assert.match(css, /-webkit-overflow-scrolling:touch/);
   assert.match(css, /\.level-mark[^}]*z-index:8/s);
   assert.match(css, /generator-card[^}]*overflow:hidden/s);
+  assert.match(css, /\.app-shell\s*\{[^}]*overflow:\s*visible/s);
+  assert.match(css, /\.tutorial-focus\s*\{[^}]*z-index:\s*auto/s);
 });
 
 
