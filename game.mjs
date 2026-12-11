@@ -4,7 +4,7 @@ export const MAX_BOARD = 70;
 export const START_COINS = 420;
 export const START_GEMS = 12;
 export const GENERATOR_COOLDOWN_MS = 180_000;
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 export const CHAINS = {
   wood: {
@@ -51,13 +51,42 @@ export const REGIONS = [
 ];
 
 export const NPCS = [
-  { name: 'نرگس خانم', face: '👵🏻', happy: '😊', surprised: '😮', line: 'برای مغازه‌ام چند چیز قشنگ لازم دارم.' },
-  { name: 'آرمان', face: '🧑🏻‍🌾', happy: '😄', surprised: '🤩', line: 'می‌خواهم باغچه را برای بهار آماده کنم.' },
-  { name: 'عمو رحیم', face: '👨🏻‍🦳', happy: '😁', surprised: '😲', line: 'برای خانه قدیمی‌ام کمک می‌خواهم.' },
-  { name: 'رها', face: '👧🏻', happy: '🥰', surprised: '😯', line: 'می‌شود یک هدیه رنگی برایم بسازی؟' },
-  { name: 'خانم مهتاب', face: '👩🏻', happy: '😊', surprised: '✨', line: 'برای مهمان‌هایم چند قلم خوشمزه می‌خواهم.' },
-  { name: 'استاد بهرام', face: '👨🏻‍🔧', happy: '🙂', surprised: '😮', line: 'برای تعمیر کارگاه به چند وسیله نیاز دارم.' },
+  { name: 'نرگس خانم', face: '👵🏻', happy: '😊', surprised: '😮', line: 'برای ویترین مغازه‌ام یه وسیله چوبی قشنگ می‌خوام؛ کمکم می‌کنی؟' },
+  { name: 'آرمان', face: '🧑🏻‍🌾', happy: '😄', surprised: '🤩', line: 'می‌خوام باغچه رو برای بهار آماده کنم؛ چندتا محصول تازه لازم دارم.' },
+  { name: 'عمو رحیم', face: '👨🏻‍🦳', happy: '😁', surprised: '😲', line: 'نیمکت‌های بازار تعمیر می‌خوان؛ چند تکه چوب محکم لازم دارم.' },
+  { name: 'رها', face: '👧🏻', happy: '🥰', surprised: '😯', line: 'برای جشن کوچیکمون چندتا گل خوش‌رنگ می‌خوام.' },
+  { name: 'خانم مهتاب', face: '👩🏻', happy: '😊', surprised: '✨', line: 'مهمون دارم؛ می‌خوام یه سبد نون تازه و خوش‌عطر براشون آماده کنم.' },
+  { name: 'استاد بهرام', face: '👨🏻‍🔧', happy: '🙂', surprised: '😮', line: 'برای تعمیر کارگاه به چند قطعه چوبی خوش‌ساخت نیاز دارم.' },
 ];
+
+function compatibleOrderNpcIndices(chain, level) {
+  if (chain === 'wood') return [0, 2, 5];
+  if (chain === 'farm') return level >= 4 ? [4] : [1];
+  if (chain === 'decor') return [0, 3];
+  if (chain === 'nature') return [1, 2];
+  return [0];
+}
+
+function orderNpc(chain, level, seed = 0) {
+  const choices = compatibleOrderNpcIndices(chain, level);
+  return NPCS[choices[Math.abs(seed) % choices.length]];
+}
+
+function orderNpcLine(npc, chain, level) {
+  if (chain === 'farm' && npc.name === 'خانم مهتاب') {
+    if (level === 4) return 'امشب مهمون دارم؛ برای نون خونگی به یه بسته آرد تازه نیاز دارم.';
+    if (level === 5) return 'می‌خوام برای مهمونام نون خونگی بپزم؛ یه خمیر نون خوب لازم دارم.';
+    return 'مهمون‌های عزیزم قراره بیان؛ یه سبد نون محلی تازه می‌خوام تا با دست‌پخت خودمون ازشون پذیرایی کنیم.';
+  }
+  if (chain === 'farm') return 'برای باغچه‌ی شهرک چندتا بذر و محصول تازه لازم دارم.';
+  if (chain === 'wood' && npc.name === 'نرگس خانم') return 'برای ویترین مغازه‌ام یه وسیله چوبی خوش‌ساخت می‌خوام.';
+  if (chain === 'wood' && npc.name === 'عمو رحیم') return 'نیمکت‌های بازار لق شدن؛ چند تکه چوب محکم برای تعمیرشون لازم دارم.';
+  if (chain === 'wood') return 'برای تعمیر کارگاه چند قطعه چوبی محکم و سالم لازم دارم.';
+  if (chain === 'decor' && npc.name === 'رها') return 'برای جشن کوچیکمون چندتا گل و وسیله رنگارنگ می‌خوام.';
+  if (chain === 'decor') return 'می‌خوام ویترین مغازه رو با چندتا وسیله قشنگ تازه کنم.';
+  if (chain === 'nature' && npc.name === 'عمو رحیم') return 'جوی آب کنار بازار به رسیدگی نیاز داره؛ چندتا سنگ تراش‌خورده لازم دارم.';
+  return 'می‌خوام باغچه و حوض شهرک رو مرتب کنم؛ چندتا وسیله طبیعی لازم دارم.';
+}
 
 const clone = (value) => JSON.parse(JSON.stringify(value));
 const emptyBoard = (size = COLS * START_ROWS) => Array(size).fill(null);
@@ -120,7 +149,7 @@ export function createInitialState(now = Date.now()) {
     achievementsClaimed: [],
     cosmetics: { unlocked: ['default'], active: 'default' },
     season: { anchorAt: now, startedAt: now, index: 0, xp: 0, claimedFree: [], claimedPremium: [], premium: false },
-    settings: { music: 28, sfx: 65, silent: true, silentModeSet: false, notifications: false, theme: 'light' },
+    settings: { music: 32, sfx: 65, silent: false, silentModeSet: false, notifications: false, theme: 'light' },
     testShop: { starter: false, purchases: [] },
     stats: { totalCoinsEarned: 0, totalItemsMade: 0, totalGemsEarned: 0, totalPlayMs: 0, lastActiveAt: now },
     tutorial: { completed: false, step: 0, paused: false },
@@ -225,16 +254,36 @@ export function speedUpGenerator(state, chain, now = Date.now(), currency = 'coi
   return { ok: true, cost, currency: wallet };
 }
 
+function boardSignature(board) {
+  return JSON.stringify(board.map((item) => item ? [String(item.id || ''), item.chain, item.level] : null));
+}
+
 export function sortBoard(state) {
-  if (state.stamina.value <= 0) return { ok: false, reason: 'stamina' };
+  const before = boardSignature(state.board);
+  if (state.lastSortSignature === before) {
+    return { ok: true, count: state.board.filter(Boolean).length, alreadySorted: true, consumed: false };
+  }
+
   const chainOrder = Object.keys(CHAINS);
   const items = state.board.filter(Boolean);
   if (items.length < 2) return { ok: false, reason: 'fewItems' };
+
   items.sort((a, b) => chainOrder.indexOf(a.chain) - chainOrder.indexOf(b.chain) || a.level - b.level);
-  state.board = [...items, ...Array(state.board.length - items.length).fill(null)];
+  const nextBoard = [...items, ...Array(state.board.length - items.length).fill(null)];
+  const changed = boardSignature(nextBoard) !== before;
+  if (!changed) {
+    state.lastSortSignature = before;
+    return { ok: true, count: items.length, alreadySorted: true, consumed: false };
+  }
+  if (state.stamina.value <= 0) return { ok: false, reason: 'stamina' };
+
+  state.board = nextBoard;
+  state.lastSortSignature = boardSignature(state.board);
   state.stamina.value -= 1;
-  if (state.stamina.value < state.stamina.max && state.stamina.readyAt <= Date.now()) state.stamina.readyAt = Date.now() + state.stamina.regenMs;
-  return { ok: true, count: items.length };
+  if (state.stamina.value < state.stamina.max && state.stamina.readyAt <= Date.now()) {
+    state.stamina.readyAt = Date.now() + state.stamina.regenMs;
+  }
+  return { ok: true, count: items.length, alreadySorted: false, consumed: true };
 }
 
 export function collectAllGenerators(state, now = Date.now()) {
@@ -301,13 +350,15 @@ export function createOrder(state, id = `order-${state.serial++}`) {
   const seed = (state.ordersDone + state.orders.length + state.serial) >>> 0;
   const chain = accessible[seed % accessible.length];
   const maxLevel = Math.min(5, 2 + Math.floor(Math.max(0, state.level - 1) / 5));
-  const level = 2 + (seed % Math.max(1, maxLevel - 1));
+  let level = 2 + (seed % Math.max(1, maxLevel - 1));
+  if (chain === 'farm' && level < 4 && state.level >= 4 && seed % 2 === 0) level = 4;
   const qty = level >= 4 ? 1 : (seed % 4 === 0 ? 2 : 1);
-  const npc = NPCS[(state.ordersDone + state.orders.length + seed) % NPCS.length];
+  const npc = orderNpc(chain, level, state.ordersDone + state.orders.length + seed);
+  const npcData = { ...clone(npc), line: orderNpcLine(npc, chain, level) };
   const coins = 55 + level * 28 + (qty - 1) * 22 + Math.floor(state.ordersDone * 1.5);
   const reward = { coins, xp: 16 + level * 7, gems: state.ordersDone % 6 === 5 ? 1 : 0, keys: {} };
   if (state.ordersDone > 0 && state.ordersDone % 5 === 4) reward.keys.bronze = 1;
-  return { id, npc: clone(npc), requires: [{ chain, level, qty }], reward, delivered: false };
+  return { id, npc: npcData, requires: [{ chain, level, qty }], reward, delivered: false };
 }
 
 export function fulfillOrder(state, orderId) {
@@ -547,7 +598,7 @@ export function normalizeState(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return base;
   const migrated = { ...raw };
   if (migrated.version === 1) {
-    migrated.version = SAVE_VERSION;
+    migrated.version = 2;
     migrated.generators = { ...(migrated.generators || {}), nature: base.generators.nature };
     migrated.collections = { ...(migrated.collections || {}), nature: false };
     migrated.stats = { ...(migrated.stats || {}), totalGemsEarned: migrated.stats?.totalGemsEarned || 0 };
@@ -557,9 +608,18 @@ export function normalizeState(raw) {
     migrated.season = base.season;
     migrated.tutorial ||= base.tutorial;
   }
+  if (migrated.version === 2) {
+    migrated.version = SAVE_VERSION;
+    migrated.playerName = typeof migrated.playerName === 'string' ? migrated.playerName : '';
+    migrated.lastSortSignature = typeof migrated.lastSortSignature === 'string' ? migrated.lastSortSignature : null;
+  }
   if (migrated.version !== SAVE_VERSION) return base;
 
   const merged = { ...base, ...migrated };
+  merged.playerName = typeof migrated.playerName === 'string'
+    ? migrated.playerName.replace(/[<>\u0000-\u001F]/g, '').trim().slice(0, 18)
+    : '';
+  merged.lastSortSignature = typeof migrated.lastSortSignature === 'string' ? migrated.lastSortSignature : null;
   merged.board = Array.isArray(migrated.board) && migrated.board.length >= COLS * START_ROWS && migrated.board.length <= MAX_BOARD && migrated.board.length % COLS === 0
     ? migrated.board.map((item, index) => item && itemInfo(item) ? { id: String(item.id || `restored-${index}`), chain: item.chain, level: item.level } : null)
     : base.board;
@@ -583,11 +643,12 @@ export function normalizeState(raw) {
   merged.settings = {
     music: safeNumber(migrated.settings?.music, base.settings.music, 0, 100),
     sfx: safeNumber(migrated.settings?.sfx, base.settings.sfx, 0, 100),
-    silent: safeBoolean(migrated.settings?.silent, true),
+    silent: safeBoolean(migrated.settings?.silent, false),
     silentModeSet: safeBoolean(migrated.settings?.silentModeSet),
     notifications: safeBoolean(migrated.settings?.notifications),
     theme: migrated.settings?.theme === 'dark' ? 'dark' : 'light',
   };
+  if (!merged.settings.silentModeSet) merged.settings.silent = false;
   merged.collections = Object.fromEntries(Object.keys(CHAINS).map((chain) => [chain, safeBoolean(migrated.collections?.[chain])]));
   merged.stats = Object.fromEntries(Object.keys(base.stats).map((key) => [key, safeNumber(migrated.stats?.[key], 0, 0, 2_000_000_000)]));
   merged.daily = {
@@ -617,18 +678,24 @@ export function normalizeState(raw) {
   merged.orders = Array.isArray(migrated.orders) ? migrated.orders.filter((order) => {
     if (!order || typeof order.id !== 'string' || !Array.isArray(order.requires) || !order.requires.length) return false;
     return order.requires.every((req) => CHAINS[req?.chain] && Number.isInteger(req.level) && req.level >= 1 && req.level <= CHAINS[req.chain].items.length && Number.isInteger(req.qty) && req.qty >= 1 && req.qty <= 10);
-  }).slice(0, 3).map((order, index) => ({
-    id: order.id.slice(0, 80),
-    npc: { ...NPCS[index % NPCS.length] },
-    requires: order.requires.map((req) => ({ chain: req.chain, level: req.level, qty: req.qty })),
-    reward: {
-      coins: safeNumber(order.reward?.coins, 50, 0, 1_000_000),
-      xp: safeNumber(order.reward?.xp, 15, 0, 1_000_000),
-      gems: safeNumber(order.reward?.gems, 0, 0, 10_000),
-      keys: { bronze: safeNumber(order.reward?.keys?.bronze, 0, 0, 100), silver: safeNumber(order.reward?.keys?.silver, 0, 0, 100), glass: safeNumber(order.reward?.keys?.glass, 0, 0, 100) },
-    },
-    delivered: false,
-  })) : [];
+  }).slice(0, 3).map((order, index) => {
+    const req = order.requires[0];
+    const compatible = compatibleOrderNpcIndices(req.chain, req.level);
+    const requestedIndex = NPCS.findIndex((npc) => npc.name === order.npc?.name);
+    const chosen = compatible.includes(requestedIndex) ? NPCS[requestedIndex] : orderNpc(req.chain, req.level, index + merged.ordersDone);
+    return {
+      id: order.id.slice(0, 80),
+      npc: { ...clone(chosen), line: orderNpcLine(chosen, req.chain, req.level) },
+      requires: order.requires.map((r) => ({ chain: r.chain, level: r.level, qty: r.qty })),
+      reward: {
+        coins: safeNumber(order.reward?.coins, 50, 0, 1_000_000),
+        xp: safeNumber(order.reward?.xp, 15, 0, 1_000_000),
+        gems: safeNumber(order.reward?.gems, 0, 0, 10_000),
+        keys: { bronze: safeNumber(order.reward?.keys?.bronze, 0, 0, 100), silver: safeNumber(order.reward?.keys?.silver, 0, 0, 100), glass: safeNumber(order.reward?.keys?.glass, 0, 0, 100) },
+      },
+      delivered: false,
+    };
+  }) : [];
   while (merged.orders.length < 2) merged.orders.push(createOrder(merged));
   merged.orders = merged.orders.slice(0, 3);
   merged.cosmetics = { unlocked: Array.isArray(migrated.cosmetics?.unlocked) ? ['default', ...migrated.cosmetics.unlocked.filter((x) => ['lantern', 'turquoise', 'seasonal', 'seasonal-gold'].includes(x))] : ['default'], active: typeof migrated.cosmetics?.active === 'string' ? migrated.cosmetics.active : 'default' };

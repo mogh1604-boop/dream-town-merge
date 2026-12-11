@@ -46,6 +46,7 @@ public class MainActivity extends Activity {
         settings.setSupportZoom(false);
         settings.setBuiltInZoomControls(false);
         settings.setDisplayZoomControls(false);
+        settings.setMediaPlaybackRequiresUserGesture(false);
 
         webView.setWebChromeClient(new WebChromeClient());
         webView.addJavascriptInterface(new Object() {
@@ -62,6 +63,24 @@ public class MainActivity extends Activity {
             }
         });
         webView.loadUrl("https://appassets.androidplatform.net/assets/www/index.html");
+    }
+
+    @Override
+    protected void onPause() {
+        if (webView != null) {
+            webView.evaluateJavascript("(function(){window.__dreamtownPauseAudio&&window.__dreamtownPauseAudio();})()", null);
+            webView.onPause();
+        }
+        super.onPause();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (webView != null) {
+            webView.onResume();
+            webView.evaluateJavascript("(function(){window.__dreamtownResumeAudio&&window.__dreamtownResumeAudio();})()", null);
+        }
     }
 
     @Override

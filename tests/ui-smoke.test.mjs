@@ -61,6 +61,10 @@ globalThis.setTimeout = () => 1;
 globalThis.clearTimeout = () => {};
 globalThis.confirm = () => false;
 
+const { createInitialState } = await import('../game.mjs');
+const seeded = createInitialState(1_800_000_000_000);
+seeded.playerName = 'بازیکن';
+store.set('dreamtown-merge-save-v2', JSON.stringify(seeded));
 await import('../app.mjs');
 
 function clickAction(action, dataset = {}) {
@@ -138,35 +142,36 @@ test('original art appears in board, region and resident order cards', () => {
   assert.match(nodes.get('#overlay-root').innerHTML, /assets\/regions\/bazaar\.svg/);
 });
 
-test('store tabs expose six demo tiers and sandbox purchases update local balances', () => {
+test('store keeps paid options unavailable until billing is integrated and preserves real in-game purchases', () => {
   clickAction('shop', { tab: 'gems' });
-  assert.match(nodes.get('#overlay-root').innerHTML, /پرفروش‌ترین/);
-  assert.match(nodes.get('#overlay-root').innerHTML, /بهترین ارزش/);
+  const gemsPanel = nodes.get('#overlay-root').innerHTML;
+  assert.match(gemsPanel, /پرفروش‌ترین/);
+  assert.match(gemsPanel, /بهترین ارزش/);
+  assert.match(gemsPanel, /به‌زودی/);
+  assert.doesNotMatch(gemsPanel, /آزمایشی|افزودن آزمایشی/);
   const before = JSON.parse(store.get('dreamtown-merge-save-v2'));
-  clickAction('shop-test-grant', { pack: 'gem-0' });
-  const after = JSON.parse(store.get('dreamtown-merge-save-v2'));
-  assert.equal(after.gems, before.gems + 40);
   clickAction('shop', { tab: 'keys' });
-  const keyBefore = JSON.parse(store.get('dreamtown-merge-save-v2'));
-  clickAction('shop-test-grant', { pack: 'key-0' });
-  const keyAfter = JSON.parse(store.get('dreamtown-merge-save-v2'));
-  assert.equal(keyAfter.keys.glass, keyBefore.keys.glass + 1);
+  clickAction('buy', { sku: 'bronze_key' });
+  const after = JSON.parse(store.get('dreamtown-merge-save-v2'));
+  assert.equal(after.keys.bronze, before.keys.bronze + 1);
   clickAction('shop', { tab: 'pass' });
-  clickAction('shop-test-grant', { pack: 'pass' });
-  const passState = JSON.parse(store.get('dreamtown-merge-save-v2'));
-  assert.equal(passState.season.premium, true);
+  assert.match(nodes.get('#overlay-root').innerHTML, /به‌زودی/);
+  assert.doesNotMatch(nodes.get('#overlay-root').innerHTML, /آزمایشی/);
 });
 
 test('dark theme can be selected and tutorial can be relaunched from settings', () => {
   clickAction('settings');
-  assert.match(nodes.get('#overlay-root').innerHTML, /رنگ‌بندی روشن یا تاریک/);
-  assert.match(nodes.get('#overlay-root').innerHTML, /اجرای دوباره آموزش بازی/);
+  assert.match(nodes.get('#overlay-root').innerHTML, /پوسته/);
+  assert.match(nodes.get('#overlay-root').innerHTML, /آموزش دوباره/);
+  assert.match(nodes.get('#overlay-root').innerHTML, /موسیقی پس‌زمینه/);
+  assert.doesNotMatch(nodes.get('#overlay-root').innerHTML, /ملودی آرام|نسخه ۱\.۰\.۰|settings-version/);
+  assert.match(nodes.get('#overlay-root').innerHTML, /پخش نمونه صداها/);
   clickAction('set-theme', { theme: 'dark' });
   const themed = JSON.parse(store.get('dreamtown-merge-save-v2'));
   assert.equal(themed.settings.theme, 'dark');
   clickAction('tutorial-restart');
   assert.match(nodes.get('#overlay-root').innerHTML, /راهنمای قدم‌به‌قدم/);
-  assert.match(nodes.get('#overlay-root').innerHTML, /من نرگس هستم/);
+  assert.match(nodes.get('#overlay-root').innerHTML, /سلام بازیکن جان/);
 });
 
 test('tutorial has a persistent resume entry and backdrop does not dismiss it', async () => {
@@ -218,16 +223,64 @@ test('tutorial can be paused without losing the current step and resumed from bo
 });
 
 
-test('Noto Kufi Arabic typography is bundled and cached for offline Android play', async () => {
-  const { readFileSync, existsSync } = await import('node:fs');
+test('Persian typography prioritizes BYekan-like system fonts and mobile-friendly sizing', async () => {
+  const { readFileSync } = await import('node:fs');
   const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
-  const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-  assert.match(css, /Noto Kufi Game/);
-  assert.match(css, /NotoKufiArabic-800\.ttf/);
-  assert.match(sw, /NotoKufiArabic-400\.ttf/);
-  assert.ok(existsSync(new URL('../assets/fonts/NotoKufiArabic-400.ttf', import.meta.url)));
-  assert.ok(existsSync(new URL('../assets/fonts/NotoKufiArabic-700.ttf', import.meta.url)));
-  assert.ok(existsSync(new URL('../assets/fonts/NotoKufiArabic-800.ttf', import.meta.url)));
+  assert.match(css, /B Yekan/);
+  assert.match(css, /Noto Sans Arabic/);
+  assert.match(css, /font-size: 16px/);
+  assert.doesNotMatch(css, /Noto Kufi Game/);
+});
+
+
+test('board allows vertical page scrolling and keeps the HUD fixed above the scroll area', async () => {
+  const { readFileSync } = await import('node:fs');
+  const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
+  const source = readFileSync(new URL('../app.mjs', import.meta.url), 'utf8');
+  assert.match(css, /\.board-wrap, \.board-viewport, \.board-grid, \.board-cell \{\s*touch-action: pan-y !important;/);
+  assert.match(css, /\.topbar \{\s*position: fixed !important;/);
+  assert.match(css, /overflow-y:\s*auto/);
+  assert.match(css, /\.board-viewport \{ width:100%; overflow:visible; touch-action:pan-y;/);
+  assert.match(source, /pointerGesture\.axis === 'y'/);
+});
+
+test('first-run player name is saved and used by Narges onboarding', async () => {
+  const { readFileSync } = await import('node:fs');
+  const source = readFileSync(new URL('../app.mjs', import.meta.url), 'utf8');
+  assert.match(source, /requestPlayerName\(false\)/);
+  assert.match(source, /state\.playerName = name/);
+  assert.match(source, /سلام \$\{playerName\(\)\} جان/);
+  assert.match(source, /personalize\(step\.text\)/);
+});
+
+test('main music autoplays by default, pauses in background and resumes in Android WebView', async () => {
+  const { readFileSync } = await import('node:fs');
+  const game = readFileSync(new URL('../game.mjs', import.meta.url), 'utf8');
+  const app = readFileSync(new URL('../app.mjs', import.meta.url), 'utf8');
+  const java = readFileSync(new URL('../android/app/src/main/java/com/dreamtown/merge/MainActivity.java', import.meta.url), 'utf8');
+  assert.match(game, /silent: false/);
+  assert.match(app, /dream-town-theme\.ogg/);
+  assert.match(app, /window\.__dreamtownPauseAudio = pauseGameAudio/);
+  assert.match(app, /window\.__dreamtownResumeAudio = resumeGameAudio/);
+  assert.match(java, /setMediaPlaybackRequiresUserGesture\(false\)/);
+  assert.match(java, /onPause\(\)/);
+  assert.match(java, /onResume\(\)/);
+});
+
+test('Android sync rewrites cached module URLs to the generated JavaScript filenames', async () => {
+  const { readFileSync } = await import('node:fs');
+  const script = readFileSync(new URL('../scripts/sync-android-assets.sh', import.meta.url), 'utf8');
+  assert.match(script, /s#'\.\/app\.mjs'#'\.\/app\.js'#g/);
+  assert.match(script, /s#'\.\/game\.mjs'#'\.\/game\.js'#g/);
+});
+
+test('startup screen shows town artwork and a real 0–100 progress indicator', async () => {
+  const { readFileSync } = await import('node:fs');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const source = readFileSync(new URL('../app.mjs', import.meta.url), 'utf8');
+  assert.match(html, /assets\/regions\/welcome-town\.svg/);
+  assert.match(html, /splash-progress-bar/);
+  assert.match(source, /setSplashProgress\(100\)/);
 });
 
 test('bottom navigation includes mission and tutorial continuation entry', async () => {

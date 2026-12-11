@@ -168,7 +168,7 @@ button:focus-visible { outline: 3px solid rgba(66,170,163,.45); outline-offset: 
 /* Extended content build: complete region scenes, market, seasons and touch board. */
 :root { font-family: Vazirmatn, "Noto Naskh Arabic", Tahoma, sans-serif; }
 button { -webkit-tap-highlight-color: transparent; }
-.board-cell { touch-action: none; user-select: none; -webkit-user-select: none; }
+.board-cell { touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .board-grid { user-select: none; -webkit-user-select: none; }
 .town-scene { overflow:hidden; }
 .region-scene-emoji { position:absolute; z-index:4; left:19%; bottom:21%; font-size:clamp(29px,8vw,48px); filter:drop-shadow(0 5px 5px rgba(89,70,42,.15)); animation:sceneFloat 4.5s ease-in-out infinite; }
@@ -263,7 +263,7 @@ button { -webkit-tap-highlight-color: transparent; }
 .chest-reveal > b { font-size:15px;color:#6b654e; }
 .chest-reveal > small { font-size:14px;color:#92866f; }
 
-.board-viewport { width:100%; overflow:hidden; touch-action:none; border-radius:12px; }
+.board-viewport { width:100%; overflow:visible; touch-action:pan-y; border-radius:12px; }
 .board-grid { transform-origin:center center; will-change:transform; }
 
 .splash-screen { position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:radial-gradient(circle at 50% 35%,#fff8e8 0,#e7f1e7 56%,#dcebe3 100%);color:#3f6654;transition:opacity .38s ease,visibility .38s ease; }
@@ -511,13 +511,10 @@ html, body { min-height:100%; height:auto; overflow-x:hidden; overflow-y:auto; -
 
 
 /* v0.9.0 UX refinement */
-:root { --font-game: "Noto Kufi Game", "Noto Sans Arabic", Tahoma, sans-serif; }
-@font-face { font-family: "Noto Kufi Game"; src: url("assets/fonts/NotoKufiArabic-400.ttf") format("truetype"); font-style: normal; font-weight: 400; font-display: swap; }
-@font-face { font-family: "Noto Kufi Game"; src: url("assets/fonts/NotoKufiArabic-700.ttf") format("truetype"); font-style: normal; font-weight: 700; font-display: swap; }
-@font-face { font-family: "Noto Kufi Game"; src: url("assets/fonts/NotoKufiArabic-800.ttf") format("truetype"); font-style: normal; font-weight: 800; font-display: swap; }
+:root { --font-game: "B Yekan", "BYekan", "Yekan", "IRANSans", "Noto Sans Arabic", "Noto Naskh Arabic", Tahoma, Arial, sans-serif; }
 html, body, button, input, select, textarea { font-family: var(--font-game); }
 button, .nav-item, .wallet-chip { font-weight: 750; }
-.app-shell { overflow: clip; }
+.app-shell { overflow: visible; }
 .topbar { position: sticky; top: 0; z-index: 80; }
 .bottom-nav { grid-template-columns: repeat(6, minmax(0,1fr)); }
 .nav-item small { font-size: clamp(11px, 2.8vw, 13px); white-space: nowrap; }
@@ -601,3 +598,272 @@ button, .nav-item, .wallet-chip { font-weight: 750; }
 :root[data-theme="dark"] .region-card p,
 :root[data-theme="dark"] .generator-card small,
 :root[data-theme="dark"] .mission-steps p { color: var(--ink-soft); }
+
+
+/* v1.0.0 — polished mobile layout, native vertical scrolling and readable Persian UI */
+:root {
+  --font-game: "B Yekan", "BYekan", "Yekan", "IRANSans", "Noto Sans Arabic",
+    "Noto Naskh Arabic", Tahoma, Arial, sans-serif;
+  font-family: var(--font-game);
+  font-size: 16px;
+}
+html, body, button, input, select, textarea {
+  font-family: var(--font-game);
+}
+html, body {
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+}
+body { font-size: 16px; line-height: 1.75; }
+.app-shell {
+  overflow: visible !important;
+  padding-top: calc(76px + env(safe-area-inset-top));
+}
+.topbar {
+  position: fixed !important;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(100%, 620px);
+  height: calc(76px + env(safe-area-inset-top));
+  min-height: calc(76px + env(safe-area-inset-top));
+  padding: calc(9px + env(safe-area-inset-top)) 14px 8px;
+  z-index: 120;
+}
+.level-pill { gap: 2px; font-size: 12px; }
+.level-pill small { color: var(--ink-soft); font-size: 12px; font-weight: 700; }
+.level-pill b { font-size: 13px; }
+.wallet-chip small { font-size: 12px; }
+.wallet-chip b { font-size: 14px; }
+.settings-btn, .icon-btn { width: 40px; height: 40px; }
+.main-content { touch-action: pan-y; }
+.board-wrap, .board-viewport, .board-grid, .board-cell {
+  touch-action: pan-y !important;
+}
+.board-viewport {
+  overflow: visible !important;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+}
+.board-grid { user-select: none; -webkit-user-select: none; }
+.board-cell { user-select: none; -webkit-user-select: none; }
+.board-cell .item-name { font-size: clamp(10px, 2.8vw, 13px); line-height: 1.25; }
+.board-footer { font-size: 13px; line-height: 1.7; }
+.generator-title { align-items: flex-start; }
+.stamina-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  margin-top: 5px;
+  padding: 3px 9px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper-2);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 850;
+  cursor: pointer;
+}
+.helper-info {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  color: #fff;
+  background: var(--green);
+  font-size: 12px;
+  font-weight: 900;
+}
+.modal-head { gap: 8px; }
+.modal-head-tools { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.modal-wallet { display: flex; align-items: center; gap: 6px; }
+.modal-wallet span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper-2);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 850;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.modal-head h2 { font-size: 18px; line-height: 1.45; }
+.modal-body { font-size: 15px; line-height: 1.9; }
+.modal-body small, .modal-body .shop-note { font-size: 13px; }
+.settings-version {
+  padding: 8px 0 2px;
+  color: var(--ink-soft);
+  text-align: center;
+  font-size: 12px;
+  font-weight: 650;
+}
+.name-entry { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+.name-entry img {
+  width: 92px;
+  height: 104px;
+  object-fit: cover;
+  object-position: center top;
+  border-radius: 18px;
+  background: var(--paper-2);
+  box-shadow: var(--shadow);
+}
+.name-entry h3 { margin: 0; color: var(--ink); font-size: 20px; }
+.name-entry p { margin: 0; color: var(--ink-soft); font-size: 15px; line-height: 1.9; }
+.name-entry small { color: var(--ink-soft); font-size: 12px; }
+.player-name-input {
+  width: 100%;
+  min-height: 50px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 10px 14px;
+  outline: none;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 17px;
+  text-align: center;
+}
+.player-name-input:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgba(56,124,102,.14); }
+.splash-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  background: radial-gradient(circle at 50% 34%, #fff8e9 0, #e8f1e7 56%, #d7e8df 100%);
+  color: #355b4e;
+}
+.splash-screen .splash-art {
+  display: block;
+  width: min(82vw, 390px);
+  height: auto;
+  max-height: 34vh;
+  object-fit: contain;
+  border-radius: 22px;
+  filter: drop-shadow(0 13px 20px rgba(70, 99, 73, .15));
+  animation: splashFloat 2.8s ease-in-out infinite;
+}
+.splash-screen h1 { margin: 4px 0 0; font-size: 29px; line-height: 1.4; }
+.splash-screen p { margin: 0; color: #748a78; font-size: 15px; text-align: center; }
+.splash-progress {
+  width: min(78vw, 310px);
+  height: 9px;
+  margin-top: 14px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: rgba(91, 131, 98, .17);
+  box-shadow: inset 0 1px 2px rgba(50, 80, 52, .12);
+}
+.splash-progress i {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #73a887, #d6ad5c);
+  transition: width .22s ease;
+}
+.splash-progress-value { color: #63806b; font-size: 13px; font-weight: 850; }
+#overlay-root .modal { max-height: min(88dvh, 780px); }
+#overlay-root .modal-body { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+#overlay-root[data-tutorial-open="true"] .modal { max-height: min(48dvh, 390px); }
+#overlay-root[data-tutorial-open="true"] .coach-copy h3 { font-size: 16px; }
+#overlay-root[data-tutorial-open="true"] .coach-copy p { font-size: 14px; line-height: 1.75; }
+#overlay-root[data-tutorial-open="true"] .coach-copy small { font-size: 13px; }
+#overlay-root[data-tutorial-open="true"] .coach-kicker { font-size: 12px; }
+#overlay-root[data-tutorial-open="true"] .modal-foot button { min-height: 42px; font-size: 14px; }
+small, .eyebrow, .keybar span, .keybar b, .wallet-chip small, .wallet-chip b,
+.board-footer, .generator-card small, .tool-card small, .nav-item small,
+.setting-row small, .help-list p, .region-copy p, .region-copy small,
+.order-copy p, .shop-card small, .shop-note, .empty-state {
+  line-height: 1.65;
+}
+.nav-item small { font-size: 12px; }
+button { min-height: 38px; }
+:root[data-theme="dark"] .stamina-count,
+:root[data-theme="dark"] .modal-wallet span,
+:root[data-theme="dark"] .player-name-input {
+  background: var(--card);
+  color: var(--ink);
+  border-color: var(--line);
+}
+:root[data-theme="dark"] .name-entry h3 { color: var(--ink); }
+@media (max-width: 380px) {
+  .topbar { gap: 6px; padding-inline: 8px; }
+  .avatar-face { width: 38px; height: 38px; }
+  .wallet { gap: 4px; }
+  .wallet-chip { min-width: 72px; padding: 5px 6px; gap: 4px; }
+  .wallet-chip small { display: none; }
+  .wallet-icon { font-size: 17px; }
+  .wallet-chip b { font-size: 12px; }
+  .settings-btn, .icon-btn { width: 36px; height: 36px; }
+  .modal-wallet { gap: 3px; }
+  .modal-wallet span { padding: 4px 5px; font-size: 11px; }
+  .modal-head h2 { font-size: 16px; }
+  .nav-item small { font-size: 11px; }
+  #overlay-root[data-tutorial-open="true"] .modal { max-height: 52dvh; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .splash-screen .splash-art { animation: none; }
+}
+
+
+/* DREAM TOWN MERGE - LOCAL VAZIRMATN FONT */
+
+@font-face {
+  font-family: "DreamTownVazirmatn";
+  src: url("./assets/fonts/Vazirmatn-Regular.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "DreamTownVazirmatn";
+  src: url("./assets/fonts/Vazirmatn-Medium.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "DreamTownVazirmatn";
+  src: url("./assets/fonts/Vazirmatn-SemiBold.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "DreamTownVazirmatn";
+  src: url("./assets/fonts/Vazirmatn-Bold.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+
+:root {
+  --font-game: "DreamTownVazirmatn", Tahoma, Arial, sans-serif;
+  --font-ui: var(--font-game);
+  font-family: var(--font-game);
+}
+
+html,
+body,
+body *,
+button,
+input,
+select,
+textarea {
+  font-family: var(--font-game) !important;
+}

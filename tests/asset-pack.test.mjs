@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, statSync } from 'node:fs';
+import { existsSync, statSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 const root = new URL('../assets/', import.meta.url).pathname;
 test('all 24 merge item illustrations exist and are non-empty SVG assets', () => {
@@ -30,4 +30,24 @@ test('all six regional backgrounds, six shop icons, six music loops and eight SF
 test('0.8.0 welcome illustration and new instrumental theme are packaged', () => {
   assert.ok(statSync(join(root,'regions','welcome-town.svg')).size > 1500);
   assert.ok(statSync(join(root,'audio','music','dream-town-theme.ogg')).size > 10000);
+});
+
+
+test('bundled Vazirmatn fonts are licensed, loaded and precached', () => {
+  for (const weight of ['Regular', 'Medium', 'SemiBold', 'Bold']) {
+    const file = join(root, 'fonts', `Vazirmatn-${weight}.woff2`);
+    assert.ok(existsSync(file), file);
+    assert.ok(statSync(file).size > 10000, file);
+  }
+
+  assert.ok(existsSync(join(root, 'fonts', 'OFL-Vazirmatn.txt')));
+
+  const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
+  assert.ok(css.includes('DreamTownVazirmatn'));
+
+  const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+  for (const weight of ['Regular', 'Medium', 'SemiBold', 'Bold']) {
+    assert.ok(sw.includes(`Vazirmatn-${weight}.woff2`));
+  }
+  assert.ok(sw.includes('dreamtown-full-v11'));
 });

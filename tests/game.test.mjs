@@ -5,7 +5,7 @@ import {
   mergeAt, spawnFromGenerator, speedUpGenerator, syncGeneratorProduction, syncStamina,
   fulfillOrder, canFulfillOrder, moveToWarehouse, returnFromWarehouse, openChest,
   claimDailyReward, boardSpace, upgradeBoard, buyWithCurrency, collectAllGenerators,
-  sortBoard, purchaseBaseItem, purchaseCosmetic, getSeasonProgress, claimSeasonReward,
+  sortBoard, createOrder, purchaseBaseItem, purchaseCosmetic, getSeasonProgress, claimSeasonReward,
   getSeasonalEvent, claimEventReward, claimAchievement, syncSeason,
 } from '../game.mjs';
 
@@ -25,7 +25,7 @@ test('new save has a 7 by 6 board, starter items, resources and starter orders',
   assert.equal(state.orders.length, 2);
   assert.equal(state.coins, 420);
   assert.equal(state.gems, 12);
-  assert.equal(state.settings.silent, true, 'sound remains off until the player enables it');
+  assert.equal(state.settings.silent, false, 'background music starts by default on a fresh install');
 });
 
 test('all merge chains contain six levels and the six themed regions exist', () => {
@@ -300,20 +300,37 @@ test('old version-one saves migrate and malformed saves reset safely', () => {
   delete old.generators.nature;
   delete old.collections.nature;
   const migrated = normalizeState(old);
-  assert.equal(migrated.version, 2);
+  assert.equal(migrated.version, 3);
   assert.ok(migrated.generators.nature);
   assert.equal(migrated.board.length, 42);
   const bad = normalizeState({ version: 999, board: [] });
-  assert.equal(bad.version, 2);
+  assert.equal(bad.version, 3);
   assert.equal(bad.board.length, 42);
 });
 
-test('board capacity helper and helper sorting are consistent', () => {
+test('board capacity helper and helper sorting are consistent and never double-charge unchanged boards', () => {
   const state = createInitialState(now);
   assert.equal(boardSpace(state), 30);
   state.stamina.readyAt = now + 60_000;
-  assert.equal(sortBoard(state).ok, true);
+  // Put a farm item ahead of a wood item to force a real sort.
+  const woodIndex = state.board.findIndex((item) => item?.chain === 'wood');
+  const farmIndex = state.board.findIndex((item) => item?.chain === 'farm');
+  [state.board[woodIndex], state.board[farmIndex]] = [state.board[farmIndex], state.board[woodIndex]];
+  const first = sortBoard(state);
+  assert.equal(first.ok, true);
+  assert.equal(first.consumed, true);
   assert.equal(state.stamina.value, 4);
+  const second = sortBoard(state);
+  assert.equal(second.ok, true);
+  assert.equal(second.alreadySorted, true);
+  assert.equal(second.consumed, false);
+  assert.equal(state.stamina.value, 4);
+  // A board change allows the next sort to spend one more unit.
+  const emptyIndex = state.board.indexOf(null);
+  state.board[emptyIndex] = { id: 'later', chain: 'wood', level: 1 };
+  const third = sortBoard(state);
+  assert.equal(third.ok, true);
+  assert.equal(state.stamina.value, 3);
 });
 
 test('damaged version-two saves are normalized into a safe playable state', () => {
@@ -336,10 +353,57 @@ test('damaged version-two saves are normalized into a safe playable state', () =
   assert.equal(repaired.keys.bronze, 2);
   assert.deepEqual(Object.keys(repaired.generators).sort(), ['decor', 'farm', 'nature', 'wood']);
   assert.equal(repaired.settings.music, 100);
-  assert.equal(repaired.settings.silent, true);
+  assert.equal(repaired.settings.silent, false);
   assert.equal(repaired.board.length, 42);
   assert.equal(repaired.orders.length, 2);
   assert.equal(repaired.inventory.length, 0);
+});
+
+
+test('v2 save migration preserves progress while adding player identity and sort marker', () => {
+  const old = createInitialState(now);
+  old.version = 2;
+  old.playerName = 'مریم\u0000';
+  old.coins = 987;
+  old.settings.silent = true;
+  old.settings.silentModeSet = true;
+  const migrated = normalizeState(old);
+  assert.equal(migrated.version, 3);
+  assert.equal(migrated.playerName, 'مریم');
+  assert.equal(migrated.coins, 987);
+  assert.equal(migrated.settings.silent, true);
+  assert.equal(migrated.lastSortSignature, null);
+});
+
+test('generated farm orders are assigned to a fitting neighbor and Mahtab asks for bread, not sprouts', () => {
+  const state = createInitialState(now);
+  state.level = 20;
+  state.orders = [];
+  state.ordersDone = 2;
+  // Exercise several deterministic seeds and assert all Mahtab requests are actual food products.
+  const generated = Array.from({ length: 60 }, (_, i) => {
+    const copy = { ...state, orders: [], serial: i + 1, ordersDone: i };
+    return createOrder(copy, `test-${i}`);
+  });
+  const mahtabOrders = generated.filter((order) => order.npc.name === 'خانم مهتاب');
+  for (const order of mahtabOrders) {
+    assert.equal(order.requires[0].chain, 'farm');
+    assert.ok(order.requires[0].level >= 4);
+    assert.doesNotMatch(order.npc.line, /جوانه|بذر/);
+    if (order.requires[0].level === 4) assert.match(order.npc.line, /آرد/);
+    if (order.requires[0].level === 5) assert.match(order.npc.line, /خمیر/);
+  }
+  for (const order of generated) {
+    const req = order.requires[0];
+    const valid = req.chain === 'wood'
+      ? ['نرگس خانم', 'عمو رحیم', 'استاد بهرام']
+      : req.chain === 'farm'
+        ? ['آرمان', 'خانم مهتاب']
+        : req.chain === 'decor'
+          ? ['نرگس خانم', 'رها']
+          : ['آرمان', 'عمو رحیم'];
+    assert.ok(valid.includes(order.npc.name));
+  }
 });
 
 test('season pass renews after each four-week period and resets the free track', () => {

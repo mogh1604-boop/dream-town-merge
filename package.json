@@ -1,9 +1,9 @@
 {
   "name": "dreamtown-merge",
-  "version": "0.9.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Enhanced tutorial, live missions, fixed HUD, Persian typography and accessible audio controls",
+  "description": "A polished Persian merge and town-building game with personalized onboarding and background music",
   "scripts": {
     "test": "node --test tests/*.test.mjs",
     "check": "node --check game.mjs && node --check app.mjs",
