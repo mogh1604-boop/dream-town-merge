@@ -1,0 +1,9 @@
+plugins { id 'com.android.application' }
+android {
+ namespace 'com.dreamtown.merge'
+ compileSdk 35
+ defaultConfig { applicationId 'com.dreamtown.merge'; minSdk 23; targetSdk 35; versionCode 6; versionName '0.6.0' }
+ buildTypes { debug { applicationIdSuffix '.debug'; versionNameSuffix '-debug' }; release { minifyEnabled false } }
+ compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies { implementation 'androidx.webkit:webkit:1.12.1' }

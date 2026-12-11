@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128"><defs>
+<linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffe9a6"/><stop offset=".48" stop-color="#dca34e"/><stop offset="1" stop-color="#9f642f"/></linearGradient>
+<linearGradient id="wood" x1="0" y1="0" x2="0.9" y2="1"><stop stop-color="#dba66b"/><stop offset=".5" stop-color="#a9683c"/><stop offset="1" stop-color="#744329"/></linearGradient>
+<linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#b9d982"/><stop offset="1" stop-color="#387d55"/></linearGradient>
+<linearGradient id="water" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d7fff5"/><stop offset=".5" stop-color="#53c9c4"/><stop offset="1" stop-color="#187d98"/></linearGradient>
+<linearGradient id="clay" x1="0" y1="0" x2="0.8" y2="1"><stop stop-color="#f5c99b"/><stop offset="1" stop-color="#a95036"/></linearGradient>
+<linearGradient id="flower" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffd2e6"/><stop offset="1" stop-color="#cb5590"/></linearGradient>
+<linearGradient id="stone" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e9e3ce"/><stop offset="1" stop-color="#9d998e"/></linearGradient>
+<filter id="shadow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="3"/></filter>
+</defs><ellipse cx="64" cy="111" rx="33" ry="6" fill="#5a4934" opacity=".17" filter="url(#shadow)"/><g transform="translate(20 18)"><path d="M17 25q27-16 55 0l-7 69H24Z" fill="#d4b28b" stroke="#916b44" stroke-width="4"/><path d="M17 29q27 18 55 0" fill="none" stroke="#f3dfb8" stroke-width="4"/><path d="M29 52h42" stroke="#ae875d" stroke-width="3"/><g fill="#f4d36d"><ellipse cx="39" cy="68" rx="4" ry="8"/><ellipse cx="51" cy="72" rx="4" ry="8"/><ellipse cx="62" cy="66" rx="4" ry="8"/></g><path d="M34 22v-8h32v8" fill="none" stroke="#8a5e3a" stroke-width="5"/></g></svg>

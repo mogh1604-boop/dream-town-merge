@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+DEST="$ROOT/android/app/src/main/assets/www"
+mkdir -p "$DEST"
+cp "$ROOT/index.html" "$DEST/index.html"
+sed 's/src="app.mjs"/src="app.js"/' "$ROOT/index.html" > "$DEST/index.html"
+sed "s#'./game.mjs'#'./game.js'#g" "$ROOT/app.mjs" > "$DEST/app.js"
+cp "$ROOT/game.mjs" "$DEST/game.js"
+cp "$ROOT/styles.css" "$DEST/styles.css"
+cp "$ROOT/manifest.webmanifest" "$DEST/manifest.webmanifest"
+cp "$ROOT/sw.js" "$DEST/sw.js"
+rm -rf "$DEST/assets"
+cp -R "$ROOT/assets" "$DEST/assets"
+echo "Android assets synchronized from the web game source."

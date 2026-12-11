@@ -1,0 +1,357 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  COLS, START_ROWS, MAX_BOARD, CHAINS, REGIONS, createInitialState, normalizeState,
+  mergeAt, spawnFromGenerator, speedUpGenerator, syncGeneratorProduction, syncStamina,
+  fulfillOrder, canFulfillOrder, moveToWarehouse, returnFromWarehouse, openChest,
+  claimDailyReward, boardSpace, upgradeBoard, buyWithCurrency, collectAllGenerators,
+  sortBoard, purchaseBaseItem, purchaseCosmetic, getSeasonProgress, claimSeasonReward,
+  getSeasonalEvent, claimEventReward, claimAchievement, syncSeason,
+} from '../game.mjs';
+
+const now = 1_800_000_000_000;
+
+function emptyState() {
+  const state = createInitialState(now);
+  state.board = Array(COLS * START_ROWS).fill(null);
+  state.inventory = [];
+  return state;
+}
+
+test('new save has a 7 by 6 board, starter items, resources and starter orders', () => {
+  const state = createInitialState(now);
+  assert.equal(state.board.length, COLS * START_ROWS);
+  assert.equal(state.board.filter(Boolean).length, 12);
+  assert.equal(state.orders.length, 2);
+  assert.equal(state.coins, 420);
+  assert.equal(state.gems, 12);
+  assert.equal(state.settings.silent, true, 'sound remains off until the player enables it');
+});
+
+test('all merge chains contain six levels and the six themed regions exist', () => {
+  assert.equal(Object.keys(CHAINS).length, 4);
+  for (const chain of Object.values(CHAINS)) assert.equal(chain.items.length, 6);
+  assert.equal(REGIONS.length, 6);
+  assert.deepEqual(REGIONS.map((x) => x.id), ['bazaar','garden','mountain','desert','coast','palace']);
+});
+
+test('merge combines only identical chain and level items', () => {
+  const state = emptyState();
+  state.board[0] = { id: 'a', chain: 'wood', level: 1 };
+  state.board[1] = { id: 'b', chain: 'wood', level: 1 };
+  const result = mergeAt(state, 0, 1);
+  assert.equal(result.ok, true);
+  assert.equal(state.board[0], null);
+  assert.equal(state.board[1].level, 2);
+  assert.equal(state.merges, 1);
+  assert.equal(mergeAt(state, 0, 1).ok, false);
+});
+
+test('merge rejects different items, same cell, invalid cells and max-level items', () => {
+  const state = emptyState();
+  state.board[0] = { id: 'a', chain: 'wood', level: 1 };
+  state.board[1] = { id: 'b', chain: 'farm', level: 1 };
+  assert.equal(mergeAt(state, 0, 1).reason, 'different');
+  assert.equal(mergeAt(state, 0, 0).reason, 'invalid');
+  assert.equal(mergeAt(state, -1, 0).reason, 'invalid');
+  state.board[1] = { id: 'c', chain: 'wood', level: 6 };
+  state.board[0] = { id: 'd', chain: 'wood', level: 6 };
+  assert.equal(mergeAt(state, 0, 1).reason, 'max');
+});
+
+test('merge collection is permanently unlocked at the sixth level', () => {
+  const state = emptyState();
+  state.board[0] = { id: 'a', chain: 'nature', level: 5 };
+  state.board[1] = { id: 'b', chain: 'nature', level: 5 };
+  const result = mergeAt(state, 0, 1);
+  assert.equal(result.ok, true);
+  assert.equal(result.collectionUnlocked, true);
+  assert.equal(state.collections.nature, true);
+});
+
+test('generators accumulate idle output after elapsed time and cap stored items', () => {
+  const state = createInitialState(now);
+  const gen = state.generators.wood;
+  assert.equal(gen.stored, 0);
+  const produced = syncGeneratorProduction(state, now + gen.cooldown * 7);
+  assert.ok(produced.some((x) => x.chain === 'wood' && x.count === 4));
+  assert.equal(gen.stored, 4);
+  syncGeneratorProduction(state, now + gen.cooldown * 10);
+  assert.equal(gen.stored, 4);
+});
+
+test('generator output can be collected once and then respects its cooldown', () => {
+  const state = createInitialState(now);
+  const first = spawnFromGenerator(state, 'wood', now);
+  assert.equal(first.ok, true);
+  assert.equal(spawnFromGenerator(state, 'wood', now + 100).reason, 'cooldown');
+  assert.equal(spawnFromGenerator(state, 'unknown', now).reason, 'missing');
+  state.board = Array(42).fill({ chain: 'wood', level: 1 });
+  state.generators.wood.stored = 1;
+  assert.equal(spawnFromGenerator(state, 'wood', now).reason, 'full');
+});
+
+test('generator speed-up spends the selected currency and makes an item ready', () => {
+  const state = emptyState();
+  const gen = state.generators.wood;
+  gen.readyAt = now + 60_000;
+  const result = speedUpGenerator(state, 'wood', now, 'coins');
+  assert.equal(result.ok, true);
+  assert.equal(gen.stored, 1);
+  assert.equal(spawnFromGenerator(state, 'wood', now).ok, true);
+  state.gems = 0;
+  gen.stored = 0;
+  gen.readyAt = now + 300_000;
+  assert.equal(speedUpGenerator(state, 'wood', now, 'gems').reason, 'funds');
+});
+
+test('collecting all ready generators uses one helper stamina and leaves manual merge available', () => {
+  const state = createInitialState(now);
+  const before = state.board.filter(Boolean).length;
+  const result = collectAllGenerators(state, now);
+  assert.equal(result.ok, true);
+  assert.equal(result.made, 4);
+  assert.equal(state.board.filter(Boolean).length, before + 4);
+  assert.equal(state.stamina.value, 4);
+  const mergeState = emptyState();
+  mergeState.stamina.value = 0;
+  mergeState.board[0] = { chain: 'wood', level: 1 };
+  mergeState.board[1] = { chain: 'wood', level: 1 };
+  assert.equal(mergeAt(mergeState, 0, 1).ok, true);
+});
+
+test('stamina regenerates elapsed intervals and caps at its maximum', () => {
+  const state = createInitialState(now);
+  state.stamina.value = 1;
+  state.stamina.readyAt = now + 1000;
+  assert.equal(syncStamina(state, now + state.stamina.regenMs * 3 + 1000), 4);
+  assert.equal(state.stamina.value, 5);
+  assert.equal(syncStamina(state, now + state.stamina.regenMs * 10), 0);
+  assert.equal(state.stamina.value, 5);
+});
+
+test('order delivery consumes required item and grants currency and XP', () => {
+  const state = emptyState();
+  state.board[0] = { id: 'needed', chain: 'wood', level: 2 };
+  const order = state.orders[0];
+  assert.equal(canFulfillOrder(state, order), true);
+  const before = state.coins;
+  const result = fulfillOrder(state, order.id);
+  assert.equal(result.ok, true);
+  assert.equal(state.coins, before + 70);
+  assert.equal(state.ordersDone, 1);
+  assert.equal(state.board[0], null);
+  assert.equal(state.orders.length, 3);
+});
+
+test('orders can consume exact quantities from both board and warehouse', () => {
+  const state = emptyState();
+  state.inventory.push({ id: 'inbox', chain: 'wood', level: 2 });
+  state.board[0] = { id: 'onboard', chain: 'wood', level: 2 };
+  state.orders = [{ id: 'two', npc: {}, requires: [{ chain: 'wood', level: 2, qty: 2 }], reward: { coins: 10, xp: 2, gems: 0, keys: {} } }];
+  assert.equal(canFulfillOrder(state, state.orders[0]), true);
+  assert.equal(fulfillOrder(state, 'two').ok, true);
+  assert.equal(state.inventory.length, 0);
+  assert.equal(state.board[0], null);
+});
+
+test('order is not consumed when requirements are missing', () => {
+  const state = createInitialState(now);
+  const before = state.coins;
+  assert.equal(fulfillOrder(state, 'welcome-1').reason, 'items');
+  assert.equal(state.coins, before);
+  assert.equal(state.ordersDone, 0);
+});
+
+test('repeated order deliveries complete all six regions in sequence', () => {
+  const state = emptyState();
+  let serial = 1;
+  for (let regionIndex = 0; regionIndex < REGIONS.length; regionIndex += 1) {
+    const goal = REGIONS[regionIndex].goal;
+    for (let step = 0; step < goal; step += 1) {
+      const id = `region-order-${serial}`;
+      state.board[0] = { id: `item-${serial}`, chain: 'wood', level: 1 };
+      state.orders = [{ id, npc: { name: 'آزمایش' }, requires: [{ chain: 'wood', level: 1, qty: 1 }], reward: { coins: 1, xp: 1, gems: 0, keys: {} } }];
+      const result = fulfillOrder(state, id);
+      assert.equal(result.ok, true);
+      assert.equal(result.completedRegion, step === goal - 1);
+      serial += 1;
+    }
+    if (regionIndex < REGIONS.length - 1) assert.equal(state.regionIndex, regionIndex + 1);
+  }
+  assert.equal(state.allRegionsCompleted, true);
+  assert.equal(state.regionsCompleted, REGIONS.length);
+});
+
+test('warehouse round trip preserves an item and respects capacity', () => {
+  const state = emptyState();
+  state.board[0] = { id: 'a', chain: 'wood', level: 1 };
+  const item = { ...state.board[0] };
+  assert.equal(moveToWarehouse(state, 0).ok, true);
+  assert.deepEqual(returnFromWarehouse(state, 0), { ok: true, slot: 0 });
+  assert.deepEqual(state.board[0], item);
+  state.inventory = Array(state.inventoryCapacity).fill({ chain: 'wood', level: 1 });
+  assert.equal(moveToWarehouse(state, 0).reason, 'full');
+});
+
+test('bronze, silver and glass chests guarantee items from the correct level ranges', () => {
+  for (const [type, low, high] of [['bronze',1,2],['silver',3,4],['glass',5,6]]) {
+    const state = emptyState();
+    state.keys[type] = 1;
+    const result = openChest(state, type);
+    assert.equal(result.ok, true);
+    assert.ok(result.item.level >= low && result.item.level <= high);
+    assert.equal(state.keys[type], 0);
+  }
+});
+
+test('chests require matching keys and free board space', () => {
+  const state = emptyState();
+  assert.equal(openChest(state, 'silver').reason, 'key');
+  state.keys.bronze = 1;
+  state.board = Array(42).fill({ chain: 'wood', level: 1 });
+  assert.equal(openChest(state, 'bronze').reason, 'full');
+});
+
+test('daily reward cannot be claimed twice on a single local date and missed days do not reset cycle', () => {
+  const state = createInitialState(now);
+  assert.equal(claimDailyReward(state, now).ok, true);
+  assert.equal(claimDailyReward(state, now + 1000).reason, 'claimed');
+  assert.equal(state.daily.nextDay, 2);
+  assert.equal(claimDailyReward(state, now + 3 * 86_400_000).ok, true);
+  assert.equal(state.daily.nextDay, 3);
+});
+
+test('Nowruz and Yalda events are date-bounded and have one-time rewards', () => {
+  const nowruz = new Date(2027, 2, 21).getTime();
+  const yalda = new Date(2026, 11, 21).getTime();
+  assert.equal(getSeasonalEvent(nowruz).id, 'nowruz');
+  assert.equal(getSeasonalEvent(yalda).id, 'yalda');
+  assert.equal(getSeasonalEvent(new Date(2027, 5, 1).getTime()), null);
+  const state = createInitialState(now);
+  assert.equal(claimEventReward(state, nowruz).ok, true);
+  assert.equal(claimEventReward(state, nowruz).reason, 'claimed');
+  assert.equal(claimEventReward(state, new Date(2028, 2, 21).getTime()).ok, true);
+});
+
+test('season XP progresses and free rewards can be claimed only once at each threshold', () => {
+  const state = createInitialState(now);
+  const season = getSeasonProgress(state, now);
+  assert.equal(season.tier, 0);
+  state.season.xp = 120;
+  assert.equal(claimSeasonReward(state, 1, false).ok, true);
+  assert.equal(claimSeasonReward(state, 1, false).reason, 'claimed');
+  assert.equal(claimSeasonReward(state, 1, true).reason, 'locked');
+});
+
+test('board upgrade costs currency, adds one row and cannot exceed ten rows', () => {
+  const state = createInitialState(now);
+  assert.equal(upgradeBoard(state).ok, true);
+  assert.equal(state.board.length, 49);
+  const gemState = createInitialState(now);
+  assert.equal(upgradeBoard(gemState, 'gems').ok, true);
+  gemState.board = Array(MAX_BOARD).fill(null);
+  assert.equal(upgradeBoard(gemState).reason, 'max');
+});
+
+test('in-game key purchases use the matching wallet and reject unknown cash bundles', () => {
+  const state = createInitialState(now);
+  const beforeCoins = state.coins;
+  assert.equal(buyWithCurrency(state, 'bronze_key').ok, true);
+  assert.equal(state.coins, beforeCoins - 80);
+  assert.equal(state.keys.bronze, 3);
+  assert.equal(buyWithCurrency(state, 'coins_big').reason, 'invalid');
+  assert.equal(buyWithCurrency(state, 'silver_key').ok, true);
+  assert.equal(state.keys.silver, 1);
+  state.gems = 4;
+  assert.equal(buyWithCurrency(state, 'glass_key').reason, 'funds');
+});
+
+test('market sells only unlocked base items and checks space and balance', () => {
+  const state = emptyState();
+  assert.equal(purchaseBaseItem(state, 'wood').ok, true);
+  assert.equal(purchaseBaseItem(state, 'nature').reason, 'locked');
+  state.level = 3;
+  state.coins = 0;
+  assert.equal(purchaseBaseItem(state, 'nature').reason, 'funds');
+  state.coins = 1000;
+  state.board = Array(42).fill({ chain: 'wood', level: 1 });
+  assert.equal(purchaseBaseItem(state, 'nature').reason, 'full');
+});
+
+test('cosmetics cost gems, remain cosmetic and cannot be purchased twice', () => {
+  const state = createInitialState(now);
+  assert.equal(purchaseCosmetic(state, 'lantern').ok, true);
+  assert.equal(state.cosmetics.active, 'lantern');
+  assert.equal(purchaseCosmetic(state, 'lantern').reason, 'owned');
+});
+
+test('achievements grant staged gem rewards and a glass key at the last chest milestone', () => {
+  const state = createInitialState(now);
+  state.chestsOpened = 60;
+  for (let i = 0; i < 4; i++) assert.equal(claimAchievement(state, 'chests').ok, true);
+  assert.equal(state.keys.glass, 1);
+  assert.equal(claimAchievement(state, 'unknown').ok, false);
+});
+
+test('old version-one saves migrate and malformed saves reset safely', () => {
+  const old = createInitialState(now);
+  old.version = 1;
+  delete old.generators.nature;
+  delete old.collections.nature;
+  const migrated = normalizeState(old);
+  assert.equal(migrated.version, 2);
+  assert.ok(migrated.generators.nature);
+  assert.equal(migrated.board.length, 42);
+  const bad = normalizeState({ version: 999, board: [] });
+  assert.equal(bad.version, 2);
+  assert.equal(bad.board.length, 42);
+});
+
+test('board capacity helper and helper sorting are consistent', () => {
+  const state = createInitialState(now);
+  assert.equal(boardSpace(state), 30);
+  state.stamina.readyAt = now + 60_000;
+  assert.equal(sortBoard(state).ok, true);
+  assert.equal(state.stamina.value, 4);
+});
+
+test('damaged version-two saves are normalized into a safe playable state', () => {
+  const repaired = normalizeState({
+    version: 2,
+    level: -80,
+    coins: 'lots',
+    gems: -12,
+    ordersDone: null,
+    keys: { bronze: 'bad', silver: -5 },
+    generators: { wood: { readyAt: 'soon', cooldown: -1 }, injected: { readyAt: 1, cooldown: 1 } },
+    settings: { music: 900, silent: 'false' },
+    board: [{ id: 'x', chain: 'unknown', level: 99 }],
+    inventory: 'not-an-array',
+    orders: [{ id: '<bad>', requires: [{ chain: 'unknown', level: 1, qty: 1 }] }],
+  });
+  assert.equal(repaired.level, 1);
+  assert.equal(repaired.coins, 420);
+  assert.equal(repaired.gems, 0);
+  assert.equal(repaired.keys.bronze, 2);
+  assert.deepEqual(Object.keys(repaired.generators).sort(), ['decor', 'farm', 'nature', 'wood']);
+  assert.equal(repaired.settings.music, 100);
+  assert.equal(repaired.settings.silent, true);
+  assert.equal(repaired.board.length, 42);
+  assert.equal(repaired.orders.length, 2);
+  assert.equal(repaired.inventory.length, 0);
+});
+
+test('season pass renews after each four-week period and resets the free track', () => {
+  const state = createInitialState(now);
+  state.season.xp = 840;
+  state.season.claimedFree = [1, 2, 3];
+  state.season.premium = true;
+  const next = getSeasonProgress(state, now + 28 * 86_400_000 + 5_000);
+  assert.equal(next.season, 1);
+  assert.equal(next.day, 1);
+  assert.equal(next.xp, 0);
+  assert.deepEqual(state.season.claimedFree, []);
+  assert.equal(state.season.premium, false);
+  assert.equal(syncSeason(state, now + 28 * 86_400_000 + 5_000), 1);
+});

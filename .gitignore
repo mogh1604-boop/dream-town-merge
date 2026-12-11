@@ -1,0 +1,16 @@
+.DS_Store
+Thumbs.db
+node_modules/
+.dart_tool/
+.packages
+.pub-cache/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+.idea/
+.vscode/
+
+.gradle/
+android/.gradle/
+android/app/build/
+android/build/

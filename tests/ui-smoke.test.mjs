@@ -1,0 +1,158 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+class FakeElement {
+  constructor(selector) {
+    this.selector = selector;
+    this.dataset = {};
+    this.style = {};
+    this.className = '';
+    this.textContent = '';
+    this.innerHTML = '';
+    this.hidden = false;
+    this.value = '';
+    this.checked = false;
+    this.classList = {
+      add: () => {},
+      remove: () => {},
+      toggle: () => {},
+    };
+  }
+  setPointerCapture() {}
+  closest(selector) { return this.matches?.[selector] || null; }
+  remove() { this.removed = true; }
+}
+
+const ids = [
+  'board','board-occupancy','board-selected-actions','bronze-keys','coins','collection-display',
+  'event-mini','gems','generators','glass-keys','level','order-dot','overlay-root','region-build-panel',
+  'region-caption','region-progress-bar','region-progress-count','region-progress-label','region-scene-emoji',
+  'silver-keys','splash-screen','stamina-count','toast-root',
+];
+const nodes = new Map(ids.map((id) => [`#${id}`, new FakeElement(`#${id}`)]));
+nodes.set('.town-banner', new FakeElement('.town-banner'));
+const nav = Array.from({ length: 4 }, (_, i) => new FakeElement(`.nav-item-${i}`));
+const listeners = new Map();
+const store = new Map();
+
+globalThis.document = {
+  hidden: false,
+  querySelector(selector) { return nodes.get(selector) || null; },
+  querySelectorAll(selector) { return selector === '.nav-item' ? nav : []; },
+  addEventListener(type, callback) {
+    if (!listeners.has(type)) listeners.set(type, []);
+    listeners.get(type).push(callback);
+  },
+};
+globalThis.window = {
+  addEventListener() {},
+  AudioContext: undefined,
+  webkitAudioContext: undefined,
+};
+Object.defineProperty(globalThis, 'navigator', { value: {}, configurable: true });
+globalThis.localStorage = {
+  getItem(key) { return store.has(key) ? store.get(key) : null; },
+  setItem(key, value) { store.set(key, String(value)); },
+  removeItem(key) { store.delete(key); },
+};
+globalThis.setInterval = () => 1;
+globalThis.clearInterval = () => {};
+globalThis.setTimeout = () => 1;
+globalThis.clearTimeout = () => {};
+globalThis.confirm = () => false;
+
+await import('../app.mjs');
+
+function clickAction(action, dataset = {}) {
+  const target = new FakeElement('action-target');
+  target.dataset = { action, ...dataset };
+  target.matches = { '[data-action]': target };
+  const event = { target, preventDefault() {} };
+  for (const listener of listeners.get('click') || []) listener(event);
+}
+
+function clickCell(index) {
+  const target = new FakeElement('board-cell');
+  target.dataset = { index: String(index) };
+  target.matches = { '.board-cell': target };
+  const event = { target, preventDefault() {} };
+  for (const listener of listeners.get('click') || []) listener(event);
+}
+
+test('UI renders the board and all principal screens without missing selectors or runtime errors', () => {
+  assert.match(nodes.get('#board').innerHTML, /board-cell/);
+  assert.match(nodes.get('#generators').innerHTML, /generator-card/);
+  for (const [action, expected] of [
+    ['orders','تابلوی سفارش‌ها'], ['regions','نقشه مناطق'], ['shop','فروشگاه شهرک'],
+    ['warehouse','انبار'], ['settings','تنظیمات'], ['help','راهنمای بازی'],
+    ['profile','پروفایل بازیکن'], ['chests','صندوقچه‌ها'], ['daily','هدیه روزانه'],
+    ['market','مغازه کوچک'], ['season','گذر فصل'], ['achievements','دستاوردها'],
+  ]) {
+    clickAction(action);
+    assert.ok(nodes.get('#overlay-root').innerHTML.includes(expected), `screen ${action} should render`);
+  }
+  clickAction('event');
+  assert.match(nodes.get('#toast-root').innerHTML, /رویداد فصلی/);
+});
+
+test('touch-style board selection and merge persist the resulting game state', () => {
+  const before = JSON.parse(store.get('dreamtown-merge-save-v2'));
+  const pair = [];
+  before.board.forEach((item, index) => {
+    if (item?.chain === 'wood' && item.level === 1) pair.push(index);
+  });
+  assert.ok(pair.length >= 2);
+  clickCell(pair[0]);
+  clickCell(pair[1]);
+  const after = JSON.parse(store.get('dreamtown-merge-save-v2'));
+  assert.equal(after.merges, before.merges + 1);
+  assert.ok(after.board.some((item) => item?.chain === 'wood' && item.level === 2));
+});
+
+test('two-finger board gesture applies bounded zoom and pan', () => {
+  const viewport = new FakeElement('board-viewport');
+  const cellA = new FakeElement('board-cell-a');
+  const cellB = new FakeElement('board-cell-b');
+  const targetA = new FakeElement('target-a');
+  targetA.matches = { '.board-viewport': viewport, '.board-cell': cellA };
+  const targetB = new FakeElement('target-b');
+  targetB.matches = { '.board-viewport': viewport, '.board-cell': cellB };
+  const fire = (type, target, pointerId, x, y) => {
+    const event = { target, pointerId, clientX: x, clientY: y };
+    for (const listener of listeners.get(type) || []) listener(event);
+  };
+  fire('pointerdown', targetA, 1, 100, 150);
+  fire('pointerdown', targetB, 2, 200, 150);
+  fire('pointermove', targetA, 1, 70, 145);
+  fire('pointermove', targetB, 2, 230, 155);
+  assert.match(nodes.get('#board').style.transform, /scale\(1\.55\)/);
+  fire('pointerup', targetA, 1, 70, 145);
+  fire('pointerup', targetB, 2, 230, 155);
+});
+
+test('original art appears in board, region and resident order cards', () => {
+  assert.match(nodes.get('#board').innerHTML, /item-atlas/);
+  clickAction('orders');
+  assert.match(nodes.get('#overlay-root').innerHTML, /assets\/npcs\//);
+  clickAction('regions');
+  assert.match(nodes.get('#overlay-root').innerHTML, /assets\/regions\/bazaar\.svg/);
+});
+
+test('store tabs expose six demo tiers and sandbox purchases update local balances', () => {
+  clickAction('shop', { tab: 'gems' });
+  assert.match(nodes.get('#overlay-root').innerHTML, /پرفروش‌ترین/);
+  assert.match(nodes.get('#overlay-root').innerHTML, /بهترین ارزش/);
+  const before = JSON.parse(store.get('dreamtown-merge-save-v2'));
+  clickAction('shop-test-grant', { pack: 'gem-0' });
+  const after = JSON.parse(store.get('dreamtown-merge-save-v2'));
+  assert.equal(after.gems, before.gems + 40);
+  clickAction('shop', { tab: 'keys' });
+  const keyBefore = JSON.parse(store.get('dreamtown-merge-save-v2'));
+  clickAction('shop-test-grant', { pack: 'key-0' });
+  const keyAfter = JSON.parse(store.get('dreamtown-merge-save-v2'));
+  assert.equal(keyAfter.keys.glass, keyBefore.keys.glass + 1);
+  clickAction('shop', { tab: 'pass' });
+  clickAction('shop-test-grant', { pack: 'pass' });
+  const passState = JSON.parse(store.get('dreamtown-merge-save-v2'));
+  assert.equal(passState.season.premium, true);
+});
