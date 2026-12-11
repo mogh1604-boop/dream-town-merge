@@ -31,11 +31,11 @@ const ids = [
   'board','board-occupancy','board-selected-actions','bronze-keys','coins','collection-display',
   'event-mini','gems','generators','glass-keys','level','order-dot','overlay-root','region-build-panel',
   'region-caption','region-progress-bar','region-progress-count','region-progress-label','region-scene-emoji',
-  'silver-keys','splash-screen','stamina-count','toast-root','tutorial-resume',
+  'silver-keys','splash-screen','stamina-count','toast-root',
 ];
 const nodes = new Map(ids.map((id) => [`#${id}`, new FakeElement(`#${id}`)]));
 nodes.set('.town-banner', new FakeElement('.town-banner'));
-const nav = Array.from({ length: 6 }, (_, i) => new FakeElement(`.nav-item-${i}`));
+const nav = Array.from({ length: 5 }, (_, i) => new FakeElement(`.nav-item-${i}`));
 const listeners = new Map();
 const store = new Map();
 
@@ -106,6 +106,52 @@ test('UI renders the board and all principal screens without missing selectors o
   assert.match(nodes.get('#toast-root').innerHTML, /رویداد فصلی/);
 });
 
+test('profile has ten matching character portraits and can switch between them', () => {
+  clickAction('profile');
+  const profileHtml = nodes.get('#overlay-root').innerHTML;
+  assert.match(profileHtml, /انتخاب از گالری/);
+  assert.match(profileHtml, /profile-photo-input/);
+  assert.equal((profileHtml.match(/class="avatar-choice/g) || []).length, 10);
+  clickAction('select-avatar', { avatarId: 'elder-woman' });
+  assert.equal(JSON.parse(store.get('dreamtown-merge-save-v2')).profile.avatarId, 'elder-woman');
+  assert.match(nodes.get('#overlay-root').innerHTML, /elder-woman\.webp/);
+});
+
+test('settings expose separate terms and privacy pages with publisher placeholders', () => {
+  clickAction('settings');
+  assert.match(nodes.get('#overlay-root').innerHTML, /قوانین استفاده از ویلاشهر/);
+  assert.match(nodes.get('#overlay-root').innerHTML, /سیاست حفظ حریم خصوصی/);
+  clickAction('terms');
+  assert.match(nodes.get('#overlay-root').innerHTML, /نام شخص یا شخصیت حقوقی مالک بازی تکمیل شود/);
+  clickAction('privacy');
+  assert.match(nodes.get('#overlay-root').innerHTML, /تصویر پروفایل و گالری/);
+  assert.match(nodes.get('#overlay-root').innerHTML, /حساب کاربری و همگام‌سازی ابری در این نسخه فعال نیست/);
+});
+
+test('tutorial step four says money and experience and workshop shortcut uses banknote notation', () => {
+  const source = readFileSync(join(root, 'app.mjs'), 'utf8');
+  const html = readFileSync(join(root, 'index.html'), 'utf8');
+  assert.match(source, /تحویل بده تا پول و تجربه بگیری/);
+  assert.match(source, /data-currency="coins">💵 \$\{formatCashHud\(speedCoin\)\}/);
+  assert.doesNotMatch(source, /data-currency="coins">⚡/);
+  assert.doesNotMatch(html, /tutorial-resume/);
+});
+
+test('Android profile image selection uses the system photo picker without broad gallery permissions', () => {
+  const java = readFileSync(join(root, 'android/app/src/main/java/com/dreamtown/merge/MainActivity.java'), 'utf8');
+  assert.match(java, /onShowFileChooser/);
+  assert.match(java, /MediaStore\.ACTION_PICK_IMAGES/);
+  assert.match(java, /PROFILE_IMAGE_PICKER_REQUEST/);
+  assert.doesNotMatch(java, /READ_MEDIA_IMAGES|READ_EXTERNAL_STORAGE/);
+  assert.match(java, /setAllowContentAccess\(true\)/);
+});
+
+test('nature chain uses its correct fourth sprite row and chest shows the received item artwork', () => {
+  const source = readFileSync(join(root, 'app.mjs'), 'utf8');
+  assert.match(source, /const atlasRows = \{ wood: 0, farm: 1, nature: 3 \}/);
+  assert.match(source, /reveal-reward-art.*itemPicture\(result\.item/);
+});
+
 test('touch-style board selection and merge persist the resulting game state', () => {
   const before = JSON.parse(store.get('dreamtown-merge-save-v2'));
   const pair = [];
@@ -156,8 +202,8 @@ test('item encyclopedia explains merge recipes and tracks discovered items', () 
   assert.match(panel, /۲ × چوب خام/);
   assert.match(panel, /کشف‌شده/);
   assert.match(panel, /هنوز کشف نشده/);
-  assert.match(panel, /آشپزخانه محلی/);
-  assert.match(panel, /صنایع دستی ایرانی/);
+  assert.match(panel, /خوراکی‌های محلی/);
+  assert.match(panel, /هنرهای دستی/);
   assert.match(panel, /قفل تا سطح/);
 });
 
@@ -193,12 +239,13 @@ test('dark theme can be selected and tutorial can be relaunched from settings', 
   assert.match(nodes.get('#overlay-root').innerHTML, /سلام بازیکن جان/);
 });
 
-test('tutorial has a persistent resume entry and backdrop does not dismiss it', async () => {
+test('tutorial can only be replayed from settings and cannot be dismissed by the backdrop', async () => {
   const { readFileSync } = await import('node:fs');
   const source = readFileSync(new URL('../app.mjs', import.meta.url), 'utf8');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(source, /currentModal !== 'tutorial'/);
-  assert.match(source, /tutorial-resume/);
-  assert.match(source, /case 'tutorial-resume'/);
+  assert.match(source, /data-action="tutorial-restart"/);
+  assert.doesNotMatch(source + html, /tutorial-resume/);
 });
 
 test('mobile scrolling and Persian UI badges have explicit readability safeguards', async () => {
@@ -231,15 +278,16 @@ test('helper stamina explains its use, capacity and regeneration', () => {
   assert.match(panel, /ادغام دستی/);
 });
 
-test('tutorial can be paused without losing the current step and resumed from bottom navigation', () => {
+test('tutorial pause preserves progress and replay remains available from settings only', () => {
   clickAction('tutorial-restart');
   const current = JSON.parse(store.get('dreamtown-merge-save-v2')).tutorial.step;
   clickAction('tutorial-pause');
-  assert.equal(nodes.get('#tutorial-resume').hidden, false);
   assert.equal(JSON.parse(store.get('dreamtown-merge-save-v2')).tutorial.step, current);
   assert.equal(JSON.parse(store.get('dreamtown-merge-save-v2')).tutorial.paused, true);
-  clickAction('tutorial-resume');
-  assert.equal(nodes.get('#tutorial-resume').hidden, true);
+  assert.equal(nodes.get('#overlay-root').innerHTML, '');
+  clickAction('settings');
+  assert.match(nodes.get('#overlay-root').innerHTML, /آموزش دوباره/);
+  clickAction('tutorial-restart');
   assert.match(nodes.get('#overlay-root').innerHTML, /آموزش شهرک/);
 });
 
@@ -304,13 +352,13 @@ test('startup screen shows town artwork and a real 0–100 progress indicator', 
   assert.match(source, /setSplashProgress\(100\)/);
 });
 
-test('bottom navigation includes mission and tutorial continuation entry', async () => {
+test('bottom navigation has five permanent destinations and no tutorial continuation button', async () => {
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
   assert.match(html, /data-action="mission"/);
-  assert.match(html, /data-action="tutorial-resume"/);
-  assert.match(css, /grid-template-columns: repeat\(6, minmax\(0,1fr\)\)/);
+  assert.doesNotMatch(html, /tutorial-resume|ادامه آموزش/);
+  assert.match(css, /repeat\(5, minmax\(0, 1fr\)\)/);
 });
 
 
@@ -338,7 +386,7 @@ test('touching a board item immediately announces its Persian name and level', a
 });
 
 
-test('v1.3.0 shows paper toman currency and prevents banner overlap with a two-column layout', () => {
+test('v1.3.1 keeps paper toman currency and prevents banner overlap with a two-column layout', () => {
   const html = readFileSync(join(root, 'index.html'), 'utf8');
   const app = readFileSync(join(root, 'app.mjs'), 'utf8');
   const css = readFileSync(join(root, 'styles.css'), 'utf8');
@@ -347,6 +395,8 @@ test('v1.3.0 shows paper toman currency and prevents banner overlap with a two-c
   assert.doesNotMatch(html + app, /سکه|🪙/);
   assert.match(css, /\.town-banner \{ display:grid !important; grid-template-columns:minmax\(0,1\.15fr\) minmax\(0,\.85fr\)/);
   assert.match(css, /speed-actions button:last-child \{ border-color:#9274b6/);
+  assert.match(css, /\.topbar\.tutorial-focus\s*\{[^}]*position: fixed !important/s);
+  assert.match(css, /@media \(max-width: 420px\)/);
 });
 
 

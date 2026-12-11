@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+<defs><linearGradient id="fabric" x2="1" y2="1"><stop stop-color="#6f9fa8"/><stop offset=".55" stop-color="#3e6f80"/><stop offset="1" stop-color="#294d68"/></linearGradient><linearGradient id="fold" x2="0" y2="1"><stop stop-color="#e8c98d"/><stop offset="1" stop-color="#ae784c"/></linearGradient></defs>
+<ellipse cx="64" cy="110" rx="42" ry="7" fill="#6d5038" opacity=".15"/>
+<path d="M24 45 L80 22 L107 44 L52 67Z" fill="#8fbed0" stroke="#456b7a" stroke-width="2"/>
+<path d="M24 45 L52 67 L52 108 L24 86Z" fill="url(#fabric)" stroke="#385d70" stroke-width="2"/>
+<path d="M52 67 L107 44 L107 85 L52 108Z" fill="url(#fabric)" stroke="#385d70" stroke-width="2"/>
+<path d="M33 53 L46 63 L46 95 L33 85Z M59 72 L99 55 M59 82 L99 65 M59 92 L99 75" stroke="#e9c68a" stroke-width="3" fill="none"/>
+<g fill="#f4dca8"><path d="M39 60 L43 66 L39 72 L35 66Z"/><path d="M74 34 L80 41 L74 47 L68 41Z"/><path d="M89 51 L95 58 L89 64 L83 58Z"/></g>
+<path d="M52 67 L52 108" stroke="#f0d7a1" stroke-width="3" stroke-dasharray="3 4"/>
+</svg>

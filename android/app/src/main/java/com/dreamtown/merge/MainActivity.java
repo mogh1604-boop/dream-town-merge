@@ -9,11 +9,14 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.provider.MediaStore;
 import android.graphics.Color;
 import android.media.AudioManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.webkit.WebChromeClient;
+import android.webkit.ValueCallback;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -25,9 +28,11 @@ import androidx.webkit.WebViewClientCompat;
 
 public class MainActivity extends Activity {
     private static final int NOTIFICATION_PERMISSION_REQUEST = 7021;
+    private static final int PROFILE_IMAGE_PICKER_REQUEST = 7023;
     private static final String CHANNEL_ID = "villashahr_updates";
     private WebView webView;
     private WebViewAssetLoader assetLoader;
+    private ValueCallback<Uri[]> pendingImageChooser;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -43,9 +48,42 @@ public class MainActivity extends Activity {
         setContentView(webView);
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true); settings.setDomStorageEnabled(true); settings.setDatabaseEnabled(true);
-        settings.setAllowFileAccess(false); settings.setAllowContentAccess(false); settings.setSupportZoom(false);
+        settings.setAllowFileAccess(false); settings.setAllowContentAccess(true); settings.setSupportZoom(false);
         settings.setBuiltInZoomControls(false); settings.setDisplayZoomControls(false); settings.setMediaPlaybackRequiresUserGesture(false);
-        webView.setWebChromeClient(new WebChromeClient());
+        webView.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback,
+                                             FileChooserParams fileChooserParams) {
+                if (pendingImageChooser != null) {
+                    pendingImageChooser.onReceiveValue(null);
+                }
+                pendingImageChooser = callback;
+                Intent picker;
+                if (Build.VERSION.SDK_INT >= 33) {
+                    picker = new Intent(MediaStore.ACTION_PICK_IMAGES);
+                    picker.setType("image/*");
+                } else {
+                    picker = new Intent(Intent.ACTION_GET_CONTENT);
+                    picker.addCategory(Intent.CATEGORY_OPENABLE);
+                    picker.setType("image/*");
+                }
+                try {
+                    startActivityForResult(picker, PROFILE_IMAGE_PICKER_REQUEST);
+                } catch (Exception pickerError) {
+                    try {
+                        Intent fallbackPicker = new Intent(Intent.ACTION_GET_CONTENT);
+                        fallbackPicker.addCategory(Intent.CATEGORY_OPENABLE);
+                        fallbackPicker.setType("image/*");
+                        startActivityForResult(fallbackPicker, PROFILE_IMAGE_PICKER_REQUEST);
+                    } catch (Exception fallbackError) {
+                        pendingImageChooser = null;
+                        callback.onReceiveValue(null);
+                        return false;
+                    }
+                }
+                return true;
+            }
+        });
         webView.addJavascriptInterface(new Object() {
             @JavascriptInterface public boolean isSystemSilentMode() {
                 AudioManager audio=(AudioManager)getSystemService(Context.AUDIO_SERVICE);
@@ -85,11 +123,23 @@ public class MainActivity extends Activity {
             NotificationManager manager=getSystemService(NotificationManager.class); if(manager!=null) manager.createNotificationChannel(channel);
         }
     }
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode == PROFILE_IMAGE_PICKER_REQUEST) {
+            if (pendingImageChooser != null) {
+                Uri selected = resultCode == RESULT_OK && data != null ? data.getData() : null;
+                pendingImageChooser.onReceiveValue(selected != null ? new Uri[]{selected} : null);
+                pendingImageChooser = null;
+            }
+            return;
+        }
+        super.onActivityResult(requestCode, resultCode, data);
+    }
     @Override protected void onPause() {
         if(webView!=null){webView.evaluateJavascript("(function(){window.__dreamtownScheduleNotification&&window.__dreamtownScheduleNotification();window.__dreamtownPauseAudio&&window.__dreamtownPauseAudio();})()",null);webView.onPause();}
         super.onPause();
     }
     @Override protected void onResume() { super.onResume(); cancelPendingNotification(); if(webView!=null){webView.onResume();webView.evaluateJavascript("(function(){window.__dreamtownResumeAudio&&window.__dreamtownResumeAudio();})()",null);} }
     @Override public void onBackPressed(){ if(webView==null){super.onBackPressed();return;} webView.evaluateJavascript("(function(){var ok=!!(window.__dreamtownCanHandleBack&&window.__dreamtownCanHandleBack());if(ok)window.dispatchEvent(new Event('gameback'));return ok;})()",handled->{if(!"true".equals(handled))finish();}); }
-    @Override protected void onDestroy(){if(webView!=null){webView.destroy();webView=null;}super.onDestroy();}
+    @Override protected void onDestroy(){if(pendingImageChooser!=null){pendingImageChooser.onReceiveValue(null);pendingImageChooser=null;}if(webView!=null){webView.destroy();webView=null;}super.onDestroy();}
 }

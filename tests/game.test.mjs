@@ -541,6 +541,27 @@ test('toman economy values products by chain and merge level and keeps the early
 });
 
 
+test('profile defaults are added to existing v5 saves without resetting progress', () => {
+  const prior = createInitialState(now);
+  prior.level = 8;
+  prior.coins = 765_432;
+  delete prior.profile;
+  const normalized = normalizeState(prior);
+  assert.equal(normalized.level, 8);
+  assert.equal(normalized.coins, 765_432);
+  assert.deepEqual(normalized.profile, { avatarId: 'boy-child', photoData: '' });
+});
+
+test('profile avatar and compressed local photo survive save normalization', () => {
+  const prior = createInitialState(now);
+  prior.profile = { avatarId: 'elder-woman', photoData: `data:image/jpeg;base64,${'A'.repeat(160)}` };
+  const normalized = normalizeState(prior);
+  assert.equal(normalized.profile.avatarId, 'elder-woman');
+  assert.equal(normalized.profile.photoData, prior.profile.photoData);
+  const unsafe = normalizeState({ ...prior, profile: { avatarId: '../invalid', photoData: 'https://example.com/image.jpg' } });
+  assert.deepEqual(unsafe.profile, { avatarId: 'boy-child', photoData: '' });
+});
+
 test('v4 saves migrate legacy coin balances and pending orders to toman without losing progress', () => {
   const old = createInitialState(now);
   old.version = 4;

@@ -25,7 +25,7 @@
   </div>
   <div id="app" class="app-shell">
     <header class="topbar">
-      <button class="avatar-btn" data-action="profile" aria-label="پروفایل"><span class="avatar-face"><img src="assets/npcs/narges-happy.webp" alt="راهنمای شهرک"></span><span class="level-pill"><small id="player-name-label">بازیکن</small><b>سطح <span id="level">۱</span></b></span></button>
+      <button class="avatar-btn" data-action="profile" aria-label="پروفایل"><span class="avatar-face"><img id="player-avatar-img" src="assets/avatars/boy-child.webp" alt="تصویر پروفایل بازیکن"></span><span class="level-pill"><small id="player-name-label">بازیکن</small><b>سطح <span id="level">۱</span></b></span></button>
       <div class="wallet">
         <button class="wallet-chip coin" data-action="shop" data-tab="coins"><span class="wallet-icon">💵</span><span><small>تومان</small><b id="coins">۱۵۰٬۰۰۰</b></span><i>＋</i></button>
         <button class="wallet-chip gem" data-action="shop" data-tab="gems"><span class="wallet-icon">💎</span><span><small>الماس</small><b id="gems">۱۲</b></span><i>＋</i></button>
@@ -54,7 +54,6 @@
       <button class="nav-item" data-action="shop"><span>🛍️</span><small>فروشگاه</small></button>
       <button class="nav-item" data-action="warehouse"><span>📦</span><small>انبار</small></button>
       <button class="nav-item" data-action="mission"><span>🎯</span><small>ماموریت</small></button>
-      <button class="nav-item tutorial-nav-item" id="tutorial-resume" data-action="tutorial-resume" hidden><span>🎓</span><small>ادامه آموزش</small></button>
     </nav>
   </div>
   <div id="overlay-root"></div>

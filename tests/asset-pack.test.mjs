@@ -51,5 +51,25 @@ test('bundled Vazirmatn fonts are licensed, loaded and precached', () => {
   for (const weight of ['Regular', 'Medium', 'SemiBold', 'Bold']) {
     assert.ok(sw.includes(`Vazirmatn-${weight}.woff2`));
   }
-  assert.ok(sw.includes('villashahr-full-v14'));
+  assert.ok(sw.includes('villashahr-full-v16'));
+});
+
+test('ten player profile portraits are bundled for offline selection', () => {
+  for (const name of ['boy-child','girl-child','boy-teen','girl-teen','young-man','young-woman','middle-man','middle-woman','elder-man','elder-woman']) {
+    const path = join(root, 'avatars', `${name}.webp`);
+    assert.ok(existsSync(path), path);
+    assert.ok(statSync(path).size > 5000, path);
+  }
+});
+
+test('kitchen and handicraft chains have dedicated matching vector item artwork', () => {
+  for (const chain of ['kitchen','craft']) {
+    for (let level = 1; level <= 6; level += 1) {
+      const path = join(root, 'items', `${chain}_${level}.svg`);
+      assert.ok(existsSync(path), path);
+      assert.ok(readFileSync(path, 'utf8').includes('<svg'), path);
+    }
+  }
+  const sw = readFileSync(join(root, '..', 'sw.js'), 'utf8');
+  assert.match(sw, /'kitchen','craft'/);
 });

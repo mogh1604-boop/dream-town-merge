@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+<defs><linearGradient id="basket" x2="0" y2="1"><stop stop-color="#e7bc78"/><stop offset=".5" stop-color="#bd7d43"/><stop offset="1" stop-color="#88522f"/></linearGradient><linearGradient id="bread" x2="0" y2="1"><stop stop-color="#f7db92"/><stop offset="1" stop-color="#bd7b39"/></linearGradient></defs>
+<ellipse cx="64" cy="111" rx="43" ry="8" fill="#6d5038" opacity=".16"/>
+<path d="M27 58 Q64 43 101 58 L91 103 Q64 117 37 103Z" fill="url(#basket)" stroke="#8f5d35" stroke-width="3"/>
+<path d="M36 58 Q64 11 92 58" fill="none" stroke="#a86a38" stroke-width="8" stroke-linecap="round"/>
+<path d="M36 68 Q64 80 92 68 M34 81 Q64 94 94 81 M38 95 Q64 106 90 95" stroke="#f1ca85" stroke-width="4" fill="none"/>
+<path d="M40 48 Q54 19 74 43 Q78 58 58 64 Q43 64 40 48Z" fill="url(#bread)" stroke="#b57a3e" stroke-width="2"/>
+<path d="M48 42 Q55 34 66 42 M51 50 Q58 43 70 50" fill="none" stroke="#fff0c3" stroke-width="3" stroke-linecap="round"/>
+<circle cx="84" cy="45" r="12" fill="#d65d4e" stroke="#994333" stroke-width="2"/><path d="M84 33 Q78 25 72 30 M84 33 Q90 25 96 30" stroke="#4f8e50" stroke-width="4" fill="none" stroke-linecap="round"/>
+<path d="M28 59 Q18 53 24 42 Q31 38 38 47" fill="#77a45d" stroke="#47764c" stroke-width="2"/>
+</svg>

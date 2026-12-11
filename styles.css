@@ -490,8 +490,6 @@ html, body { min-height:100%; height:auto; overflow-x:hidden; overflow-y:auto; -
 .region-progress > span { grid-column:1/-1; overflow-wrap:anywhere; }
 .region-progress .progress-track { min-width:0; }
 .region-progress b { white-space:nowrap; font-size:12px; }
-.tutorial-resume { padding:7px 10px; border-radius:20px; background:#e2eee2; color:#38664d; font-size:12px; font-weight:900; }
-.tutorial-resume[hidden] { display:none; }
 .board-cell .level-mark { z-index:8; top:3px; right:3px; min-width:19px; height:19px; padding:0 4px; border:1px solid rgba(135,103,54,.22); border-radius:7px; background:#fff8df; color:#67451e; font-size:12px; font-weight:950; line-height:1; box-shadow:0 2px 5px rgba(0,0,0,.24); pointer-events:none; }
 .board-cell .item-emoji { position:relative; z-index:1; }
 .generator-card > b,.generator-card > small,.generator-chain { color:var(--ink) !important; font-weight:750 !important; line-height:1.7; overflow-wrap:anywhere; }
@@ -521,9 +519,6 @@ button, .nav-item, .wallet-chip { font-weight: 750; }
 .topbar { position: sticky; top: 0; z-index: 80; }
 .bottom-nav { grid-template-columns: repeat(6, minmax(0,1fr)); }
 .nav-item small { font-size: clamp(11px, 2.8vw, 13px); white-space: nowrap; }
-.tutorial-nav-item:not([hidden]) { color: var(--gold); }
-.tutorial-nav-item:not([hidden]) span { filter: none; }
-.tutorial-resume { display: none !important; }
 .stamina-count { border: 0; padding: 3px 0; background: transparent; text-align: right; font: inherit; font-size: 13px; font-weight: 900; cursor: pointer; }
 .stamina-count span { color: var(--gold); margin-inline-start: 4px; }
 .board-cell.filled { cursor: pointer; }
@@ -1126,3 +1121,261 @@ body { position: relative; }
 
 .item-svg-art { display:grid;place-items:center;overflow:hidden; }
 .item-svg-art img { width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 4px rgba(62,48,31,.18)); }
+
+
+/* v1.3.1 — responsive header, consistent Persian typography, profile editor and legal pages */
+.topbar {
+  width: min(100%, 620px);
+  max-width: 100vw;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.topbar.tutorial-focus {
+  position: fixed !important;
+  top: 0 !important;
+  left: 50% !important;
+  right: auto !important;
+  transform: translateX(-50%) !important;
+  width: min(100%, 620px) !important;
+  z-index: 130 !important;
+}
+.topbar .avatar-btn,
+.topbar .wallet,
+.topbar .wallet-chip,
+.topbar .level-pill {
+  min-width: 0;
+}
+.topbar .wallet {
+  flex: 1 1 0;
+}
+.topbar .wallet-chip {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.topbar .wallet-chip b {
+  max-width: 100%;
+  white-space: nowrap;
+  font-size: clamp(11px, 3.2vw, 14px);
+}
+.topbar .level-pill small {
+  max-width: 68px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.avatar-face {
+  overflow: hidden;
+  flex: 0 0 auto;
+}
+.avatar-face img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+  object-position: center 24%;
+}
+@media (max-width: 420px) {
+  .topbar { gap: 6px; padding-inline: 8px; }
+  .avatar-btn { gap: 4px; }
+  .avatar-face { width: 38px; height: 38px; border-radius: 12px; }
+  .wallet { gap: 4px; }
+  .wallet-chip { padding: 5px 5px; gap: 3px; border-radius: 11px; }
+  .wallet-icon { font-size: 17px; }
+  .wallet-chip i { font-size: 14px; }
+  .settings-btn, .icon-btn { width: 35px; height: 35px; flex-basis: 35px; }
+}
+@media (max-width: 360px) {
+  .topbar { padding-inline: 7px; gap: 5px; }
+  .avatar-face { width: 34px; height: 34px; }
+  .level-pill small { display: none; }
+  .level-pill b { font-size: 12px; white-space: nowrap; }
+  .wallet-chip small { display: none; }
+  .wallet-chip b { font-size: 11px; }
+  .wallet-chip i { display: none; }
+  .wallet-icon { font-size: 16px; }
+}
+.bottom-nav { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
+
+/* Persian text stays right-to-left and keeps related amounts/words together. */
+.modal-body,
+.modal-body p,
+.modal-body small,
+.shop-card small,
+.order-copy p,
+.recipe-hint,
+.encyclopedia-copy small,
+.region-copy p,
+.region-copy small,
+.help-list p,
+.legal-document p {
+  direction: rtl;
+  text-align: start;
+  word-break: normal;
+  overflow-wrap: break-word;
+  line-height: 1.8;
+  hyphens: none;
+}
+.money-phrase {
+  display: inline-block;
+  direction: rtl;
+  unicode-bidi: isolate;
+  white-space: nowrap;
+  word-break: keep-all;
+  font-variant-numeric: tabular-nums;
+}
+.shop-card { min-width: 0; }
+.shop-card b,
+.shop-card small,
+.shop-card .price {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+.shop-card small { text-wrap: pretty; }
+.shop-card .price {
+  text-align: center;
+  line-height: 1.65;
+  font-size: clamp(12px, 3.3vw, 14px);
+}
+.encyclopedia-copy { min-width: 0; }
+.encyclopedia-copy b,
+.encyclopedia-copy small { overflow-wrap: break-word; word-break: normal; }
+.encyclopedia-item { min-width: 0; }
+.encyclopedia-art {
+  width: 28px;
+  height: 28px;
+  margin-inline: auto;
+}
+.market-item-art { width: 52px; height: 52px; }
+.item-atlas { background-size: 600% 400%; }
+.reward-item-art {
+  width: 104px;
+  height: 104px;
+  margin-inline: auto;
+  filter: drop-shadow(0 8px 10px rgba(80, 68, 46, .18));
+}
+.reveal-reward-art {
+  position: relative;
+  z-index: 2;
+  min-height: 120px;
+  display: grid;
+  place-items: center;
+  margin: 0 auto 5px;
+}
+.reveal-reward-art .item-svg-art img {
+  width: 104px;
+  height: 104px;
+  object-fit: contain;
+}
+.chest-reveal > b { margin-top: 5px; line-height: 1.7; }
+.profile-editor {
+  margin: 12px 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--card);
+}
+.profile-editor .section-heading {
+  margin: 0 0 10px;
+  align-items: flex-start;
+}
+.profile-editor .section-heading h3 {
+  margin: 0 0 3px;
+  color: var(--ink);
+  font-size: 16px;
+}
+.profile-editor .section-heading small { color: var(--ink-soft); }
+.avatar-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+.avatar-choice {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 3px 6px;
+  border: 2px solid transparent;
+  border-radius: 13px;
+  background: var(--paper-2);
+}
+.avatar-choice.selected {
+  border-color: var(--green);
+  background: var(--mint);
+  box-shadow: 0 0 0 2px rgba(56,124,102,.12);
+}
+.avatar-choice img {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 10px;
+  object-fit: cover;
+  object-position: center 26%;
+}
+.avatar-choice small {
+  width: 100%;
+  overflow-wrap: normal;
+  word-break: keep-all;
+  text-align: center;
+  color: var(--ink);
+  font-size: 10px;
+  line-height: 1.4;
+}
+.profile-photo-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 12px;
+}
+.profile-photo-actions button { min-width: 0; font-size: 12px; }
+.profile-storage-note {
+  display: block;
+  margin-top: 8px;
+  color: var(--ink-soft);
+  font-size: 11px;
+  line-height: 1.7;
+  text-align: start;
+}
+.visually-hidden-file {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0,0,0,0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+.legal-document {
+  direction: rtl;
+  color: var(--ink);
+  line-height: 1.95;
+  text-align: right;
+}
+.legal-document .legal-lead {
+  padding: 11px 12px;
+  margin: 0 0 13px;
+  border-radius: 12px;
+  background: var(--paper-2);
+  font-weight: 750;
+}
+.legal-document h3 {
+  margin: 16px 0 5px;
+  color: var(--green-deep);
+  font-size: 14px;
+}
+.legal-document p { margin: 5px 0 9px; font-size: 13px; }
+.legal-document b { overflow-wrap: anywhere; }
+:root[data-theme="dark"] .profile-editor,
+:root[data-theme="dark"] .avatar-choice { background: var(--card); border-color: var(--line); }
+:root[data-theme="dark"] .avatar-choice.selected { background: #2b443a; border-color: #79b899; }
+:root[data-theme="dark"] .legal-document .legal-lead { background: #303b34; }
+:root[data-theme="dark"] .legal-document h3 { color: #a7d2b7; }
+@media (max-width: 360px) {
+  .avatar-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .profile-photo-actions { grid-template-columns: 1fr; }
+}

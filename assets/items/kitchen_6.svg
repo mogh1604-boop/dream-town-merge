@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+<defs><linearGradient id="tray" x2="0" y2="1"><stop stop-color="#e9c67f"/><stop offset="1" stop-color="#98633b"/></linearGradient><linearGradient id="rice" x2="0" y2="1"><stop stop-color="#fff9df"/><stop offset="1" stop-color="#e8d39a"/></linearGradient><linearGradient id="bread" x2="1" y2="1"><stop stop-color="#f5d58b"/><stop offset="1" stop-color="#b8753b"/></linearGradient></defs>
+<ellipse cx="64" cy="108" rx="51" ry="9" fill="#6d5038" opacity=".16"/>
+<ellipse cx="64" cy="78" rx="54" ry="27" fill="url(#tray)" stroke="#89572f" stroke-width="3"/>
+<ellipse cx="64" cy="73" rx="46" ry="20" fill="#f4e3b9" stroke="#fff2d6" stroke-width="3"/>
+<ellipse cx="64" cy="72" rx="28" ry="15" fill="url(#rice)"/>
+<g fill="#d79c45"><path d="M51 67 Q59 48 69 65 Q75 77 63 81 Q50 80 51 67Z"/><path d="M74 71 Q86 58 91 73 Q88 85 77 82Z"/></g>
+<g fill="#8ca85a"><ellipse cx="42" cy="67" rx="9" ry="4" transform="rotate(28 42 67)"/><ellipse cx="87" cy="61" rx="7" ry="3" transform="rotate(-34 87 61)"/></g>
+<circle cx="45" cy="82" r="7" fill="#c94b43"/><circle cx="82" cy="83" r="7" fill="#c94b43"/>
+<path d="M24 50 Q41 31 56 49 Q59 61 39 64 Q23 62 24 50Z" fill="url(#bread)" stroke="#b7783d" stroke-width="2"/>
+<path d="M35 46 Q41 40 49 46" stroke="#fff2d2" stroke-width="3" fill="none"/>
+</svg>

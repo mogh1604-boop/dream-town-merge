@@ -58,6 +58,12 @@ jobs:
           npm run check
           npm test
 
+      - name: Restore stable debug signing key for repeat test installs
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: villashahr-debug-keystore-v1
+
       - name: Build debug APK
         working-directory: android
         run: gradle --no-daemon assembleDebug

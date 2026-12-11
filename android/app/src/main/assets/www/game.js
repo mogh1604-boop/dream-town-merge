@@ -8,31 +8,31 @@ export const SAVE_VERSION = 5;
 
 export const CHAINS = {
   wood: {
-    name: 'مصالح چوبی', icon: '🪵', color: 'wood', unlockLevel: 1,
+    name: 'چوب‌کاری', icon: '🪵', color: 'wood', unlockLevel: 1,
     items: [
-      ['wood_1', 'چوب خام', '🪵'], ['wood_2', 'تخته ساده', '🪚'],
+      ['wood_1', 'چوب خام', '🪵'], ['wood_2', 'تخته ساده', '🪵'],
       ['wood_3', 'تخته صیقلی', '🪵'], ['wood_4', 'قاب پنجره', '🪟'],
-      ['wood_5', 'درِ چوبی', '🚪'], ['wood_6', 'اثر هنری چوبی', '🪑'],
+      ['wood_5', 'درِ چوبی', '🚪'], ['wood_6', 'کمدچه چوبی', '🗄️'],
     ],
   },
   farm: {
-    name: 'محصولات باغ', icon: '🌾', color: 'farm', unlockLevel: 1,
+    name: 'گندم و نان', icon: '🌾', color: 'farm', unlockLevel: 1,
     items: [
-      ['farm_1', 'کیسه دانه گندم', '🌾'], ['farm_2', 'جوانه گندم', '🌱'],
-      ['farm_3', 'خوشه گندم', '🌾'], ['farm_4', 'آرد تازه', '🥣'],
-      ['farm_5', 'خمیر نان', '🥖'], ['farm_6', 'سبد نان محلی', '🧺'],
+      ['farm_1', 'کیسه دانه گندم', '🛍️'], ['farm_2', 'جوانه گندم', '🌱'],
+      ['farm_3', 'خوشه گندم', '🌾'], ['farm_4', 'کیسه آرد', '🛍️'],
+      ['farm_5', 'خمیر نان', '🥣'], ['farm_6', 'سبد نان محلی', '🧺'],
     ],
   },
   decor: {
-    name: 'گنجینه‌های زینتی', icon: '💎', color: 'decor', unlockLevel: 2,
+    name: 'گل و تزئینات', icon: '🌷', color: 'decor', unlockLevel: 2,
     items: [
-      ['decor_1', 'گلبرگ درخشان', '🌸'], ['decor_2', 'غنچه میناکاری', '🌺'],
-      ['decor_3', 'سنجاق‌سینه گل‌نشان', '📿'], ['decor_4', 'گلدان فیروزه‌کوب', '🏺'],
-      ['decor_5', 'فانوس زرین', '🏮'], ['decor_6', 'آبنمای نگین‌نشان', '⛲'],
+      ['decor_1', 'جوانه گل', '🌱'], ['decor_2', 'گل تازه', '🌸'],
+      ['decor_3', 'دسته‌گل رنگارنگ', '💐'], ['decor_4', 'گلدان گل', '🪴'],
+      ['decor_5', 'فانوس طلایی', '🏮'], ['decor_6', 'آبنمای کوچک', '⛲'],
     ],
   },
   nature: {
-    name: 'عناصر طبیعی', icon: '💧', color: 'nature', unlockLevel: 3,
+    name: 'سنگ و آب', icon: '🪨', color: 'nature', unlockLevel: 3,
     items: [
       ['nature_1', 'سنگ رودخانه', '🪨'], ['nature_2', 'سنگ تراش‌خورده', '🧱'],
       ['nature_3', 'قطره زلال', '💧'], ['nature_4', 'کوزه آب', '🏺'],
@@ -40,19 +40,19 @@ export const CHAINS = {
     ],
   },
   kitchen: {
-    name: 'آشپزخانه محلی', icon: '🍲', color: 'kitchen', unlockLevel: 4, generatorUnlockLevel: 4,
+    name: 'خوراکی‌های محلی', icon: '🍲', color: 'kitchen', unlockLevel: 4, generatorUnlockLevel: 4,
     items: [
-      ['kitchen_1', 'برگ خشک معطر', '🍃'], ['kitchen_2', 'ادویه محلی', '🫙'],
+      ['kitchen_1', 'سبزی خشک معطر', '🌿'], ['kitchen_2', 'ادویه محلی', '🫙'],
       ['kitchen_3', 'چاشنی خانگی', '🥣'], ['kitchen_4', 'ترشی خانگی', '🥒'],
-      ['kitchen_5', 'سبد خوراکی', '🧺'], ['kitchen_6', 'سفره رنگین محلی', '🍲'],
+      ['kitchen_5', 'سبد خوراکی', '🧺'], ['kitchen_6', 'سینی غذای محلی', '🍽️'],
     ],
   },
   craft: {
-    name: 'صنایع دستی ایرانی', icon: '🧵', color: 'craft', unlockLevel: 6, generatorUnlockLevel: 6,
+    name: 'هنرهای دستی', icon: '🧵', color: 'craft', unlockLevel: 6, generatorUnlockLevel: 6,
     items: [
-      ['craft_1', 'نخ رنگی', '🧵'], ['craft_2', 'پارچه نقش‌دار', '🪡'],
-      ['craft_3', 'گلدوزی سنتی', '🧶'], ['craft_4', 'کیف دست‌دوز', '👜'],
-      ['craft_5', 'جعبه خاتم‌کاری', '🎁'], ['craft_6', 'صندوقچه هنری', '🏺'],
+      ['craft_1', 'کاموای رنگی', '🧶'], ['craft_2', 'پارچه نقش‌دار', '🧵'],
+      ['craft_3', 'گلدوزی سنتی', '🪡'], ['craft_4', 'کیف دست‌دوز', '👜'],
+      ['craft_5', 'جعبه خاتم‌کاری', '🎁'], ['craft_6', 'صندوقچه خاتم‌کاری', '🎁'],
     ],
   },
 };
@@ -183,12 +183,12 @@ export function createInitialState(now = Date.now()) {
     serial,
     selected: null,
     generators: {
-      wood: makeGenerator('کارگاه چوب', '🪚', GENERATOR_COOLDOWN_MS, now, 0),
-      farm: makeGenerator('باغچه', '🌱', GENERATOR_COOLDOWN_MS * 1.15, now, 0),
+      wood: makeGenerator('کارگاه نجاری', '🪚', GENERATOR_COOLDOWN_MS, now, 0),
+      farm: makeGenerator('مزرعه گندم', '🌾', GENERATOR_COOLDOWN_MS * 1.15, now, 0),
       decor: makeGenerator('گلخانه', '🌷', GENERATOR_COOLDOWN_MS * 1.3, now, 0),
-      nature: makeGenerator('چشمه سنگی', '💧', GENERATOR_COOLDOWN_MS * 1.45, now, 0),
+      nature: makeGenerator('کارگاه سنگ‌تراشی', '🪨', GENERATOR_COOLDOWN_MS * 1.45, now, 0),
       kitchen: makeGenerator('آشپزخانه محلی', '🍲', GENERATOR_COOLDOWN_MS * 1.55, now, 0),
-      craft: makeGenerator('کارگاه صنایع دستی', '🧵', GENERATOR_COOLDOWN_MS * 1.7, now, 0),
+      craft: makeGenerator('کارگاه هنردستی', '🧵', GENERATOR_COOLDOWN_MS * 1.7, now, 0),
     },
     stamina: { value: 5, max: 5, regenMs: 5 * 60_000, readyAt: now + 5 * 60_000 },
     orders: [],
@@ -202,6 +202,7 @@ export function createInitialState(now = Date.now()) {
     daily: { nextDay: 1, lastClaim: null, eventClaims: [] },
     achievementsClaimed: [],
     cosmetics: { unlocked: ['default'], active: 'default' },
+    profile: { avatarId: 'boy-child', photoData: '' },
     season: { anchorAt: now, startedAt: now, index: 0, xp: 0, claimedFree: [], claimedPremium: [], premium: false },
     settings: { music: 32, sfx: 65, silent: false, silentModeSet: false, notifications: false, notificationAsked: false, theme: 'light' },
     testShop: { starter: false, purchases: [] },
@@ -746,6 +747,17 @@ export function normalizeState(raw) {
   merged.playerName = typeof migrated.playerName === 'string'
     ? migrated.playerName.replace(/[<>\u0000-\u001F]/g, '').trim().slice(0, 18)
     : '';
+  const allowedAvatars = ['boy-child','girl-child','boy-teen','girl-teen','young-man','young-woman','middle-man','middle-woman','elder-man','elder-woman'];
+  const savedProfile = migrated.profile && typeof migrated.profile === 'object' ? migrated.profile : {};
+  const safePhoto = typeof savedProfile.photoData === 'string'
+    && savedProfile.photoData.length <= 300_000
+    && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(savedProfile.photoData)
+      ? savedProfile.photoData
+      : '';
+  merged.profile = {
+    avatarId: allowedAvatars.includes(savedProfile.avatarId) ? savedProfile.avatarId : 'boy-child',
+    photoData: safePhoto,
+  };
   merged.lastSortSignature = typeof migrated.lastSortSignature === 'string' ? migrated.lastSortSignature : null;
   merged.board = Array.isArray(migrated.board) && migrated.board.length >= COLS * START_ROWS && migrated.board.length <= MAX_BOARD && migrated.board.length % COLS === 0
     ? migrated.board.map((item, index) => item && itemInfo(item) ? { id: String(item.id || `restored-${index}`), chain: item.chain, level: item.level } : null)

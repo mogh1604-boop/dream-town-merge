@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+<defs><linearGradient id="pink" x2="1" y2="1"><stop stop-color="#f5a4b7"/><stop offset="1" stop-color="#b94d78"/></linearGradient><linearGradient id="blue" x2="1" y2="1"><stop stop-color="#9ed9de"/><stop offset="1" stop-color="#3b8c9c"/></linearGradient><linearGradient id="gold" x2="1" y2="1"><stop stop-color="#f8d48a"/><stop offset="1" stop-color="#c1813b"/></linearGradient></defs>
+<ellipse cx="64" cy="111" rx="42" ry="7" fill="#6d5038" opacity=".14"/>
+<g stroke="#784f42" stroke-width="2"><circle cx="43" cy="72" r="27" fill="url(#pink)"/><circle cx="84" cy="66" r="25" fill="url(#blue)"/><circle cx="65" cy="39" r="19" fill="url(#gold)"/></g>
+<g fill="none" stroke-linecap="round" stroke-width="3">
+<path d="M24 68 Q42 48 61 75 Q44 97 25 76 M64 60 Q84 43 103 67 Q84 91 64 74" stroke="#ffdce3"/>
+<path d="M52 38 Q66 24 78 39 Q66 54 53 43" stroke="#fff0bf"/>
+</g>
+<path d="M26 83 Q52 111 101 87" stroke="#7b5947" stroke-width="2" fill="none"/>
+<path d="M17 89 Q28 100 38 94 M87 91 Q97 100 107 91" stroke="#b87b4a" stroke-width="2" fill="none"/>
+</svg>
