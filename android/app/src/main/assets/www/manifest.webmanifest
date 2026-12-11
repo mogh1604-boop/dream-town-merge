@@ -1,7 +1,7 @@
 {
-  "name": "شهرک رویایی",
-  "short_name": "شهرک رویایی",
-  "description": "بازی آرام ادغام و شهرسازی ایرانی",
+  "name": "ویلاشهر",
+  "short_name": "ویلاشهر",
+  "description": "بازی ترکیب آیتم‌ها و آبادانی شهر ایرانی",
   "lang": "fa",
   "dir": "rtl",
   "start_url": "./",
@@ -11,7 +11,15 @@
   "background_color": "#f6efe2",
   "theme_color": "#f6efe2",
   "icons": [
-    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
-    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
   ]
 }

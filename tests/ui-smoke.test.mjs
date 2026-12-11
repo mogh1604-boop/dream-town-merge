@@ -92,7 +92,7 @@ test('UI renders the board and all principal screens without missing selectors o
   assert.match(nodes.get('#generators').innerHTML, /generator-card/);
   assert.doesNotMatch(nodes.get('#generators').innerHTML, /آشپزخانه محلی|کارگاه صنایع دستی/);
   for (const [action, expected] of [
-    ['orders','تابلوی سفارش‌ها'], ['regions','نقشه مناطق'], ['shop','فروشگاه شهرک'],
+    ['orders','تابلوی سفارش‌ها'], ['regions','نقشه مناطق'], ['shop','فروشگاه ویلاشهر'],
     ['warehouse','انبار'], ['settings','تنظیمات'], ['help','راهنمای بازی'],
     ['profile','پروفایل بازیکن'], ['chests','صندوقچه‌ها'], ['daily','هدیه روزانه'],
     ['market','مغازه کوچک'], ['season','گذر فصل'], ['achievements','دستاوردها'], ['encyclopedia','دانشنامه آیتم‌ها'],
@@ -100,6 +100,8 @@ test('UI renders the board and all principal screens without missing selectors o
     clickAction(action);
     assert.ok(nodes.get('#overlay-root').innerHTML.includes(expected), `screen ${action} should render`);
   }
+  clickAction('orders');
+  assert.match(nodes.get('#overlay-root').innerHTML, /روش ساخت/);
   clickAction('event');
   assert.match(nodes.get('#toast-root').innerHTML, /رویداد فصلی/);
 });
@@ -336,7 +338,7 @@ test('touching a board item immediately announces its Persian name and level', a
 });
 
 
-test('v1.2.0 shows paper toman currency and prevents banner overlap with a two-column layout', () => {
+test('v1.3.0 shows paper toman currency and prevents banner overlap with a two-column layout', () => {
   const html = readFileSync(join(root, 'index.html'), 'utf8');
   const app = readFileSync(join(root, 'app.mjs'), 'utf8');
   const css = readFileSync(join(root, 'styles.css'), 'utf8');

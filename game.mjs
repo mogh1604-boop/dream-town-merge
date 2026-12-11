@@ -24,11 +24,11 @@ export const CHAINS = {
     ],
   },
   decor: {
-    name: 'زیورهای باغ', icon: '🌷', color: 'decor', unlockLevel: 2,
+    name: 'گنجینه‌های زینتی', icon: '💎', color: 'decor', unlockLevel: 2,
     items: [
-      ['decor_1', 'دانه گل', '🌱'], ['decor_2', 'غنچه', '🌷'],
-      ['decor_3', 'دسته گل', '💐'], ['decor_4', 'گلدان سفالی', '🏺'],
-      ['decor_5', 'چراغ باغ', '🏮'], ['decor_6', 'آبنمای فیروزه‌ای', '⛲'],
+      ['decor_1', 'گلبرگ درخشان', '🌸'], ['decor_2', 'غنچه میناکاری', '🌺'],
+      ['decor_3', 'سنجاق‌سینه گل‌نشان', '📿'], ['decor_4', 'گلدان فیروزه‌کوب', '🏺'],
+      ['decor_5', 'فانوس زرین', '🏮'], ['decor_6', 'آبنمای نگین‌نشان', '⛲'],
     ],
   },
   nature: {
@@ -203,7 +203,7 @@ export function createInitialState(now = Date.now()) {
     achievementsClaimed: [],
     cosmetics: { unlocked: ['default'], active: 'default' },
     season: { anchorAt: now, startedAt: now, index: 0, xp: 0, claimedFree: [], claimedPremium: [], premium: false },
-    settings: { music: 32, sfx: 65, silent: false, silentModeSet: false, notifications: false, theme: 'light' },
+    settings: { music: 32, sfx: 65, silent: false, silentModeSet: false, notifications: false, notificationAsked: false, theme: 'light' },
     testShop: { starter: false, purchases: [] },
     stats: { totalCoinsEarned: 0, totalItemsMade: 0, totalGemsEarned: 0, totalPlayMs: 0, lastActiveAt: now },
     tutorial: { completed: false, step: 0, paused: false },
@@ -452,12 +452,17 @@ export function fulfillOrder(state, orderId) {
   if (!order) return { ok: false, reason: 'missing' };
   if (!canFulfillOrder(state, order)) return { ok: false, reason: 'items' };
   for (const req of order.requires) for (let i = 0; i < req.qty; i++) removeRequiredItem(state, req.chain, req.level);
-  state.coins += order.reward.coins;
-  state.stats.totalCoinsEarned += order.reward.coins;
-  state.gems += order.reward.gems || 0;
-  state.stats.totalGemsEarned += order.reward.gems || 0;
+  const paidReward = clone(order.reward);
+  const activeCosmetic = state.cosmetics?.active || 'default';
+  if (activeCosmetic === 'lantern') paidReward.coins = Math.round(paidReward.coins * 1.03 / 100) * 100;
+  if (activeCosmetic === 'turquoise') paidReward.xp = Math.round(paidReward.xp * 1.05);
+  if (activeCosmetic === 'seasonal') { paidReward.coins = Math.round(paidReward.coins * 1.02 / 100) * 100; paidReward.xp += 1; }
+  state.coins += paidReward.coins;
+  state.stats.totalCoinsEarned += paidReward.coins;
+  state.gems += paidReward.gems || 0;
+  state.stats.totalGemsEarned += paidReward.gems || 0;
   for (const [key, count] of Object.entries(order.reward.keys || {})) state.keys[key] = (state.keys[key] || 0) + count;
-  const levelUps = addXp(state, order.reward.xp);
+  const levelUps = addXp(state, paidReward.xp);
   state.ordersDone += 1;
   state.orders = state.orders.filter((x) => x.id !== orderId);
   const activeGoal = REGIONS[state.regionIndex].goal;
@@ -494,7 +499,7 @@ export function fulfillOrder(state, orderId) {
   while (state.orders.length < 3) state.orders.push(createOrder(state));
   if (state.ordersDone % 3 === 0) state.keys.bronze += 1;
   if (state.ordersDone % 7 === 0) state.keys.silver += 1;
-  return { ok: true, reward: clone(order.reward), levelUps, completedRegion: reachedRegionGoal, completedGame: state.allRegionsCompleted && state.renovationCycle === 0, completedCycle };
+  return { ok: true, reward: paidReward, levelUps, completedRegion: reachedRegionGoal, completedGame: state.allRegionsCompleted && state.renovationCycle === 0, completedCycle };
 }
 
 export function moveToWarehouse(state, index) {
@@ -771,6 +776,7 @@ export function normalizeState(raw) {
     silent: safeBoolean(migrated.settings?.silent, false),
     silentModeSet: safeBoolean(migrated.settings?.silentModeSet),
     notifications: safeBoolean(migrated.settings?.notifications),
+    notificationAsked: safeBoolean(migrated.settings?.notificationAsked),
     theme: migrated.settings?.theme === 'dark' ? 'dark' : 'light',
   };
   if (!merged.settings.silentModeSet) merged.settings.silent = false;

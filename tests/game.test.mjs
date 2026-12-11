@@ -296,11 +296,20 @@ test('market sells only unlocked base items and checks space and balance', () =>
   assert.equal(purchaseBaseItem(state, 'nature').reason, 'full');
 });
 
-test('cosmetics cost gems, remain cosmetic and cannot be purchased twice', () => {
-  const state = createInitialState(now);
-  assert.equal(purchaseCosmetic(state, 'lantern').ok, true);
-  assert.equal(state.cosmetics.active, 'lantern');
-  assert.equal(purchaseCosmetic(state, 'lantern').reason, 'owned');
+test('jewelry unlocks distinct gameplay perks through active order rewards', () => {
+  for (const [cosmetic, field] of [['lantern','coins'],['turquoise','xp'],['seasonal','coins']]) {
+    const state = createInitialState(now);
+    state.gems = 100;
+    assert.equal(purchaseCosmetic(state, cosmetic).ok, true);
+    const order = state.orders[0];
+    const original = { ...order.reward };
+    state.board = Array(42).fill(null);
+    let slot = 0;
+    for (const req of order.requires) for (let i=0;i<req.qty;i++) state.board[slot++] = { chain:req.chain, level:req.level };
+    const result = fulfillOrder(state, order.id);
+    assert.equal(result.ok, true);
+    assert.ok(result.reward[field] > original[field], `${cosmetic} should improve ${field}`);
+  }
 });
 
 test('achievements grant staged gem rewards and a glass key at the last chest milestone', () => {

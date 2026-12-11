@@ -41,6 +41,8 @@ test('bundled Vazirmatn fonts are licensed, loaded and precached', () => {
   }
 
   assert.ok(existsSync(join(root, 'fonts', 'OFL-Vazirmatn.txt')));
+  assert.ok(existsSync(join(root, 'icon-512.png')));
+  assert.ok(existsSync(join(root, 'regions', 'villashahr-build.webp')));
 
   const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
   assert.ok(css.includes('DreamTownVazirmatn'));
@@ -49,5 +51,5 @@ test('bundled Vazirmatn fonts are licensed, loaded and precached', () => {
   for (const weight of ['Regular', 'Medium', 'SemiBold', 'Bold']) {
     assert.ok(sw.includes(`Vazirmatn-${weight}.woff2`));
   }
-  assert.ok(sw.includes('dreamtown-full-v13'));
+  assert.ok(sw.includes('villashahr-full-v14'));
 });

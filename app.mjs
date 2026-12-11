@@ -29,6 +29,7 @@ let boardPanX = 0;
 let boardPanY = 0;
 let suppressBoardClickUntil = 0;
 let lastMergedCell = -1;
+let lastStoreNudgeAt = 0;
 let tutorialTarget = null;
 
 function escapeHtml(value = '') {
@@ -210,7 +211,8 @@ function npcPortrait(npc, mood = 'neutral') {
 function shopArt(name) { return `assets/shop/${name}.svg`; }
 function itemPicture(item, className = 'item-art') {
   const info = itemInfo(item);
-  const atlasChains = ['wood','farm','decor','nature'];
+  if (item.chain === 'decor') return `<span class="${className} item-svg-art" role="img" aria-label="${info?.name || 'آیتم'}"><img src="${itemAsset(item.chain, item.level)}" alt="" loading="lazy"></span>`;
+  const atlasChains = ['wood','farm','nature'];
   const row = atlasChains.indexOf(item.chain);
   const col = Math.max(0, Math.min(5, item.level - 1));
   if (row < 0) return `<span class="${className} item-emoji-art" role="img" aria-label="${info?.name || 'آیتم'}">${info?.emoji || '✨'}</span>`;
@@ -228,10 +230,24 @@ function animateCoinFlight(source) {
 }
 function formatCashHud(value) {
   const amount = Math.max(0, Number(value) || 0);
-  if (amount >= 1_000_000_000) return `${formatFa((amount / 1_000_000_000).toFixed(1).replace(/\.0$/, '').replace('.', '٫'))} میلیارد`;
-  if (amount >= 1_000_000) return `${formatFa((amount / 1_000_000).toFixed(1).replace(/\.0$/, '').replace('.', '٫'))}م`;
-  if (amount >= 100_000) return `${formatFa(Math.round(amount / 1_000))}هزار`;
-  return formatFa(amount);
+  const fa = (number) => formatFa(String(number));
+  if (amount >= 1_000_000_000) {
+    const n = (amount / 1_000_000_000).toFixed(1).replace(/\.0$/, '').replace('.', '/');
+    return `${fa(n)} میلیارد`;
+  }
+  if (amount >= 1_000_000) {
+    const n = (amount / 1_000_000).toFixed(1).replace(/\.0$/, '').replace('.', '/');
+    return `${fa(n)} میلیون`;
+  }
+  if (amount >= 1_000) return `${fa(Math.floor(amount / 1_000))} هزار`;
+  return fa(Math.round(amount));
+}
+function compactTomanText(value) {
+  return String(value).replace(/([۰-۹0-9٬,٫/]+)\s*تومان/g, (match, raw) => {
+    const normalized = raw.replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٬,]/g, '').replace('/', '.').replace('٫','.');
+    const amount = Number(normalized);
+    return Number.isFinite(amount) ? `${formatCashHud(amount)} تومان` : match;
+  });
 }
 
 function renderHud() {
@@ -252,7 +268,7 @@ function renderTown() {
   banner.className = `town-banner region-${region.palette} cosmetic-${state.cosmetics.active || 'default'}`;
   $('#region-caption').textContent = state.allRegionsCompleted && state.renovationCycle > 0 ? `دوره بازسازی ${formatFa(state.renovationCycle)}؛ قصر رویایی را دوباره زیباتر کن.` : region.story;
   const greeting = $('#welcome-greeting');
-  if (greeting) greeting.textContent = playerName() ? `سلام ${playerName()} جان، خوش اومدی!` : 'به شهرک خودت خوش اومدی';
+  if (greeting) greeting.textContent = playerName() ? `سلام ${playerName()} جان، خوش اومدی!` : 'به ویلاشهر خوش اومدی';
   $('#region-progress-label').textContent = state.allRegionsCompleted && state.renovationCycle > 0 ? 'بازسازی دوباره قصر رویایی' : 'بازسازی ' + region.name;
   const progress = Math.min(100, state.regionProgress / region.goal * 100);
   $('#region-progress-bar').style.width = `${progress}%`;
@@ -276,7 +292,7 @@ function renderRegionBuild() {
   const built = Math.min(state.regionProgress, region.builds.length);
   const items = region.builds.map((name, index) => `<div class="build-step ${index < built ? 'done' : index === built ? 'current' : ''}"><span>${index < built ? '✓' : formatFa(index + 1)}</span><b>${name}</b><small>${index < built ? 'ساخته شد' : index === built ? 'هدف بعدی' : 'در انتظار'}</small></div>`).join('');
   const stage = Math.min(4, Math.floor((built / region.goal) * 4));
-  const building = `<div class="build-visual stage-${stage}" aria-label="نمای پیشرفت ساخت منطقه"><svg viewBox="0 0 220 160" role="img"><path d="M16 145h188" stroke="#9c815b" stroke-width="8" stroke-linecap="round"/><path d="M42 145V32h136v113M30 52h160M42 32l18 20M178 32l-18 20M42 92l136-40M178 92 42 52" stroke="#b58c5b" stroke-width="4" fill="none" class="scaffold-lines"/>${stage>=1?'<rect x="62" y="74" width="96" height="71" rx="4" fill="#e7c99b" stroke="#a77a4f" stroke-width="4"/>':''}${stage>=2?'<path d="M54 76 110 30l62 46" fill="#bb7952" stroke="#86573d" stroke-width="5"/><rect x="78" y="94" width="22" height="27" rx="3" fill="#82bdb7" stroke="#fff0d4" stroke-width="4"/><rect x="121" y="94" width="22" height="27" rx="3" fill="#82bdb7" stroke="#fff0d4" stroke-width="4"/>':''}${stage>=3?'<path d="M104 145V111q7-13 14 0v34" fill="#88583d"/><path d="M172 74h18v-26" stroke="#b96b4e" stroke-width="5" fill="none"/><path d="M190 48q13-9 13 3t-13 3" fill="#9abf91"/>':''}${stage>=4?'<circle cx="49" cy="130" r="7" fill="#80a96c"/><circle cx="183" cy="130" r="7" fill="#80a96c"/><path d="M109 19l4-8 4 8" stroke="#d7ad5e" stroke-width="4" fill="none"/>':''}</svg><span>${stage===4?'ساخت تکمیل شد':stage===0?'آغاز ساخت':`مرحله ${formatFa(stage)} از ۴`}</span></div>`;
+  const building = `<div class="build-visual stage-${stage}" aria-label="نمای پیشرفت آبادانی ویلاشهر"><img src="assets/regions/villashahr-build.webp" alt="نمای رنگارنگ محله در حال آبادانی"><div class="build-visual-shade"></div><span class="build-stage-pill">${stage===4?'محله آباد شد ✓':stage===0?'شروع آبادانی':`مرحله ${formatFa(stage)} از ۴`}</span><div class="build-visual-sparkles" aria-hidden="true">✦ ✧ ✦</div></div>`
   panel.innerHTML = `<div class="section-heading"><div><span class="eyebrow">آبادانی شهر</span><h3>ساخت‌وسازهای ${region.name}</h3></div><span class="build-count">${formatFa(built)} / ${formatFa(region.goal)}</span></div>${building}<div class="build-steps">${items}</div>`;
 }
 function renderBoard() {
@@ -308,7 +324,7 @@ function renderGenerators() {
       <small>${ready ? `${formatFa(stored)} آیتم آماده` : formatDuration(remaining)}</small>
       <div class="generator-stock"><i style="width:${stored / (generator.maxStored || 4) * 100}%"></i></div>
       <button data-action="spawn" data-chain="${chain}" ${!ready || full ? 'disabled' : ''}>${ready ? 'دریافت آیتم' : 'در حال تولید'}</button>
-      ${!ready ? `<div class="speed-actions"><button data-action="speed-generator" data-chain="${chain}" data-currency="coins">⚡ ${formatFa(speedCoin)} تومان</button><button data-action="speed-generator" data-chain="${chain}" data-currency="gems">💎 ${formatFa(speedGem)}</button></div>` : ''}
+      ${!ready ? `<div class="speed-actions"><button data-action="speed-generator" data-chain="${chain}" data-currency="coins">⚡ ${formatCashHud(speedCoin)} تومان</button><button data-action="speed-generator" data-chain="${chain}" data-currency="gems">💎 ${formatFa(speedGem)}</button></div>` : ''}
       <small class="generator-chain">${info.name} · ذخیره ${formatFa(stored)}/${formatFa(generator.maxStored || 4)}</small>
     </div>`;
   }).join('');
@@ -321,7 +337,7 @@ function openModal(title, body, options = {}) {
   const root = $('#overlay-root');
   root.innerHTML = `<section class="modal" role="dialog" aria-modal="true" aria-label="${escapeHtml(title)}">
     <header class="modal-head"><div><h2>${escapeHtml(title)}</h2></div>
-      <div class="modal-head-tools"><div class="modal-wallet"><span>💵 ${formatFa(state.coins)}</span><span>💎 ${formatFa(state.gems)}</span></div>
+      <div class="modal-head-tools"><div class="modal-wallet"><span>💵 ${formatCashHud(state.coins)} تومان</span><span>💎 ${formatFa(state.gems)}</span></div>
       ${options.hideClose ? '' : '<button class="close-btn" data-action="close" aria-label="بستن" type="button">×</button>'}</div>
     </header>
     <div class="modal-body">${body}</div>
@@ -339,17 +355,26 @@ function closeModal() {
   activeNav('home');
   if (selectedBoardIndex !== null) renderBoard();
 }
+
+function recipeHint(chain, level) {
+  const chainData = CHAINS[chain];
+  if (!chainData) return 'از کارگاه مربوطه دریافت کن.';
+  if (level <= 1) return `از کارگاه «${chainData.name}» دریافتش کن؛ نیازی به ترکیب نداره.`;
+  const previous = chainData.items[level - 2]?.[1] || 'آیتم سطح قبلی';
+  const current = chainData.items[level - 1]?.[1] || 'آیتم درخواستی';
+  return `۲ عدد «${previous}» رو با هم ترکیب کن تا «${current}» ساخته بشه.`;
+}
 function renderOrders() {
   const cards = state.orders.map((order) => {
     const req = order.requires.map((r) => {
       const info = itemInfo({ chain: r.chain, level: r.level });
       const count = state.board.filter((x) => x?.chain === r.chain && x.level === r.level).length + state.inventory.filter((x) => x?.chain === r.chain && x.level === r.level).length;
-      return `<em>${info.emoji} ${info.name} × ${formatFa(r.qty)} <small>(${formatFa(count)}/${formatFa(r.qty)})</small></em>`;
+      return `<em class="order-requirement-item">${info.emoji} ${info.name} × ${formatFa(r.qty)} <small>(${formatFa(count)}/${formatFa(r.qty)})</small><small class="recipe-hint">روش ساخت: ${recipeHint(r.chain, r.level)}</small></em>`;
     }).join('');
     const ready = canFulfillOrder(state, order);
     const partlyReady = order.requires.some((req) => countItems(state, req.chain, req.level) > 0);
     const mood = ready ? 'happy' : partlyReady ? 'surprised' : 'neutral';
-    return `<article class="order-card"><div class="npc-face"><img src="${npcPortrait(order.npc, mood)}" alt="${order.npc.name}"></div><div class="order-copy"><b>${order.npc.name}</b><p>${personalize(order.npc.line)}</p><div class="requirement">${req}</div><div class="order-reward"><span>💵 ${formatFa(order.reward.coins)}</span><span>✦ ${formatFa(order.reward.xp)} XP</span>${order.reward.gems ? `<span>💎 ${formatFa(order.reward.gems)}</span>` : ''}${order.reward.keys?.bronze ? `<span>🗝️ ${formatFa(order.reward.keys.bronze)}</span>` : ''}</div></div><button class="order-deliver" data-action="deliver" data-id="${order.id}" ${ready ? '' : 'disabled'}>${ready ? 'تحویل' : 'آماده نیست'}</button></article>`;
+    return `<article class="order-card"><div class="npc-face"><img src="${npcPortrait(order.npc, mood)}" alt="${order.npc.name}"></div><div class="order-copy"><b>${order.npc.name}</b><p>${personalize(order.npc.line)}</p><div class="requirement">${req}</div><div class="order-reward"><span>💵 ${formatCashHud(order.reward.coins)} تومان</span><span>✦ ${formatFa(order.reward.xp)} XP</span>${order.reward.gems ? `<span>💎 ${formatFa(order.reward.gems)}</span>` : ''}${order.reward.keys?.bronze ? `<span>🗝️ ${formatFa(order.reward.keys.bronze)}</span>` : ''}</div></div><button class="order-deliver" data-action="deliver" data-id="${order.id}" ${ready ? '' : 'disabled'}>${ready ? 'تحویل' : 'آماده نیست'}</button></article>`;
   }).join('');
   const body = `<p class="shop-note" style="margin-top:0">همسایه‌های شهرک سفارش‌هایی دارند. آیتم‌های لازم را از کارگاه‌ها بگیر، ادغام کن و برای دریافت تومان، تجربه و گاهی کلید تحویل بده.</p><div class="order-list">${cards || '<div class="empty-state">فعلاً سفارشی وجود ندارد.</div>'}</div>`;
   openModal('تابلوی سفارش‌ها', body, { action: 'orders' }); activeNav('orders');
@@ -363,10 +388,10 @@ function renderMission() {
       const info = itemInfo({ chain: req.chain, level: req.level });
       const have = countItems(state, req.chain, req.level);
       const done = have >= req.qty;
-      return `<div class="mission-requirement ${done ? 'done' : ''}"><span>${info.emoji} ${info.name}</span><b>${formatFa(Math.min(have, req.qty))} از ${formatFa(req.qty)}</b></div>`;
+      return `<div class="mission-requirement ${done ? 'done' : ''}"><span>${info.emoji} ${info.name}<small class="recipe-hint">${recipeHint(req.chain, req.level)}</small></span><b>${formatFa(Math.min(have, req.qty))} از ${formatFa(req.qty)}</b></div>`;
     }).join('');
     const ready = canFulfillOrder(state, order);
-    body = `<div class="mission-hero"><span>🎯 مأموریت جاری</span><h3>سفارش ${order.npc.name} را آماده کن</h3><p>${personalize(order.npc.line)}</p></div><div class="mission-steps"><b>برای پیشرفت:</b><p>از کارگاه‌ها محصول بگیر و آیتم‌های هم‌نوع را ادغام کن تا به سطح درخواستی برسی.</p>${rows}</div><div class="mission-tip">${ready ? 'همه آیتم‌ها آماده‌اند؛ به سفارش‌ها برو و آن را تحویل بده.' : 'لازم نیست همه‌چیز را یک‌باره بسازی؛ با ادغام‌های کوچک شروع کن و پیشرفت را اینجا دنبال کن.'}</div><button class="primary-btn full-btn" data-action="orders">رفتن به سفارش‌ها</button>`;
+    body = `<div class="mission-hero"><span>🎯 مأموریت جاری</span><h3>سفارش ${order.npc.name} را آماده کن</h3><p>${personalize(order.npc.line)}</p></div><div class="mission-steps"><b>برای پیشرفت:</b><p>راهنمای ساخت هر آیتم زیر همان سفارش نوشته شده؛ از کارگاه شروع کن و دو آیتم هم‌سطح را با هم ترکیب کن تا به محصول خواسته‌شده برسی.</p>${rows}</div><div class="mission-tip">${ready ? 'همه آیتم‌ها آماده‌اند؛ به سفارش‌ها برو و آن را تحویل بده.' : 'لازم نیست همه‌چیز را یک‌باره بسازی؛ با ادغام‌های کوچک شروع کن و پیشرفت را اینجا دنبال کن.'}</div><button class="primary-btn full-btn" data-action="orders">رفتن به سفارش‌ها</button>`;
   } else {
     body = `<div class="mission-hero"><span>🌿 شهرک در انتظار توست</span><h3>به آبادانی منطقه بعدی ادامه بده</h3><p>آیتم بساز، سفارش‌ها را تحویل بده و پیشرفت بازسازی را در صفحه اصلی دنبال کن.</p></div><button class="primary-btn full-btn" data-action="home">بازگشت به شهرک</button>`;
   }
@@ -381,7 +406,7 @@ function paymentCard(asset, title, description, amount, pack, badge = '', availa
   const claimed = pack === 'starter' && state.testShop?.starter;
   const disabled = claimed || !available;
   const buttonLabel = claimed ? 'دریافت شده' : 'به‌زودی';
-  return `<article class="shop-card paid-product ${badge ? 'featured-product' : ''}"><div class="shop-art"><img src="${shopArt(asset)}" alt=""></div>${badge ? `<span class="product-ribbon">${badge}</span>` : ''}<b>${title}</b><small>${description}</small><div class="price">${amount}</div><button type="button" disabled>${buttonLabel}</button></article>`;
+  return `<article class="shop-card paid-product ${badge ? 'featured-product' : ''}"><div class="shop-art"><img src="${shopArt(asset)}" alt=""></div>${badge ? `<span class="product-ribbon">${badge}</span>` : ''}<b>${title}</b><small>${description}</small><div class="price">${compactTomanText(amount)}</div><button type="button" disabled>${buttonLabel}</button></article>`;
 }
 function renderShop(tab = shopTab) {
   shopTab = tab;
@@ -412,14 +437,18 @@ function renderShop(tab = shopTab) {
     cards += `<div class="key-currency-section"><b>کلیدهای پایه با ارز داخل بازی</b><div class="shop-grid">${shopCard(['🗝️','کلید برنزی','صندوقچه چوبی؛ آیتم‌های سطح پایین و میانی','۱۲۰٬۰۰۰ تومان','bronze_key'])}${shopCard(['🔑','کلید نقره‌ای','صندوقچه نقره‌ای؛ آیتم‌های سطح میانی تا بالا','۵ الماس','silver_key'])}${shopCard(['💠','کلید شیشه‌ای','یک کلید برای صندوقچه لوکس','۱۸ الماس','glass_key'])}</div></div>`;
     note = 'قیمت‌ها پیشنهادی‌اند؛ تا اتصال درگاه پرداخت، خرید واقعی انجام نمی‌شود.';
   } else if (tab === 'pass') {
-    cards = `<article class="shop-card paid-product"><div class="shop-art"><img src="${shopArt('pass')}" alt=""></div><b>گذر فصل چهار هفته‌ای</b><small>مسیر رایگان و مسیر ویژه با پاداش‌های تزئینی و الماس در طول فصل.</small><div class="price">مسیر رایگان فعال · مسیر ویژه ۸۰٬۰۰۰ تومان</div><button type="button" disabled>${state.season.premium ? 'مسیر ویژه فعال است' : 'به‌زودی'}</button></article><button class="secondary-btn full-btn" data-action="season">مشاهده مسیر و جوایز فصل</button>`;
+    cards = `<article class="shop-card paid-product"><div class="shop-art"><img src="${shopArt('pass')}" alt=""></div><b>گذر فصل چهار هفته‌ای</b><small>مسیر رایگان و مسیر ویژه با پاداش‌های تزئینی و الماس در طول فصل.</small><div class="price">مسیر رایگان فعال · مسیر ویژه ${formatCashHud(80_000)} تومان</div><button type="button" disabled>${state.season.premium ? 'مسیر ویژه فعال است' : 'به‌زودی'}</button></article><button class="secondary-btn full-btn" data-action="season">مشاهده مسیر و جوایز فصل</button>`;
     note = 'مسیر ویژه چهار هفته‌ای با پاداش‌های تزئینی و الماس؛ قیمت پیشنهادی ۸۰٬۰۰۰ تومان است و تا اتصال درگاه غیرفعال می‌ماند.';
   } else if (tab === 'decor') {
-    const cosmetics = [['lantern','فانوس زرین','lantern',8],['turquoise','فیروزه ایرانی','turquoise',12],['seasonal','جشن بهار','seasonal',16]];
-    cards = cosmetics.map(([asset,title,id,cost]) => `<article class="shop-card"><div class="shop-art"><img src="${shopArt('cosmetic')}" alt=""></div><b>${title}</b><small>پوسته ظاهری؛ بدون مزیت گیم‌پلی</small><div class="price">💎 ${formatFa(cost)}</div><button data-action="buy-cosmetic" data-cosmetic="${id}" ${state.cosmetics.unlocked.includes(id) ? 'disabled' : ''}>${state.cosmetics.unlocked.includes(id) ? 'دریافت شده' : 'دریافت و فعال‌سازی'}</button></article>`).join('');
-    note = 'زینت‌آلات فقط ظاهر شهرک را تغییر می‌دهند و مزیت رقابتی یا درآمدی ایجاد نمی‌کنند؛ قیمت آن‌ها با الماس داخل بازی پرداخت می‌شود.';
+    const cosmetics = [
+      ['lantern','فانوس زرین','🏮',8,'۳٪ پاداش تومان بیشتر از هر سفارش'],
+      ['turquoise','نشان فیروزه‌ای','💠',12,'۵٪ تجربه بیشتر از هر سفارش'],
+      ['seasonal','تاج گل بهاری','🌸',16,'۲٪ تومان و ۱ تجربه اضافه در هر سفارش'],
+    ];
+    cards = cosmetics.map(([asset,title,symbol,cost,perk]) => { const owned = state.cosmetics.unlocked.includes(asset); const active = state.cosmetics.active === asset; return `<article class="shop-card jewelry-card ${active ? 'jewelry-active' : ''}"><div class="jewelry-emblem jewelry-${asset}">${symbol}</div><b>${title}</b><small>${perk}</small><div class="price">💎 ${formatFa(cost)} الماس</div><button data-action="${owned ? 'activate-cosmetic' : 'buy-cosmetic'}" data-cosmetic="${asset}" ${active ? 'disabled' : ''}>${active ? 'فعال است ✓' : owned ? 'فعال‌سازی' : 'دریافت و فعال‌سازی'}</button></article>`; }).join('');
+    note = 'هر زینت علاوه بر تغییر ظاهر شهر، یک مزیت کوچک و دائمی دارد. فقط یک زینت در هر لحظه فعال می‌شود؛ هر زمان خواستی می‌توانی بین زینت‌های خریداری‌شده جابه‌جا شوی.';
   }
-  openModal('فروشگاه شهرک', `${shopTabs(tab)}<div class="shop-grid">${cards}</div><div class="shop-note">${note}</div>`, { action: 'shop' }); activeNav('shop');
+  openModal('فروشگاه ویلاشهر', `${shopTabs(tab)}<div class="shop-grid">${cards}</div><div class="shop-note">${note}</div>`, { action: 'shop' }); activeNav('shop');
 }
 function grantDemoShopPack(pack) {
   state.testShop ||= { starter: false, purchases: [] };
@@ -445,7 +474,7 @@ function grantDemoShopPack(pack) {
   return { ok:true, label:gemMatch?'بسته الماس':coinMatch?'بسته اسکناس':'بسته کلید شیشه‌ای' };
 }
 function shopCard([art,title,description,price,sku]) {
-  return `<article class="shop-card"><div class="shop-art">${art}</div><b>${title}</b><small>${description}</small><div class="price">${price}</div><button data-action="buy" data-sku="${sku}">دریافت</button></article>`;
+  return `<article class="shop-card"><div class="shop-art">${art}</div><b>${title}</b><small>${description}</small><div class="price">${compactTomanText(price)}</div><button data-action="buy" data-sku="${sku}">دریافت</button></article>`;
 }
 function renderRegions() {
   const cards = REGIONS.map((region, index) => {
@@ -553,7 +582,7 @@ function renderSeason() {
 function renderMarket() {
   const cards = Object.entries(CHAINS).filter(([chain]) => CHAINS[chain].unlockLevel <= state.level).map(([chain, info]) => {
     const price = baseItemPrice(state, chain);
-    return `<article class="shop-card"><div class="shop-art">${info.icon}</div><b>${info.name}</b><small>یک آیتم سطح اول برای شروع زنجیره</small><div class="price">💵 ${formatFa(price)}</div><button data-action="buy-base" data-chain="${chain}" ${state.coins < price || boardSpace(state) <= 0 ? 'disabled' : ''}>خرید آیتم پایه</button></article>`;
+    return `<article class="shop-card"><div class="shop-art">${info.icon}</div><b>${info.name}</b><small>یک آیتم سطح اول برای شروع زنجیره</small><div class="price">💵 ${formatCashHud(price)} تومان</div><button data-action="buy-base" data-chain="${chain}" ${state.coins < price || boardSpace(state) <= 0 ? 'disabled' : ''}>خرید آیتم پایه</button></article>`;
   }).join('');
   openModal('مغازه کوچک داخل تخته', `<p class="shop-note" style="margin-top:0">برای تکمیل سفارش‌ها یا شروع یک زنجیره تازه، آیتم پایه را با تومان بخر. اگر تخته پر باشد، ابتدا فضا باز کن.</p><div class="shop-grid">${cards}</div>`, { action: 'market' });
 }
@@ -589,13 +618,13 @@ function renderHelp() {
 function renderProfile() {
   const region = currentRegion();
   const body = `<div class="profile-summary"><span class="profile-avatar"><img src="assets/npcs/narges-happy.webp" alt="راهنمای شهرک"></span><div><b>${escapeHtml(playerName() || 'سازنده شهرک')}</b><small>سطح ${formatFa(state.level)} · ${formatFa(state.xp)} / ${formatFa(xpToNext(state.level))} تجربه</small><small>${region.name}</small></div></div>
-    <div class="stat-grid"><div class="stat-card"><small>ادغام موفق</small><b>${formatFa(state.merges)}</b></div><div class="stat-card"><small>سفارش تکمیل‌شده</small><b>${formatFa(state.ordersDone)}</b></div><div class="stat-card"><small>صندوقچه بازشده</small><b>${formatFa(state.chestsOpened)}</b></div><div class="stat-card"><small>مناطق بازسازی‌شده</small><b>${formatFa(state.regionsCompleted)}</b></div><div class="stat-card"><small>تومان کسب‌شده</small><b>${formatFa(state.stats.totalCoinsEarned)}</b></div><div class="stat-card"><small>آیتم ساخته‌شده</small><b>${formatFa(state.stats.totalItemsMade)}</b></div></div>`;
+    <div class="stat-grid"><div class="stat-card"><small>ادغام موفق</small><b>${formatFa(state.merges)}</b></div><div class="stat-card"><small>سفارش تکمیل‌شده</small><b>${formatFa(state.ordersDone)}</b></div><div class="stat-card"><small>صندوقچه بازشده</small><b>${formatFa(state.chestsOpened)}</b></div><div class="stat-card"><small>مناطق بازسازی‌شده</small><b>${formatFa(state.regionsCompleted)}</b></div><div class="stat-card"><small>تومان کسب‌شده</small><b>${formatCashHud(state.stats.totalCoinsEarned)} تومان</b></div><div class="stat-card"><small>آیتم ساخته‌شده</small><b>${formatFa(state.stats.totalItemsMade)}</b></div></div>`;
   openModal('پروفایل بازیکن', body, { action: 'profile' });
 }
 function showLevelUps(levelUps) {
   if (!levelUps?.length) return;
   playTone('levelup');
-  const rewards = levelUps.map((x) => `سطح ${formatFa(x.level)}: ${formatFa(x.coins)} تومان و ${formatFa(x.gems)} الماس`).join('<br>');
+  const rewards = levelUps.map((x) => `سطح ${formatFa(x.level)}: ${formatCashHud(x.coins)} تومان و ${formatFa(x.gems)} الماس`).join('<br>');
   openModal('یک قدم به شهرک زیباتر!', `<div class="levelup-hero">🎉<b>آفرین! سطح جدید باز شد.</b><p>${rewards}</p><small>با بالا رفتن سطح، زنجیره‌های تازه و امکانات بیشتری در دسترس قرار می‌گیرند.</small></div>`, { footer: '<button class="primary-btn full-btn" data-action="close">ادامه</button>' });
 }
 function handleBoardTap(index) {
@@ -663,6 +692,17 @@ function rerenderCurrentModal() {
     default: break;
   }
 }
+function suggestStore(currency, context) {
+  const now = Date.now();
+  if (now - lastStoreNudgeAt < 4 * 60 * 60 * 1000) return;
+  lastStoreNudgeAt = now;
+  const premium = currency === 'gems';
+  const body = premium
+    ? `<p>برای این میان‌بُر به الماس بیشتری نیاز داری. می‌تونی فعلاً با سفارش‌ها و جایزه‌ها الماس جمع کنی یا بسته‌های فروشگاه رو ببینی.</p><div class="mission-tip">خرید واقعی هنوز فعال نشده؛ هیچ مبلغی از حسابت کم نمی‌شه.</div>`
+    : `<p>برای ${context || 'این کار'} کمی تومان کم داری. سفارش‌های مشتری‌ها و فروش آیتم‌های اضافه، راه اصلی و منصفانه‌ی جمع‌کردن پوله.</p><div class="mission-tip">اگر دوست داشتی، بسته‌های فروشگاه رو هم ببین؛ خرید واقعی هنوز فعال نیست.</div>`;
+  openModal('یه میان‌بُر کوچولو؟ ✨', body, { action: 'shop-nudge', footer: '<button class="secondary-btn" data-action="close">ادامه بازی</button><button class="primary-btn" data-action="shop">دیدن فروشگاه</button>' });
+}
+
 function runAction(action, target) {
   switch (action) {
     case 'close': if (currentModal === 'player-name') break; if (currentModal === 'tutorial') { clearTutorialHighlight(); saveState(); closeModal(); const resume = $('#tutorial-resume'); if (resume) resume.hidden = false; } else closeModal(); break;
@@ -683,6 +723,15 @@ function runAction(action, target) {
     case 'tutorial-resume': { state.tutorial.paused = false; saveState(); const resume = $('#tutorial-resume'); if (resume) resume.hidden = true; renderTutorialStep(); break; }
     case 'tutorial-skip': clearTutorialHighlight(); state.tutorial.completed = true; state.tutorial.paused = false; state.tutorial.step = 0; saveState(); const resume = $('#tutorial-resume'); if (resume) resume.hidden = true; closeModal(); toast('هر زمان خواستی از تنظیمات، آموزش را دوباره اجرا کن.'); break;
     case 'tutorial-restart': closeModal(); if (!playerName()) { requestPlayerName(false); break; } state.tutorial.completed = false; state.tutorial.paused = false; const resumeTutorial = $('#tutorial-resume'); if (resumeTutorial) resumeTutorial.hidden = true; startTutorial(true); break;
+    case 'notifications-later': state.settings.notificationAsked = true; state.settings.notifications = false; saveState(); closeModal(); if (!state.tutorial.completed && !state.tutorial.paused) startTutorial(false); break;
+    case 'notifications-enable': {
+      state.settings.notificationAsked = true;
+      const granted = Boolean(window.VillaShahrAndroid?.requestNotifications?.());
+      state.settings.notifications = true; saveState(); closeModal();
+      toast(granted ? 'اعلان‌های ویلاشهر فعال شد؛ فقط خبرهای مهم رو می‌فرستیم.' : 'درخواست اجازه اعلان نمایش داده شد؛ اگر اجازه بدی خبرت می‌کنیم.', 'gold');
+      if (!state.tutorial.completed && !state.tutorial.paused) setTimeout(() => startTutorial(false), 250);
+      break;
+    }
     case 'set-theme': state.settings.theme = target.dataset.theme === 'dark' ? 'dark' : 'light'; applyTheme(); saveState(); renderSettings(); break;
     case 'profile': renderProfile(); break;
     case 'player-name-edit': requestPlayerName(true); break;
@@ -694,7 +743,11 @@ function runAction(action, target) {
       closeModal();
       renderTown();
       toast(`خوش اومدی ${name} جان! 🌷`, 'gold');
-      if (!state.tutorial.completed && !state.tutorial.paused) setTimeout(() => startTutorial(false), 350);
+      if (!state.settings.notificationAsked && window.VillaShahrAndroid?.requestNotifications) {
+        setTimeout(() => {
+          openModal('خبرهای خوب ویلاشهر 🔔', '<div class="help-list"><p>دوست داری وقتی کارگاه‌ها محصولشون رو آماده کردن یا هدیه روزانه منتظرته، بهت خبر بدیم؟ اعلان‌ها فقط برای اتفاق‌های مهم و با اجازه خودت فرستاده می‌شن.</p></div>', { action: 'notification-consent', footer: '<button class="secondary-btn" data-action="notifications-later">فعلاً نه</button><button class="primary-btn" data-action="notifications-enable">آره، خبرم کن</button>' });
+        }, 220);
+      } else if (!state.tutorial.completed && !state.tutorial.paused) setTimeout(() => startTutorial(false), 350);
       break;
     }
     case 'chests': renderChests(); break;
@@ -711,8 +764,8 @@ function runAction(action, target) {
     }
     case 'speed-generator': {
       const result = speedUpGenerator(state, target.dataset.chain, Date.now(), target.dataset.currency);
-      if (!result.ok) toast(result.reason === 'funds' ? `موجودی کافی نیست؛ ${formatFa(result.cost)} ${result.currency === 'gems' ? 'الماس' : 'تومان'} نیاز داری.` : 'تولیدکننده آماده است.');
-      else { playTone('reward'); toast(`زمان تولید با ${formatFa(result.cost)} ${result.currency === 'gems' ? 'الماس' : 'تومان'} کامل شد.`, 'gold'); }
+      if (!result.ok) { toast(result.reason === 'funds' ? `موجودی کافی نیست؛ ${result.currency === 'gems' ? formatFa(result.cost) + ' الماس' : formatCashHud(result.cost) + ' تومان'} نیاز داری.` : 'تولیدکننده آماده است.'); if (result.reason === 'funds') suggestStore(result.currency, 'تسریع تولید'); }
+      else { playTone('reward'); toast(`زمان تولید با ${result.currency === 'gems' ? formatFa(result.cost) + ' الماس' : formatCashHud(result.cost) + ' تومان'} کامل شد.`, 'gold'); }
       render(); rerenderCurrentModal(); break;
     }
     case 'collect-all': {
@@ -726,7 +779,7 @@ function runAction(action, target) {
       if (!result.ok) toast('آیتم‌های سفارش هنوز کامل نیستند.');
       else {
         animateCoinFlight(target); playTone('order'); render(); renderOrders();
-        toast(`سفارش انجام شد؛ ${formatFa(result.reward.coins)} تومان دریافت کردی.`, 'gold');
+        toast(`سفارش انجام شد؛ ${formatCashHud(result.reward.coins)} تومان دریافت کردی.`, 'gold');
         if (result.levelUps.length) showLevelUps(result.levelUps);
         if (result.completedRegion) {
           if (result.completedGame) toast('تبریک! هر شش منطقه شهرک آباد شد! 🏰');
@@ -745,8 +798,8 @@ function runAction(action, target) {
     case 'upgrade-board': {
       const currency = target.dataset.currency || 'coins';
       const result = upgradeBoard(state, currency);
-      if (!result.ok) toast(result.reason === 'funds' ? `برای گسترش به ${formatFa(result.cost)} ${result.currency === 'gems' ? 'الماس' : 'تومان'} نیاز داری.` : 'تخته به بیشترین اندازه رسیده است.');
-      else { toast(`۷ خانه تازه با ${formatFa(result.cost)} ${result.currency === 'gems' ? 'الماس' : 'تومان'} باز شد.`, 'gold'); playTone('reward'); }
+      if (!result.ok) { toast(result.reason === 'funds' ? `برای گسترش به ${result.currency === 'gems' ? formatFa(result.cost) + ' الماس' : formatCashHud(result.cost) + ' تومان'} نیاز داری.` : 'تخته به بیشترین اندازه رسیده است.'); if (result.reason === 'funds') suggestStore(result.currency, 'گسترش تخته'); }
+      else { toast(`۷ خانه تازه با ${result.currency === 'gems' ? formatFa(result.cost) + ' الماس' : formatCashHud(result.cost) + ' تومان'} باز شد.`, 'gold'); playTone('reward'); }
       render(); rerenderCurrentModal(); break;
     }
     case 'move-to-warehouse': {
@@ -781,13 +834,18 @@ function runAction(action, target) {
     }
     case 'buy-base': {
       const result = purchaseBaseItem(state, target.dataset.chain);
-      if (!result.ok) toast(result.reason === 'full' ? 'تخته پر است.' : result.reason === 'funds' ? `به ${formatFa(result.cost)} تومان نیاز داری.` : 'این زنجیره هنوز باز نشده است.');
+      if (!result.ok) toast(result.reason === 'full' ? 'تخته پر است.' : result.reason === 'funds' ? `به ${formatCashHud(result.cost)} تومان نیاز داری.` : 'این زنجیره هنوز باز نشده است.');
       else { playTone('reward'); render(); renderMarket(); toast('آیتم پایه به تخته اضافه شد.'); }
       break;
     }
+    case 'activate-cosmetic': {
+      const id = target.dataset.cosmetic;
+      if (!state.cosmetics.unlocked.includes(id)) break;
+      state.cosmetics.active = id; saveState(); render(); renderShop('decor'); toast('زینت تازه فعال شد؛ مزیتش از همین حالا همراهته! ✨', 'gold'); playTone('reward'); break;
+    }
     case 'buy-cosmetic': {
       const result = purchaseCosmetic(state, target.dataset.cosmetic);
-      if (!result.ok) toast(result.reason === 'funds' ? `به ${formatFa(result.cost)} الماس نیاز داری.` : 'این زینت‌آلات قبلاً دریافت شده است.');
+      if (!result.ok) { toast(result.reason === 'funds' ? `به ${formatFa(result.cost)} الماس نیاز داری.` : 'این زینت‌آلات قبلاً دریافت شده است.'); if (result.reason === 'funds') suggestStore('gems', 'دریافت زینت تازه'); }
       else { playTone('reward'); render(); renderShop('decor'); toast(`${result.label} فعال شد.`, 'gold'); }
       break;
     }
@@ -850,7 +908,7 @@ document.addEventListener('keydown', (event) => {
 
 document.addEventListener('click', (event) => {
   const actionTarget = event.target.closest('[data-action]');
-  if (actionTarget) { event.preventDefault(); ensureAudio(); if (!state.settings.silent) startMusic(); runAction(actionTarget.dataset.action, actionTarget); return; }
+  if (actionTarget) { event.preventDefault(); ensureAudio(); resumeGameAudio(); if (!state.settings.silent) startMusic(); runAction(actionTarget.dataset.action, actionTarget); return; }
   const cell = event.target.closest('.board-cell');
   if (cell) {
     event.preventDefault();
@@ -870,7 +928,7 @@ function pointerDistance(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
 function pointerMidpoint(a, b) { return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; }
 
 document.addEventListener('pointerdown', (event) => {
-  ensureAudio();
+  ensureAudio(); resumeGameAudio();
   if (!state.settings.silent && state.settings.music > 0) startMusic();
   const viewport = event.target.closest('.board-viewport');
   if (!viewport) return;
@@ -950,11 +1008,21 @@ document.addEventListener('change', (event) => {
   const setting = event.target.dataset.setting;
   if (!setting) return;
   state.settings[setting] = event.target.type === 'checkbox' ? event.target.checked : Number(event.target.value);
-  if (setting === 'silent') { state.settings.silentModeSet = true; if (state.settings.silent) { stopMusic(); } else { startMusic(); } }
+  if (setting === 'silent') { state.settings.silentModeSet = true; if (state.settings.silent) { stopMusic(); } else { resumeGameAudio(); startMusic(); } }
+  if (setting === 'notifications' && state.settings.notifications) { window.VillaShahrAndroid?.requestNotifications?.(); } else if (setting === 'notifications') { window.VillaShahrAndroid?.cancelNotification?.(); }
   if (setting === 'music') { if (state.settings.music <= 0) stopMusic(); else startMusic(); }
   saveState();
 });
 
+
+function scheduleReturnNotification() {
+  if (!state.settings.notifications || !window.VillaShahrAndroid?.scheduleNotification) return;
+  const now = Date.now();
+  const readyTimes = Object.values(state.generators || {}).filter(g => (g.stored || 0) < (g.maxStored || 4) && g.readyAt > now).map(g => g.readyAt);
+  const nextReady = readyTimes.length ? Math.min(...readyTimes) : 0;
+  const delay = nextReady ? Math.max(15 * 60 * 1000, nextReady - now + 60 * 1000) : 2 * 60 * 60 * 1000;
+  window.VillaShahrAndroid.scheduleNotification('ویلاشهر منتظرته 🌷', nextReady ? 'کارگاه‌هات به‌زودی محصول تازه آماده می‌کنن. بیا ترکیبشون کنیم!' : 'یه سر به ویلاشهر بزن؛ سفارش‌ها و هدیه‌های تازه منتظرته.', Math.min(delay, 12 * 60 * 60 * 1000));
+}
 function tick() {
   const now = Date.now();
   const staminaGain = syncStamina(state, now);
@@ -973,12 +1041,11 @@ window.addEventListener('keydown', (event) => { if (event.key === 'Escape' || ev
 window.addEventListener('gameback', handleBack);
 window.__dreamtownCanHandleBack = () => Boolean(currentModal) || selectedBoardIndex !== null;
 window.addEventListener('beforeunload', saveState);
+window.__dreamtownScheduleNotification = scheduleReturnNotification;
 window.addEventListener('pagehide', pauseGameAudio);
-window.addEventListener('blur', pauseGameAudio);
 window.addEventListener('pageshow', resumeGameAudio);
-window.addEventListener('focus', resumeGameAudio);
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { saveState(); pauseGameAudio(); }
+  if (document.hidden) { saveState(); scheduleReturnNotification(); pauseGameAudio(); }
   else { syncGeneratorProduction(state); syncStamina(state); render(); resumeGameAudio(); }
 });
 window.addEventListener('offline', () => toast('اتصال اینترنت قطع شد؛ بازی آفلاین همچنان قابل اجراست.'));
