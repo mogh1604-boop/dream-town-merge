@@ -90,12 +90,12 @@ function clickCell(index) {
 test('UI renders the board and all principal screens without missing selectors or runtime errors', () => {
   assert.match(nodes.get('#board').innerHTML, /board-cell/);
   assert.match(nodes.get('#generators').innerHTML, /generator-card/);
-  assert.doesNotMatch(nodes.get('#generators').innerHTML, /آشپزخانه محلی|کارگاه صنایع دستی/);
+  assert.doesNotMatch(nodes.get('#generators').innerHTML, /کارگاه نجاری|مزرعه گندم|گلخانه|هنردستی/);
   for (const [action, expected] of [
-    ['orders','تابلوی سفارش‌ها'], ['regions','نقشه مناطق'], ['shop','فروشگاه ویلاشهر'],
-    ['warehouse','انبار'], ['settings','تنظیمات'], ['help','راهنمای بازی'],
+    ['orders','سفارش‌های مشتری‌ها'], ['regions','بخش‌های کافه'], ['shop','فروشگاه غذامذا'],
+    ['warehouse','انبار'], ['settings','تنظیمات'], ['help','راهنمای غذامذا'],
     ['profile','پروفایل بازیکن'], ['chests','صندوقچه‌ها'], ['daily','هدیه روزانه'],
-    ['market','مغازه کوچک'], ['season','گذر فصل'], ['achievements','دستاوردها'], ['encyclopedia','دانشنامه آیتم‌ها'],
+    ['market','بازار مواد اولیه'], ['season','گذر فصل'], ['achievements','دستاوردها'], ['encyclopedia','دانشنامه محصول‌ها'],
   ]) {
     clickAction(action);
     assert.ok(nodes.get('#overlay-root').innerHTML.includes(expected), `screen ${action} should render`);
@@ -119,7 +119,7 @@ test('profile has ten matching character portraits and can switch between them',
 
 test('settings expose separate terms and privacy pages with publisher placeholders', () => {
   clickAction('settings');
-  assert.match(nodes.get('#overlay-root').innerHTML, /قوانین استفاده از ویلاشهر/);
+  assert.match(nodes.get('#overlay-root').innerHTML, /قوانین استفاده از غذامذا/);
   assert.match(nodes.get('#overlay-root').innerHTML, /سیاست حفظ حریم خصوصی/);
   clickAction('terms');
   assert.match(nodes.get('#overlay-root').innerHTML, /نام شخص یا شخصیت حقوقی مالک بازی تکمیل شود/);
@@ -128,12 +128,13 @@ test('settings expose separate terms and privacy pages with publisher placeholde
   assert.match(nodes.get('#overlay-root').innerHTML, /حساب کاربری و همگام‌سازی ابری در این نسخه فعال نیست/);
 });
 
-test('tutorial step four says money and experience and workshop shortcut uses banknote notation', () => {
+test('غذامذا tutorial explains café orders and preparation stations', () => {
   const source = readFileSync(join(root, 'app.mjs'), 'utf8');
   const html = readFileSync(join(root, 'index.html'), 'utf8');
-  assert.match(source, /تحویل بده تا پول و تجربه بگیری/);
-  assert.match(source, /data-currency="coins">💵 \$\{formatCashHud\(speedCoin\)\}/);
-  assert.doesNotMatch(source, /data-currency="coins">⚡/);
+  assert.match(source, /تومان و تجربه بگیر/);
+  assert.match(source, /آسیاب و دستگاه اسپرسو/);
+  assert.match(source, /گریل کباب/);
+  assert.match(source, /سفارش غذامذا/);
   assert.doesNotMatch(html, /tutorial-resume/);
 });
 
@@ -148,7 +149,7 @@ test('Android profile image selection uses the system photo picker without broad
 
 test('nature chain uses its correct fourth sprite row and chest shows the received item artwork', () => {
   const source = readFileSync(join(root, 'app.mjs'), 'utf8');
-  assert.match(source, /const atlasRows = \{ wood: 0, farm: 1, nature: 3 \}/);
+  assert.match(source, /function itemAsset\(chain, level\) \{ return `assets\/items\/\$\{chain\}_\$\{level\}\.webp`; \}/);
   assert.match(source, /reveal-reward-art.*itemPicture\(result\.item/);
 });
 
@@ -188,7 +189,7 @@ test('two-finger board gesture applies bounded zoom and pan', () => {
 });
 
 test('original art appears in board, region and resident order cards', () => {
-  assert.match(nodes.get('#board').innerHTML, /item-atlas/);
+  assert.match(nodes.get('#board').innerHTML, /item-raster-art/);
   clickAction('orders');
   assert.match(nodes.get('#overlay-root').innerHTML, /assets\/npcs\//);
   clickAction('regions');
@@ -198,12 +199,12 @@ test('original art appears in board, region and resident order cards', () => {
 test('item encyclopedia explains merge recipes and tracks discovered items', () => {
   clickAction('encyclopedia');
   const panel = nodes.get('#overlay-root').innerHTML;
-  assert.match(panel, /دانشنامه آیتم‌ها/);
-  assert.match(panel, /۲ × چوب خام/);
+  assert.match(panel, /دانشنامه محصول‌ها/);
+  assert.match(panel, /۲ × دانه قهوه برشته/);
   assert.match(panel, /کشف‌شده/);
   assert.match(panel, /هنوز کشف نشده/);
-  assert.match(panel, /خوراکی‌های محلی/);
-  assert.match(panel, /هنرهای دستی/);
+  assert.match(panel, /قهوه و اسپرسو/);
+  assert.match(panel, /بار شیک و نوشیدنی سرد/);
   assert.match(panel, /قفل تا سطح/);
 });
 
@@ -263,16 +264,16 @@ test('mobile scrolling and Persian UI badges have explicit readability safeguard
 test('mission panel gives a live order target and item-by-item progress', () => {
   clickAction('mission');
   const panel = nodes.get('#overlay-root').innerHTML;
-  assert.match(panel, /ماموریت من/);
-  assert.match(panel, /مأموریت جاری/);
-  assert.match(panel, /برای پیشرفت/);
+  assert.match(panel, /برنامه امروز غذامذا/);
+  assert.match(panel, /سفارش در حال آماده‌سازی/);
+  assert.match(panel, /مراحل آماده‌سازی/);
   assert.match(panel, /از/);
 });
 
 test('helper stamina explains its use, capacity and regeneration', () => {
   clickAction('stamina-help');
   const panel = nodes.get('#overlay-root').innerHTML;
-  assert.match(panel, /توان کمکی چیست/);
+  assert.match(panel, /توان کمکی چیه/);
   assert.match(panel, /۵ واحد/);
   assert.match(panel, /۱ واحد در هر ۵ دقیقه/);
   assert.match(panel, /ادغام دستی/);
@@ -288,7 +289,7 @@ test('tutorial pause preserves progress and replay remains available from settin
   clickAction('settings');
   assert.match(nodes.get('#overlay-root').innerHTML, /آموزش دوباره/);
   clickAction('tutorial-restart');
-  assert.match(nodes.get('#overlay-root').innerHTML, /آموزش شهرک/);
+  assert.match(nodes.get('#overlay-root').innerHTML, /آموزش غذامذا/);
 });
 
 
@@ -329,8 +330,8 @@ test('main music autoplays by default, pauses in background and resumes in Andro
   const java = readFileSync(new URL('../android/app/src/main/java/com/dreamtown/merge/MainActivity.java', import.meta.url), 'utf8');
   assert.match(game, /silent: false/);
   assert.match(app, /dream-town-theme\.ogg/);
-  assert.match(app, /window\.__dreamtownPauseAudio = pauseGameAudio/);
-  assert.match(app, /window\.__dreamtownResumeAudio = resumeGameAudio/);
+  assert.match(app, /window\.__ghazamazaPauseAudio = pauseGameAudio/);
+  assert.match(app, /window\.__ghazamazaResumeAudio = resumeGameAudio/);
   assert.match(java, /setMediaPlaybackRequiresUserGesture\(false\)/);
   assert.match(java, /onPause\(\)/);
   assert.match(java, /onResume\(\)/);
@@ -347,7 +348,8 @@ test('startup screen shows town artwork and a real 0–100 progress indicator', 
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const source = readFileSync(new URL('../app.mjs', import.meta.url), 'utf8');
-  assert.match(html, /assets\/regions\/welcome-town\.svg/);
+  assert.match(html, /assets\/icon-512\.png/);
+  assert.match(html, /id="splash-tip"/);
   assert.match(html, /splash-progress-bar/);
   assert.match(source, /setSplashProgress\(100\)/);
 });
@@ -386,19 +388,58 @@ test('touching a board item immediately announces its Persian name and level', a
 });
 
 
-test('v1.3.1 keeps paper toman currency and prevents banner overlap with a two-column layout', () => {
+test('Ghazamaza 2.0.0 keeps toman currency and prevents banner overlap with a two-column layout', () => {
   const html = readFileSync(join(root, 'index.html'), 'utf8');
   const app = readFileSync(join(root, 'app.mjs'), 'utf8');
   const css = readFileSync(join(root, 'styles.css'), 'utf8');
-  assert.match(html, /wallet-icon.*💵/);
+  assert.match(html, /wallet-icon.*🪙/);
   assert.match(html, /<small>تومان<\/small>/);
-  assert.doesNotMatch(html + app, /سکه|🪙/);
+  assert.doesNotMatch(html + app, /سکه/);
   assert.match(css, /\.town-banner \{ display:grid !important; grid-template-columns:minmax\(0,1\.15fr\) minmax\(0,\.85fr\)/);
   assert.match(css, /speed-actions button:last-child \{ border-color:#9274b6/);
   assert.match(css, /\.topbar\.tutorial-focus\s*\{[^}]*position: fixed !important/s);
   assert.match(css, /@media \(max-width: 420px\)/);
 });
 
+
+
+test('Ghazamaza splash uses a five-second progress and a fresh helpful tip on each entry', () => {
+  const html = readFileSync(join(root, 'index.html'), 'utf8');
+  const app = readFileSync(join(root, 'app.mjs'), 'utf8');
+  assert.match(html, /id="splash-tip"/);
+  assert.match(app, /const SPLASH_TIPS = \[/);
+  assert.match(app, /Math\.random\(\) \* SPLASH_TIPS\.length/);
+  assert.match(app, /5_000 - \(Date\.now\(\) - bootStartedAt\)/);
+  assert.match(app, /setSplashProgress\(100\)/);
+});
+
+test('Android app uses immersive full-screen and PWA requests fullscreen display', () => {
+  const java = readFileSync(join(root, 'android/app/src/main/java/com/dreamtown/merge/MainActivity.java'), 'utf8');
+  const manifest = JSON.parse(readFileSync(join(root, 'manifest.webmanifest'), 'utf8'));
+  const gradle = readFileSync(join(root, 'android/app/build.gradle'), 'utf8');
+  const androidManifest = readFileSync(join(root, 'android/app/src/main/AndroidManifest.xml'), 'utf8');
+  assert.match(java, /WindowInsetsController/);
+  assert.match(java, /WindowInsets\.Type\.statusBars\(\)/);
+  assert.match(java, /WindowInsets\.Type\.navigationBars\(\)/);
+  assert.match(java, /SYSTEM_UI_FLAG_IMMERSIVE_STICKY/);
+  assert.match(java, /onWindowFocusChanged/);
+  assert.equal(manifest.display, 'fullscreen');
+  assert.match(gradle, /versionCode 15/);
+  assert.match(gradle, /versionName '2\.0\.0'/);
+  assert.match(gradle, /applicationId 'com\.dreamtown\.merge'/);
+  assert.match(androidManifest, /android:label="غذامذا"/);
+});
+
+test('cafe menu chains and price anchors are defined for sellable customer products', async () => {
+  const { CHAINS, MENU_PRICE_TOMAN, menuPriceToman } = await import('../game.mjs');
+  assert.deepEqual(Object.keys(CHAINS), ['wood','farm','decor','nature','kitchen','craft']);
+  for (const [chain, prices] of Object.entries(MENU_PRICE_TOMAN)) {
+    assert.equal(prices.length, 6);
+    assert.ok(prices.slice(({wood:3,farm:3,decor:3,nature:3,kitchen:5,craft:4})[chain]-1).every((price) => Number.isInteger(price) && price > 0), chain);
+  }
+  assert.equal(menuPriceToman('wood', 3), 180_000);
+  assert.equal(menuPriceToman('decor', 6), 590_000);
+});
 
 test('store presents the planned toman and premium-currency pricing while keeping real purchases disabled', () => {
   const app = readFileSync(join(root, 'app.mjs'), 'utf8');

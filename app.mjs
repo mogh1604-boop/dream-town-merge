@@ -1,5 +1,5 @@
 import {
-  COLS, CHAINS, REGIONS, NPCS, createInitialState, normalizeState, itemInfo, itemMarketValue, countItems,
+  COLS, CHAINS, REGIONS, NPCS, createInitialState, normalizeState, itemInfo, itemMarketValue, menuPriceToman, countItems,
   mergeAt, spawnFromGenerator, speedUpGenerator, syncGeneratorProduction, syncStamina,
   collectAllGenerators, fulfillOrder, canFulfillOrder, moveToWarehouse, returnFromWarehouse,
   openChest, claimDailyReward, buyWithCurrency, purchaseBaseItem, upgradeBoard,
@@ -47,9 +47,9 @@ function cleanPlayerName(value) {
 function requestPlayerName(editing = false) {
   const current = playerName();
   const body = `<div class="name-entry">
-    <img src="assets/npcs/narges-happy.webp" alt="نرگس">
-    <h3>${editing ? 'اسمت رو عوض کنیم؟' : 'سلام! من نرگسم 🌷'}</h3>
-    <p>${editing ? 'اسم تازه‌ات رو بنویس تا از این به بعد با همون صدات کنم.' : 'قراره با هم یه شهرک قشنگ بسازیم. اول بگو دوست داری چی صدات کنم؟'}</p>
+    <img src="assets/npcs/narges-happy.webp" alt="نرگس، مدیر غذامذا">
+    <h3>${editing ? 'اسمت رو عوض کنیم؟' : 'سلام! من نرگسم، مدیر غذامذا ☕'}</h3>
+    <p>${editing ? 'اسم تازه‌ات رو بنویس تا از این به بعد با همون صدات کنم.' : 'قراره با هم یه کافه‌رستوران دوست‌داشتنی بسازیم؛ از سفارش قهوه و کیک تا غذاهای خوشمزه ایرانی. اول بگو دوست داری چی صدات کنم؟'}</p>
     <input id="player-name-input" class="player-name-input" type="text" maxlength="18" autocomplete="given-name" placeholder="مثلاً محمد" value="${escapeHtml(current)}" aria-label="اسم بازیکن">
     <small>اسمت فقط روی همین دستگاه ذخیره می‌شه.</small>
   </div>`;
@@ -63,16 +63,16 @@ function requestPlayerName(editing = false) {
   input?.focus?.();
 }
 const TUTORIAL_STEPS = [
-  { target: '.topbar', title: 'سطح و دارایی‌های شهرک', text: 'سلام {name} جان! من نرگسم و قدم‌به‌قدم کنارت هستم. این نوار همیشه بالای صفحه می‌مونه؛ سطح، پول و الماس‌هات رو همین‌جا می‌بینی.', hint: 'با اسکرول صفحه هم این نوار در دسترس می‌ماند.' },
-  { target: '#board', title: 'تخته ادغام؛ محل ساخت آیتم‌های تازه', text: 'دو آیتم هم‌نام و هم‌سطح را روی هم بکش تا به سطح بالاتر تبدیل شوند. اگر کشیدن سخت بود، یک آیتم را لمس کن و سپس همتای آن را انتخاب کن. با لمس هر آیتم، نامش را می‌بینی. ادغام دستی رایگان است و توان کمکی مصرف نمی‌کند.', hint: 'دو آیتم یکسان را پیدا کن و با هم ترکیب کن.' },
-  { target: '#generators', title: 'کارگاه‌ها برایت آیتم می‌سازند', text: 'کارگاه نجاری، مزرعه گندم، گلخانه، کارگاه سنگ‌تراشی و در سطح‌های بالاتر آشپزخانه محلی و کارگاه هنردستی در گذر زمان محصول تولید می‌کنند. وقتی آماده شدند، روی دریافت بزن تا آیتم وارد تخته شود.', hint: 'تولید خودکار است؛ دریافت محصول با توست.' },
-  { target: '.nav-item[data-action="orders"]', title: 'سفارش‌ها؛ هدف اصلی تو', text: 'مشتری‌ها آیتم مشخصی می‌خواهند. روی سفارش‌ها بزن، مواد لازم را ببین، آن‌ها را با ادغام و تولید بساز و وقتی همه آماده شد سفارش را تحویل بده تا پول و تجربه بگیری.', hint: 'هر سفارش، یک هدف روشن برای ادغام‌هایت می‌دهد.' },
-  { target: '.nav-item[data-action="warehouse"]', title: 'انبار برای خلوت‌کردن تخته', text: 'اگر خانه‌های تخته کم شد، آیتم‌های اضافی را به انبار بفرست. هر زمان لازم داشتی می‌توانی آن‌ها را به تخته برگردانی.', hint: 'خانه خالی یعنی فرصت بیشتر برای ادغام.' },
-  { target: '.nav-item[data-action="regions"]', title: 'مناطق؛ دلیل ساختن شهرک', text: 'با تکمیل هدف‌های بازسازی، بخش‌های تازه‌ای از شهرک را آباد می‌کنی. پنل بازسازی در صفحه اصلی هم نشان می‌دهد برای قدم بعدی چه چیزی لازم داری.', hint: 'سفارش‌ها و ادغام‌ها به بازسازی شهر کمک می‌کنند.' },
-  { target: '.stamina-count', title: 'توان کمکی؛ ابزارهای یک‌لمسی', text: 'توان کمکی برای مرتب‌سازی تخته و جمع‌آوری یک‌جای محصولات کارگاه‌ها مصرف می‌شود؛ هر بار یک واحد. حداکثر ۵ واحد داری و هر ۵ دقیقه، یک واحد به‌طور خودکار برمی‌گردد. ادغام دستی و دریافت تکی محصول به توان نیاز ندارند. مقدار باقی‌مانده را بالای بخش کارگاه‌ها می‌بینی.', hint: 'توان کمکی محدود است؛ آن را برای زمانی نگه دار که واقعاً لازم داری.' },
-  { target: '.nav-item[data-action="shop"]', title: 'فروشگاه و ابزارهای کمکی', text: 'از فروشگاه می‌تونی امکانات و زینت‌های شهرکت رو ببینی. توی مغازه کوچیک هم آیتم‌های پایه رو با تومان می‌خری. قیمت و موجودی همیشه قبل از خرید مشخصه.', hint: 'قبل از خرج‌کردن، قیمت و کاربرد را بررسی کن.' },
-  { target: '.encyclopedia-tool', title: 'دانشنامه آیتم‌ها و دستور ساخت', text: 'در دانشنامه می‌بینی هر زنجیره از چه آیتم‌هایی ساخته می‌شود، دو آیتم هم‌سطح چطور به مرحله بعد می‌رسند و کدام محصولات را هنوز کشف نکرده‌ای.', hint: 'هر بار محصول تازه‌ای بسازی، اینجا ثبت می‌شود.' },
-  { target: '.settings-btn', title: 'هدیه‌ها، صندوقچه‌ها و تنظیمات', text: 'هدیه روزانه، صندوقچه‌ها، دستاوردها و گذر فصل جایزه‌های جانبی دارند. از تنظیمات هم می‌توانی حالت تاریک، صدا و اجرای دوباره آموزش را مدیریت کنی. حالا آماده‌ای شهرک را بسازی!', hint: 'هر وقت خواستی، آموزش را دوباره ببین.' },
+  { target: '.topbar', title: 'سطح، درآمد و دارایی‌های کافه', text: 'سلام {name} جان! من نرگسم. این نوار بالای صفحه همیشه همراهته؛ سطح کافه، تومان و الماس‌هات رو از همین‌جا می‌بینی. هر سفارش موفق هم به درآمد و پیشرفت غذامذا کمک می‌کنه.', hint: 'هرچه سفارش‌های بیشتری آماده کنی، بخش‌های تازه‌ای از کافه باز می‌شن.' },
+  { target: '#board', title: 'تخته آماده‌سازی؛ قلب غذامذا', text: 'اینجا مواد اولیه و محصولات نیمه‌آماده رو می‌سازی. دو محصول دقیقاً هم‌نام و هم‌سطح رو روی هم بکش تا مرحله بعدی ساخته بشه. مثلاً دو دونه قهوه آسیاب‌شده با هم ترکیب می‌شن و یک محصول سطح بالاتر می‌دن. ادغام دستی همیشه رایگانه.', hint: 'قبل از ترکیب، اسم و تصویر هر دو محصول رو با هم مقایسه کن.' },
+  { target: '#generators', title: 'ایستگاه‌های آماده‌سازی', text: 'آسیاب و دستگاه اسپرسو، قنادی، گریل کباب، کتری چای، آشپزخونه ایرانی و بار شیک هرکدوم مواد اولیه مخصوص خودشون رو تولید می‌کنن. با گذشت زمان محصول آماده می‌شه؛ روی دریافت بزن تا وارد تخته بشه.', hint: 'هر ایستگاه تا چهار محصول رو نگه می‌داره؛ پس به‌موقع سر بزن.' },
+  { target: '.nav-item[data-action="orders"]', title: 'مشتری‌ها و سفارش‌های واقعی‌نما', text: 'مشتری‌ها با سلیقه‌های مختلف میان؛ یکی لاته و کیک می‌خواد، یکی چلوکباب یا قورمه‌سبزی. روی سفارش بزن تا مواد لازم و راه ساخت هر کدوم رو ببینی. وقتی همه آماده شدن، سفارش رو تحویل بده و تومان و تجربه بگیر.', hint: 'سفارش‌های چندبخشی پاداش بیشتری دارن؛ موادشون رو یکی‌یکی آماده کن.' },
+  { target: '.nav-item[data-action="warehouse"]', title: 'انبار برای مواد و محصولات اضافه', text: 'اگه تخته شلوغ شد، محصول‌هایی رو که فعلاً لازم نداری به انبار بفرست. هر وقت یک سفارش بهشون نیاز داشت، می‌تونی دوباره برشون گردونی.', hint: 'محصول‌های سطح بالا رو نگه دار؛ ممکنه سفارش بعدی دقیقاً همون رو بخواد.' },
+  { target: '.nav-item[data-action="regions"]', title: 'توسعه غذامذا؛ از کافه کوچک تا رستوران کامل', text: 'با تحویل سفارش‌ها، بخش‌های تازه‌ای از کسب‌وکارت رو راه می‌اندازی؛ اول پیشخوان و دستگاه قهوه، بعد ویترین شیرینی، آشپزخونه ایرانی، بار نوشیدنی سرد و در نهایت سالن پذیرایی.', hint: 'هر سفارش تحویل‌شده یک قدم کافه رو به افتتاح بخش بعدی نزدیک‌تر می‌کنه.' },
+  { target: '.stamina-count', title: 'توان کمکی؛ برای کارهای یک‌جایی', text: 'توان کمکی فقط برای مرتب‌کردن تخته و جمع‌آوری یک‌جای محصول ایستگاه‌ها مصرف می‌شه. پنج واحد ظرفیت داری و هر پنج دقیقه یک واحد برمی‌گرده. ادغام دستی و دریافت محصول از هر ایستگاه به‌صورت تکی رایگانه.', hint: 'توان رو برای وقت‌هایی نگه دار که تخته شلوغ شده یا چند محصول با هم آماده‌ان.' },
+  { target: '.nav-item[data-action="shop"]', title: 'فروشگاه و خرید مواد اولیه', text: 'از بازار مواد اولیه می‌تونی یک محصول پایه بخری و زنجیره ساختش رو سریع‌تر شروع کنی. فروشگاه هم بسته‌های پیشنهادی و امکانات جانبی رو نشون می‌ده؛ قیمت‌ها قبل از هر خرید مشخصه و خرید واقعی هنوز غیرفعاله.', hint: 'بهترین راه درآمد، آماده‌کردن سفارش‌های مشتری‌هاست؛ خرید محصول فقط یک میان‌بُره.' },
+  { target: '.encyclopedia-tool', title: 'منوی ساخت و دانشنامه محصول‌ها', text: 'در دانشنامه می‌بینی هر ایستگاه چه محصولی می‌سازه، هر زنجیره چه مراحلی داره و برای رسیدن به محصول نهایی باید کدوم دو محصول رو ترکیب کنی.', hint: 'وقتی محصول تازه‌ای کشف کنی، اینجا ثبت می‌شه تا دستور ساختش یادت بمونه.' },
+  { target: '.settings-btn', title: 'هدیه‌ها، رویدادها و تنظیمات', text: 'هدیه روزانه، رویداد نوروز و یلدا، دستاوردها و گذر فصل، جایزه‌های اضافه‌ای برای کافه دارن. از تنظیمات هم می‌تونی صدا، پوسته و اجرای دوباره آموزش رو مدیریت کنی. خب، آماده‌ای اولین سفارش غذامذا رو تحویل بدیم؟', hint: 'هر وقت خواستی، از تنظیمات آموزش رو دوباره ببین.' },
 ];
 function applyTheme() { if (document.documentElement) document.documentElement.dataset.theme = state.settings.theme === 'dark' ? 'dark' : 'light'; }
 function clearTutorialHighlight() { if (tutorialTarget) tutorialTarget.classList.remove('tutorial-focus'); tutorialTarget = null; }
@@ -80,7 +80,7 @@ function renderTutorialStep() {
   state.tutorial.paused = false;
   const step = TUTORIAL_STEPS[state.tutorial.step];
   clearTutorialHighlight();
-  if (!step) { state.tutorial.completed = true; state.tutorial.step = 0; saveState(); closeModal(); toast('آفرین! حالا می‌توانی شهرک را خودت بسازی.'); return; }
+  if (!step) { state.tutorial.completed = true; state.tutorial.step = 0; saveState(); closeModal(); toast('آفرین! حالا می‌تونی غذامذا رو بچرخونی و سفارش‌ها رو آماده کنی.'); return; }
   const target = document.querySelector(step.target);
   if (target) {
     tutorialTarget = target;
@@ -97,8 +97,8 @@ function renderTutorialStep() {
     }
   }
   const progress = `${formatFa(state.tutorial.step + 1)} از ${formatFa(TUTORIAL_STEPS.length)}`;
-  const body = `<div class="coach-card"><div class="coach-avatar"><img src="assets/npcs/narges-happy.webp" alt="نرگس، راهنمای شهرک"></div><div class="coach-copy"><span class="coach-kicker">راهنمای قدم‌به‌قدم · ${progress}</span><h3>${step.title}</h3><p>${personalize(step.text)}</p><small>${personalize(step.hint)}</small></div></div><div class="coach-progress"><i style="width:${((state.tutorial.step + 1) / TUTORIAL_STEPS.length) * 100}%"></i></div>`;
-  openModal('آموزش شهرک', body, { action: 'tutorial', footer: `<button class="secondary-btn" data-action="tutorial-pause">بستن آموزش و ورود به بازی</button><button class="primary-btn" data-action="tutorial-next">${state.tutorial.step === TUTORIAL_STEPS.length - 1 ? 'پایان آموزش' : 'مرحله بعد'}</button>` });
+  const body = `<div class="coach-card"><div class="coach-avatar"><img src="assets/npcs/narges-happy.webp" alt="نرگس، مدیر و راهنمای غذامذا"></div><div class="coach-copy"><span class="coach-kicker">راهنمای قدم‌به‌قدم · ${progress}</span><h3>${step.title}</h3><p>${personalize(step.text)}</p><small>${personalize(step.hint)}</small></div></div><div class="coach-progress"><i style="width:${((state.tutorial.step + 1) / TUTORIAL_STEPS.length) * 100}%"></i></div>`;
+  openModal('آموزش غذامذا', body, { action: 'tutorial', footer: `<button class="secondary-btn" data-action="tutorial-pause">بستن آموزش و ورود به بازی</button><button class="primary-btn" data-action="tutorial-next">${state.tutorial.step === TUTORIAL_STEPS.length - 1 ? 'پایان آموزش' : 'مرحله بعد'}</button>` });
 }
 function startTutorial(force = false) { if (!playerName()) { requestPlayerName(false); return; } if (!force && (state.tutorial.completed || state.tutorial.paused)) return; if (force || !Number.isInteger(state.tutorial.step)) state.tutorial.step = 0; state.tutorial.paused = false; renderTutorialStep(); }
 
@@ -200,9 +200,9 @@ function resumeGameAudio() {
   try { if (audioContext?.state === 'suspended') audioContext.resume(); } catch { /* Optional audio context. */ }
   if (!document.hidden && !state.settings.silent && state.settings.music > 0) startMusic();
 }
-window.__dreamtownPauseAudio = pauseGameAudio;
-window.__dreamtownResumeAudio = resumeGameAudio;
-function itemAsset(chain, level) { return `assets/items/${chain}_${level}.svg`; }
+window.__ghazamazaPauseAudio = pauseGameAudio;
+window.__ghazamazaResumeAudio = resumeGameAudio;
+function itemAsset(chain, level) { return `assets/items/${chain}_${level}.webp`; }
 const NPC_ASSETS = { 'نرگس خانم': 'narges', 'آرمان': 'arman', 'عمو رحیم': 'rahim', 'رها': 'raha', 'خانم مهتاب': 'mahtab', 'استاد بهرام': 'bahram' };
 function npcPortrait(npc, mood = 'neutral') {
   const key = NPC_ASSETS[npc?.name] || 'narges';
@@ -211,19 +211,15 @@ function npcPortrait(npc, mood = 'neutral') {
 function shopArt(name) { return `assets/shop/${name}.svg`; }
 function itemPicture(item, className = 'item-art') {
   const info = itemInfo(item);
-  if (['decor', 'kitchen', 'craft'].includes(item.chain)) return `<span class="${className} item-svg-art" role="img" aria-label="${info?.name || 'آیتم'}"><img src="${itemAsset(item.chain, item.level)}" alt="" loading="lazy"></span>`;
-  const atlasRows = { wood: 0, farm: 1, nature: 3 };
-  const row = atlasRows[item.chain];
-  const col = Math.max(0, Math.min(5, item.level - 1));
-  if (row === undefined) return `<span class="${className} item-emoji-art" role="img" aria-label="${info?.name || 'آیتم'}">${info?.emoji || '✨'}</span>`;
-  return `<span class="${className} item-atlas" role="img" aria-label="${info?.name || 'آیتم'}" style="background-position:${col * 20}% ${row * (100 / 3)}%"></span>`;
+  if (!info) return `<span class="${className} item-svg-art" aria-hidden="true">🍽️</span>`;
+  return `<span class="${className} item-svg-art item-raster-art" role="img" aria-label="${info.name}"><img src="${itemAsset(item.chain, item.level)}" alt="" loading="lazy" decoding="async"></span>`;
 }
 function animateCoinFlight(source) {
   if (!source || typeof document.createElement !== 'function' || !document.body) return;
   const target = document.querySelector('.wallet-chip.coin');
   if (!target || typeof source.getBoundingClientRect !== 'function') return;
   const from = source.getBoundingClientRect(), to = target.getBoundingClientRect();
-  const coin = document.createElement('span'); coin.className = 'reward-coin-flight'; coin.textContent = '💵';
+  const coin = document.createElement('span'); coin.className = 'reward-coin-flight'; coin.textContent = '🪙';
   coin.style.setProperty('--sx', `${from.left + from.width / 2}px`); coin.style.setProperty('--sy', `${from.top + from.height / 2}px`);
   coin.style.setProperty('--dx', `${to.left + to.width / 2 - (from.left + from.width / 2)}px`); coin.style.setProperty('--dy', `${to.top + to.height / 2 - (from.top + from.height / 2)}px`);
   document.body.appendChild(coin); setTimeout(() => coin.remove(), 950);
@@ -273,17 +269,17 @@ function renderTown() {
   const region = currentRegion();
   const banner = $('.town-banner');
   banner.className = `town-banner region-${region.palette} cosmetic-${state.cosmetics.active || 'default'}`;
-  $('#region-caption').textContent = state.allRegionsCompleted && state.renovationCycle > 0 ? `دوره بازسازی ${formatFa(state.renovationCycle)}؛ قصر رویایی را دوباره زیباتر کن.` : region.story;
+  $('#region-caption').textContent = state.allRegionsCompleted && state.renovationCycle > 0 ? `دوره توسعه ${formatFa(state.renovationCycle)}؛ غذامذا رو حرفه‌ای‌تر کن.` : region.story;
   const greeting = $('#welcome-greeting');
-  if (greeting) greeting.textContent = playerName() ? `سلام ${playerName()} جان، خوش اومدی!` : 'به ویلاشهر خوش اومدی';
-  $('#region-progress-label').textContent = state.allRegionsCompleted && state.renovationCycle > 0 ? 'بازسازی دوباره قصر رویایی' : 'بازسازی ' + region.name;
+  if (greeting) greeting.textContent = playerName() ? `سلام ${playerName()} جان، به غذامذا خوش اومدی!` : 'به غذامذا خوش اومدی';
+  $('#region-progress-label').textContent = state.allRegionsCompleted && state.renovationCycle > 0 ? 'توسعه دوباره شعبه ویژه' : 'راه‌اندازی ' + region.name;
   const progress = Math.min(100, state.regionProgress / region.goal * 100);
   $('#region-progress-bar').style.width = `${progress}%`;
   $('#region-progress-count').textContent = `${formatFa(state.regionProgress)} از ${formatFa(region.goal)}`;
-  const sceneMap = { bazaar: '🏮', garden: '⛲', mountain: '🏡', desert: '🌴', coast: '⛵', palace: '🏰' };
+  const sceneMap = { bazaar: '☕', garden: '🍰', mountain: '🍢', desert: '🥤', coast: '🍽️', palace: '🏆' };
   $('#region-scene-emoji').textContent = sceneMap[region.id] || region.emoji;
   startMusic();
-  const statues = Object.entries(state.collections || {}).filter(([, done]) => done).map(([chain]) => `<span title="یادگاری ${CHAINS[chain].name}">${CHAINS[chain].icon}</span>`).join('');
+  const statues = Object.entries(state.collections || {}).filter(([, done]) => done).map(([chain]) => `<span title="مجموعه ${CHAINS[chain].name}">${CHAINS[chain].icon}</span>`).join('');
   $('#collection-display').innerHTML = statues;
   const event = getSeasonalEvent();
   const eventButton = $('#event-mini');
@@ -297,10 +293,10 @@ function renderRegionBuild() {
   const panel = $('#region-build-panel');
   if (!panel) return;
   const built = Math.min(state.regionProgress, region.builds.length);
-  const items = region.builds.map((name, index) => `<div class="build-step ${index < built ? 'done' : index === built ? 'current' : ''}"><span>${index < built ? '✓' : formatFa(index + 1)}</span><b>${name}</b><small>${index < built ? 'ساخته شد' : index === built ? 'هدف بعدی' : 'در انتظار'}</small></div>`).join('');
+  const items = region.builds.map((name, index) => `<div class="build-step ${index < built ? 'done' : index === built ? 'current' : ''}"><span>${index < built ? '✓' : formatFa(index + 1)}</span><b>${name}</b><small>${index < built ? 'آماده شد' : index === built ? 'قدم بعدی' : 'به‌زودی'}</small></div>`).join('');
   const stage = Math.min(4, Math.floor((built / region.goal) * 4));
-  const building = `<div class="build-visual stage-${stage}" aria-label="نمای پیشرفت آبادانی ویلاشهر"><img src="assets/regions/villashahr-build.webp" alt="نمای رنگارنگ محله در حال آبادانی"><div class="build-visual-shade"></div><span class="build-stage-pill">${stage===4?'محله آباد شد ✓':stage===0?'شروع آبادانی':`مرحله ${formatFa(stage)} از ۴`}</span><div class="build-visual-sparkles" aria-hidden="true">✦ ✧ ✦</div></div>`
-  panel.innerHTML = `<div class="section-heading"><div><span class="eyebrow">آبادانی شهر</span><h3>ساخت‌وسازهای ${region.name}</h3></div><span class="build-count">${formatFa(built)} / ${formatFa(region.goal)}</span></div>${building}<div class="build-steps">${items}</div>`;
+  const building = `<div class="build-visual stage-${stage}" aria-label="نمای پیشرفت کافه غذامذا"><img src="assets/regions/ghazamaza-interior.svg" alt="نمای کافه‌رستوران غذامذا"><div class="build-visual-shade"></div><span class="build-stage-pill">${stage===4?'بخش آماده بهره‌برداری ✓':stage===0?'شروع راه‌اندازی':`مرحله ${formatFa(stage)} از ۴`}</span><div class="build-visual-sparkles" aria-hidden="true">✦ ✧ ✦</div></div>`
+  panel.innerHTML = `<div class="section-heading"><div><span class="eyebrow">توسعه کسب‌وکار</span><h3>راه‌اندازی ${region.name}</h3></div><span class="build-count">${formatFa(built)} / ${formatFa(region.goal)}</span></div>${building}<div class="build-steps">${items}</div>`;
 }
 function renderBoard() {
   const board = $('#board');
@@ -313,7 +309,7 @@ function renderBoard() {
   }).join('');
   $('#board-occupancy').textContent = `${formatFa(state.board.length - boardSpace(state))} از ${formatFa(state.board.length)} خانه پر`;
   const selectedActions = $('#board-selected-actions');
-  selectedActions.innerHTML = selectedBoardIndex !== null && state.board[selectedBoardIndex] ? `<button data-action="move-to-warehouse" data-index="${selectedBoardIndex}">📦 انتقال آیتم انتخاب‌شده به انبار</button>` : '';
+  selectedActions.innerHTML = selectedBoardIndex !== null && state.board[selectedBoardIndex] ? `<button data-action="move-to-warehouse" data-index="${selectedBoardIndex}">📦 انتقال محصول انتخاب‌شده به انبار</button>` : '';
 }
 function renderGenerators() {
   syncGeneratorProduction(state);
@@ -328,10 +324,10 @@ function renderGenerators() {
     const speedGem = Math.max(1, Math.ceil(remaining / 120_000));
     return `<div class="generator-card ${ready && !full ? 'ready' : ''}">
       <span class="generator-emoji">${itemPicture({chain, level:1}, 'generator-art')}</span><b>${generator.label}</b>
-      <small>${ready ? `${formatFa(stored)} آیتم آماده` : formatDuration(remaining)}</small>
+      <small>${ready ? `${formatFa(stored)} محصول آماده` : formatDuration(remaining)}</small>
       <div class="generator-stock"><i style="width:${stored / (generator.maxStored || 4) * 100}%"></i></div>
-      <button data-action="spawn" data-chain="${chain}" ${!ready || full ? 'disabled' : ''}>${ready ? 'دریافت آیتم' : 'در حال تولید'}</button>
-      ${!ready ? `<div class="speed-actions"><button data-action="speed-generator" data-chain="${chain}" data-currency="coins">💵 ${formatCashHud(speedCoin)}</button><button data-action="speed-generator" data-chain="${chain}" data-currency="gems">💎 ${formatFa(speedGem)}</button></div>` : ''}
+      <button data-action="spawn" data-chain="${chain}" ${!ready || full ? 'disabled' : ''}>${ready ? 'دریافت محصول' : 'در حال تولید'}</button>
+      ${!ready ? `<div class="speed-actions"><button data-action="speed-generator" data-chain="${chain}" data-currency="coins">🪙 ${formatCashHud(speedCoin)}</button><button data-action="speed-generator" data-chain="${chain}" data-currency="gems">💎 ${formatFa(speedGem)}</button></div>` : ''}
       <small class="generator-chain">${info.name} · ذخیره ${formatFa(stored)}/${formatFa(generator.maxStored || 4)}</small>
     </div>`;
   }).join('');
@@ -344,7 +340,7 @@ function openModal(title, body, options = {}) {
   const root = $('#overlay-root');
   root.innerHTML = `<section class="modal" role="dialog" aria-modal="true" aria-label="${escapeHtml(title)}">
     <header class="modal-head"><div><h2>${escapeHtml(title)}</h2></div>
-      <div class="modal-head-tools"><div class="modal-wallet"><span>${moneyPhrase(state.coins, "💵")}</span><span>💎 ${formatFa(state.gems)}</span></div>
+      <div class="modal-head-tools"><div class="modal-wallet"><span>${moneyPhrase(state.coins, "🪙")}</span><span>💎 ${formatFa(state.gems)}</span></div>
       ${options.hideClose ? '' : '<button class="close-btn" data-action="close" aria-label="بستن" type="button">×</button>'}</div>
     </header>
     <div class="modal-body">${body}</div>
@@ -365,10 +361,10 @@ function closeModal() {
 
 function recipeHint(chain, level) {
   const chainData = CHAINS[chain];
-  if (!chainData) return 'از کارگاه مربوطه دریافت کن.';
-  if (level <= 1) return `از کارگاه «${chainData.name}» دریافتش کن؛ نیازی به ترکیب نداره.`;
-  const previous = chainData.items[level - 2]?.[1] || 'آیتم سطح قبلی';
-  const current = chainData.items[level - 1]?.[1] || 'آیتم درخواستی';
+  if (!chainData) return 'از ایستگاه مربوطه دریافت کن.';
+  if (level <= 1) return `از ایستگاه «${chainData.name}» دریافتش کن؛ نیازی به ترکیب نداره.`;
+  const previous = chainData.items[level - 2]?.[1] || 'محصول سطح قبلی';
+  const current = chainData.items[level - 1]?.[1] || 'محصول درخواستی';
   return `۲ عدد «${previous}» رو با هم ترکیب کن تا «${current}» ساخته بشه.`;
 }
 function renderOrders() {
@@ -376,15 +372,15 @@ function renderOrders() {
     const req = order.requires.map((r) => {
       const info = itemInfo({ chain: r.chain, level: r.level });
       const count = state.board.filter((x) => x?.chain === r.chain && x.level === r.level).length + state.inventory.filter((x) => x?.chain === r.chain && x.level === r.level).length;
-      return `<em class="order-requirement-item">${info.emoji} ${info.name} × ${formatFa(r.qty)} <small>(${formatFa(count)}/${formatFa(r.qty)})</small><small class="recipe-hint">روش ساخت: ${recipeHint(r.chain, r.level)}</small></em>`;
+      return `<em class="order-requirement-item"><span class="order-product-image">${itemPicture({chain:r.chain,level:r.level}, 'order-art')}</span><span class="order-product-copy"><b>${info.name} × ${formatFa(r.qty)}</b><small>(${formatFa(count)}/${formatFa(r.qty)})</small><small class="recipe-hint">روش ساخت: ${recipeHint(r.chain, r.level)}</small></span></em>`;
     }).join('');
     const ready = canFulfillOrder(state, order);
     const partlyReady = order.requires.some((req) => countItems(state, req.chain, req.level) > 0);
     const mood = ready ? 'happy' : partlyReady ? 'surprised' : 'neutral';
-    return `<article class="order-card"><div class="npc-face"><img src="${npcPortrait(order.npc, mood)}" alt="${order.npc.name}"></div><div class="order-copy"><b>${order.npc.name}</b><p>${personalize(order.npc.line)}</p><div class="requirement">${req}</div><div class="order-reward"><span>${moneyPhrase(order.reward.coins, "💵")}</span><span>✦ ${formatFa(order.reward.xp)} XP</span>${order.reward.gems ? `<span>💎 ${formatFa(order.reward.gems)}</span>` : ''}${order.reward.keys?.bronze ? `<span>🗝️ ${formatFa(order.reward.keys.bronze)}</span>` : ''}</div></div><button class="order-deliver" data-action="deliver" data-id="${order.id}" ${ready ? '' : 'disabled'}>${ready ? 'تحویل' : 'آماده نیست'}</button></article>`;
+    return `<article class="order-card"><div class="npc-face"><img src="${npcPortrait(order.npc, mood)}" alt="${order.npc.name}"></div><div class="order-copy"><b>${order.npc.name}</b><p>${personalize(order.npc.line)}</p><div class="requirement">${req}</div><div class="order-reward"><span>${moneyPhrase(order.reward.coins, "🪙")}</span><span>✦ ${formatFa(order.reward.xp)} XP</span>${order.reward.gems ? `<span>💎 ${formatFa(order.reward.gems)}</span>` : ''}${order.reward.keys?.bronze ? `<span>🗝️ ${formatFa(order.reward.keys.bronze)}</span>` : ''}</div></div><button class="order-deliver" data-action="deliver" data-id="${order.id}" ${ready ? '' : 'disabled'}>${ready ? 'تحویل' : 'آماده نیست'}</button></article>`;
   }).join('');
-  const body = `<p class="shop-note" style="margin-top:0">همسایه‌های شهرک سفارش‌هایی دارند. آیتم‌های لازم را از کارگاه‌ها بگیر، ادغام کن و برای دریافت تومان، تجربه و گاهی کلید تحویل بده.</p><div class="order-list">${cards || '<div class="empty-state">فعلاً سفارشی وجود ندارد.</div>'}</div>`;
-  openModal('تابلوی سفارش‌ها', body, { action: 'orders' }); activeNav('orders');
+  const body = `<p class="shop-note" style="margin-top:0">مشتری‌های غذامذا هر کدوم یه سلیقه دارن. مواد و محصولات لازم رو از ایستگاه‌ها بگیر، طبق راهنمای سفارش ادغام کن و وقتی همه‌چیز آماده شد تحویل بده تا درآمد و تجربه بگیری.</p><div class="order-list">${cards || '<div class="empty-state">فعلاً سفارشی وجود ندارد.</div>'}</div>`;
+  openModal('سفارش‌های مشتری‌ها', body, { action: 'orders' }); activeNav('orders');
 }
 
 function renderMission() {
@@ -395,18 +391,18 @@ function renderMission() {
       const info = itemInfo({ chain: req.chain, level: req.level });
       const have = countItems(state, req.chain, req.level);
       const done = have >= req.qty;
-      return `<div class="mission-requirement ${done ? 'done' : ''}"><span>${info.emoji} ${info.name}<small class="recipe-hint">${recipeHint(req.chain, req.level)}</small></span><b>${formatFa(Math.min(have, req.qty))} از ${formatFa(req.qty)}</b></div>`;
+      return `<div class="mission-requirement ${done ? 'done' : ''}"><span class="mission-product">${itemPicture({chain:req.chain,level:req.level}, 'mission-art')}<span><b>${info.name}</b><small class="recipe-hint">${recipeHint(req.chain, req.level)}</small></span></span><b>${formatFa(Math.min(have, req.qty))} از ${formatFa(req.qty)}</b></div>`;
     }).join('');
     const ready = canFulfillOrder(state, order);
-    body = `<div class="mission-hero"><span>🎯 مأموریت جاری</span><h3>سفارش ${order.npc.name} را آماده کن</h3><p>${personalize(order.npc.line)}</p></div><div class="mission-steps"><b>برای پیشرفت:</b><p>راهنمای ساخت هر آیتم زیر همان سفارش نوشته شده؛ از کارگاه شروع کن و دو آیتم هم‌سطح را با هم ترکیب کن تا به محصول خواسته‌شده برسی.</p>${rows}</div><div class="mission-tip">${ready ? 'همه آیتم‌ها آماده‌اند؛ به سفارش‌ها برو و آن را تحویل بده.' : 'لازم نیست همه‌چیز را یک‌باره بسازی؛ با ادغام‌های کوچک شروع کن و پیشرفت را اینجا دنبال کن.'}</div><button class="primary-btn full-btn" data-action="orders">رفتن به سفارش‌ها</button>`;
+    body = `<div class="mission-hero"><span>🧾 سفارش در حال آماده‌سازی</span><h3>سفارش ${order.npc.name} رو آماده کن</h3><p>${personalize(order.npc.line)}</p></div><div class="mission-steps"><b>مراحل آماده‌سازی:</b><p>راهنمای ساخت هر محصول زیر همون سفارش نوشته شده. از ایستگاه مناسب شروع کن، دو محصول یکسان رو ادغام کن و مرحله‌به‌مرحله به سفارش نهایی برس.</p>${rows}</div><div class="mission-tip">${ready ? 'همه محصولات آماده‌ان؛ وقتشه سفارش رو با لبخند تحویل بدی!' : 'از ایستگاه مناسب شروع کن، دستور ساخت رو دنبال کن و هر مرحله رو با حوصله جلو ببر.'}</div><button class="primary-btn full-btn" data-action="orders">رفتن پیش مشتری‌ها</button>`;
   } else {
-    body = `<div class="mission-hero"><span>🌿 شهرک در انتظار توست</span><h3>به آبادانی منطقه بعدی ادامه بده</h3><p>آیتم بساز، سفارش‌ها را تحویل بده و پیشرفت بازسازی را در صفحه اصلی دنبال کن.</p></div><button class="primary-btn full-btn" data-action="home">بازگشت به شهرک</button>`;
+    body = `<div class="mission-hero"><span>☕ غذامذا منتظرته</span><h3>بخش بعدی کافه رو راه‌اندازی کن</h3><p>مواد اولیه رو ترکیب کن، سفارش مشتری‌ها رو تحویل بده و توسعه کافه رو از صفحه اصلی دنبال کن.</p></div><button class="primary-btn full-btn" data-action="home">بازگشت به غذامذا</button>`;
   }
-  openModal('ماموریت من', body, { action: 'mission' });
+  openModal('برنامه امروز غذامذا', body, { action: 'mission' });
 }
 
 function shopTabs(tab) {
-  const tabs = [['welcome','پیشنهاد شروع'],['gems','الماس'],['coins','اسکناس'],['keys','کلیدها'],['pass','پاس فصلی'],['decor','زینت‌آلات']];
+  const tabs = [['welcome','پیشنهاد شروع'],['gems','الماس'],['coins','تومان'],['keys','کلیدها'],['pass','پاس فصلی'],['decor','زینت‌آلات']];
   return `<div class="tab-row store-tabs">${tabs.map(([id,label]) => `<button class="tab-btn ${tab === id ? 'active' : ''}" data-action="shop-tab" data-tab="${id}">${label}</button>`).join('')}</div>`;
 }
 function paymentCard(asset, title, description, amount, pack, badge = '', available = true) {
@@ -422,7 +418,7 @@ function renderShop(tab = shopTab) {
   if (tab === 'welcome') {
     const age = Date.now() - state.createdAt;
     const eligible = age <= 48 * 60 * 60 * 1000 && !state.testShop?.starter;
-    cards = paymentCard('chest','پیشنهاد آغاز شهرک','بسته یک‌بارمصرف برای شروع راحت‌تر؛ شامل اسکناس، الماس و کلید شیشه‌ای.', '۳۰۰٬۰۰۰ تومان · ۴۰ الماس · ۲ کلید شیشه‌ای · قیمت پیشنهادی ۱۹٬۰۰۰ تومان', 'starter', 'پیشنهاد ویژه شروع', eligible);
+    cards = paymentCard('chest','پیشنهاد شروع غذامذا','بسته شروع برای راه‌اندازی راحت‌تر کافه؛ شامل تومان، الماس و کلید شیشه‌ای.', '۳۰۰٬۰۰۰ تومان داخل بازی · ۴۰ الماس · ۲ کلید شیشه‌ای · قیمت پیشنهادی ۱۹٬۰۰۰ تومان', 'starter', 'پیشنهاد ویژه شروع', eligible);
     note = '';
   } else if (tab === 'gems') {
     const packs = [
@@ -433,15 +429,15 @@ function renderShop(tab = shopTab) {
     note = 'قیمت‌ها پیشنهادی‌اند و تا زمان اتصال درگاه پرداخت، خرید واقعی انجام نمی‌شود.';
   } else if (tab === 'coins') {
     const packs = [
-      ['کیسه اسکناس','۱٬۰۰۰٬۰۰۰ تومان · قیمت ۱۹٬۰۰۰ تومان','coin-0',''],['بسته اقتصادی','۲٬۵۰۰٬۰۰۰ تومان · ۵٪ تخفیف · قیمت ۴۵٬۰۰۰ تومان','coin-1',''],['صندوق اسکناس','۶٬۰۰۰٬۰۰۰ تومان · ۱۴٪ تخفیف · قیمت ۱۰۰٬۰۰۰ تومان','coin-2','پرفروش‌ترین'],
-      ['گنجینه اسکناس','۱۵٬۰۰۰٬۰۰۰ تومان · ۲۰٪ تخفیف · قیمت ۲۳۰٬۰۰۰ تومان','coin-3',''],['خزانه شهرک','۳۵٬۰۰۰٬۰۰۰ تومان · ۲۷٪ تخفیف · قیمت ۵۰۰٬۰۰۰ تومان','coin-4','بهترین ارزش'],['ثروت افسانه‌ای','۸۰٬۰۰۰٬۰۰۰ تومان · ۳۲٪ تخفیف · قیمت ۱٬۰۰۰٬۰۰۰ تومان','coin-5','']
+      ['بسته تومان','۱٬۰۰۰٬۰۰۰ تومان · قیمت ۱۹٬۰۰۰ تومان','coin-0',''],['بسته اقتصادی','۲٬۵۰۰٬۰۰۰ تومان · ۵٪ تخفیف · قیمت ۴۵٬۰۰۰ تومان','coin-1',''],['صندوق تومان','۶٬۰۰۰٬۰۰۰ تومان · ۱۴٪ تخفیف · قیمت ۱۰۰٬۰۰۰ تومان','coin-2','پرفروش‌ترین'],
+      ['گنجینه تومان','۱۵٬۰۰۰٬۰۰۰ تومان · ۲۰٪ تخفیف · قیمت ۲۳۰٬۰۰۰ تومان','coin-3',''],['خزانه غذامذا','۳۵٬۰۰۰٬۰۰۰ تومان · ۲۷٪ تخفیف · قیمت ۵۰۰٬۰۰۰ تومان','coin-4','بهترین ارزش'],['ثروت افسانه‌ای','۸۰٬۰۰۰٬۰۰۰ تومان · ۳۲٪ تخفیف · قیمت ۱٬۰۰۰٬۰۰۰ تومان','coin-5','']
     ];
-    cards = packs.map(([title,amount,sku,badge],i) => paymentCard('coin',title,`حدود ${['۱','۲٫۵','۶','۱۵','۳۵','۸۰'][i]} ساعت درآمد پایه بازی؛ برای کاهش زمان انتظار و پیشرفت سریع‌تر.`,amount,sku,badge)).join('');
+    cards = packs.map(([title,amount,sku,badge],i) => paymentCard('coin',title,`حدود ${['۱','۲٫۵','۶','۱۵','۳۵','۸۰'][i]} ساعت درآمد فعال بازی؛ برای کاهش زمان انتظار و پیشرفت سریع‌تر.`,amount,sku,badge)).join('');
     note = 'مبنای تبدیل پیشنهادی: حدود یک ساعت درآمد فعال بازی برابر با بسته پایه ۱٬۰۰۰٬۰۰۰ تومانی است. خریدها فعلاً غیرفعال‌اند و قیمت‌ها برای آماده‌سازی فروشگاه نمایش داده می‌شوند.';
   } else if (tab === 'keys') {
     const keyPacks=[['یک کلید','۱ کلید شیشه‌ای · قیمت ۱۰٬۰۰۰ تومان','key-0',''],['بسته کوچک','۳ کلید شیشه‌ای · ۱۷٪ تخفیف · قیمت ۲۵٬۰۰۰ تومان','key-1',''],['بسته استاندارد','۵ کلید شیشه‌ای · ۲۰٪ تخفیف · قیمت ۴۰٬۰۰۰ تومان','key-2','پرفروش‌ترین'],['بسته بزرگ','۸ کلید شیشه‌ای · ۲۵٪ تخفیف · قیمت ۶۰٬۰۰۰ تومان','key-3',''],['گنجینه کلید','۱۳ کلید شیشه‌ای · ۳۱٪ تخفیف · قیمت ۹۰٬۰۰۰ تومان','key-4',''],['گنجینه ویژه','۲۰ کلید شیشه‌ای · ۳۵٪ تخفیف · قیمت ۱۳۰٬۰۰۰ تومان','key-5','بهترین ارزش']];
-    cards = keyPacks.map(([title,amount,sku,badge],i)=>paymentCard('key',title,`برای بازکردن صندوقچه شیشه‌ای و دریافت آیتم‌های سطح بالا · بسته ${['تکی','کوچک','معمولی','بزرگ','ویژه','افسانه‌ای'][i]}.`,amount,sku,badge)).join('');
-    cards += `<div class="key-currency-section"><b>کلیدهای پایه با ارز داخل بازی</b><div class="shop-grid">${shopCard(['🗝️','کلید برنزی','صندوقچه چوبی؛ آیتم‌های سطح پایین و میانی','۱۲۰٬۰۰۰ تومان','bronze_key'])}${shopCard(['🔑','کلید نقره‌ای','صندوقچه نقره‌ای؛ آیتم‌های سطح میانی تا بالا','۵ الماس','silver_key'])}${shopCard(['💠','کلید شیشه‌ای','یک کلید برای صندوقچه لوکس','۱۸ الماس','glass_key'])}</div></div>`;
+    cards = keyPacks.map(([title,amount,sku,badge],i)=>paymentCard('key',title,`برای بازکردن صندوقچه شیشه‌ای و دریافت محصول‌های سطح بالا · بسته ${['تکی','کوچک','معمولی','بزرگ','ویژه','افسانه‌ای'][i]}.`,amount,sku,badge)).join('');
+    cards += `<div class="key-currency-section"><b>کلیدهای پایه با ارز داخل بازی</b><div class="shop-grid">${shopCard(['🗝️','کلید برنزی','صندوقچه چوبی؛ محصول‌های سطح پایین و میانی','۱۲۰٬۰۰۰ تومان','bronze_key'])}${shopCard(['🔑','کلید نقره‌ای','صندوقچه نقره‌ای؛ محصول‌های سطح میانی تا بالا','۵ الماس','silver_key'])}${shopCard(['💠','کلید شیشه‌ای','یک کلید برای صندوقچه لوکس','۱۸ الماس','glass_key'])}</div></div>`;
     note = 'قیمت‌ها پیشنهادی‌اند؛ تا اتصال درگاه پرداخت، خرید واقعی انجام نمی‌شود.';
   } else if (tab === 'pass') {
     cards = `<article class="shop-card paid-product"><div class="shop-art"><img src="${shopArt('pass')}" alt=""></div><b>گذر فصل چهار هفته‌ای</b><small>مسیر رایگان و مسیر ویژه با پاداش‌های تزئینی و الماس در طول فصل.</small><div class="price">مسیر رایگان فعال · مسیر ویژه ${moneyPhrase(80_000)}</div><button type="button" disabled>${state.season.premium ? 'مسیر ویژه فعال است' : 'به‌زودی'}</button></article><button class="secondary-btn full-btn" data-action="season">مشاهده مسیر و جوایز فصل</button>`;
@@ -453,9 +449,9 @@ function renderShop(tab = shopTab) {
       ['seasonal','تاج گل بهاری','🌸',16,'۲٪ تومان و ۱ تجربه اضافه در هر سفارش'],
     ];
     cards = cosmetics.map(([asset,title,symbol,cost,perk]) => { const owned = state.cosmetics.unlocked.includes(asset); const active = state.cosmetics.active === asset; return `<article class="shop-card jewelry-card ${active ? 'jewelry-active' : ''}"><div class="jewelry-emblem jewelry-${asset}">${symbol}</div><b>${title}</b><small>${perk}</small><div class="price">💎 ${formatFa(cost)} الماس</div><button data-action="${owned ? 'activate-cosmetic' : 'buy-cosmetic'}" data-cosmetic="${asset}" ${active ? 'disabled' : ''}>${active ? 'فعال است ✓' : owned ? 'فعال‌سازی' : 'دریافت و فعال‌سازی'}</button></article>`; }).join('');
-    note = 'هر زینت علاوه بر تغییر ظاهر شهر، یک مزیت کوچک و دائمی دارد. فقط یک زینت در هر لحظه فعال می‌شود؛ هر زمان خواستی می‌توانی بین زینت‌های خریداری‌شده جابه‌جا شوی.';
+    note = 'هر زینت علاوه بر تغییر ظاهر کافه، یک مزیت کوچک و دائمی دارد. فقط یک زینت در هر لحظه فعال می‌شود؛ هر زمان خواستی می‌توانی بین زینت‌های خریداری‌شده جابه‌جا شوی.';
   }
-  openModal('فروشگاه ویلاشهر', `${shopTabs(tab)}<div class="shop-grid">${cards}</div><div class="shop-note">${note}</div>`, { action: 'shop' }); activeNav('shop');
+  openModal('فروشگاه غذامذا', `${shopTabs(tab)}<div class="shop-grid">${cards}</div><div class="shop-note">${note}</div>`, { action: 'shop' }); activeNav('shop');
 }
 function grantDemoShopPack(pack) {
   state.testShop ||= { starter: false, purchases: [] };
@@ -463,7 +459,7 @@ function grantDemoShopPack(pack) {
     if (state.testShop.starter || Date.now() - state.createdAt > 48 * 60 * 60 * 1000) return { ok:false, reason:'claimed' };
     state.coins += 300_000; state.gems += 40; state.keys.glass += 2; state.stats.totalGemsEarned += 40;
     state.testShop.starter = true;
-    return { ok:true, label:'پیشنهاد آغاز شهرک' };
+    return { ok:true, label:'پیشنهاد شروع غذامذا' };
   }
   if (pack === 'pass') {
     if (state.season.premium) return { ok:false, reason:'claimed' };
@@ -478,7 +474,7 @@ function grantDemoShopPack(pack) {
   else if (keyMatch) state.keys.glass += keyPacks[Number(keyMatch[1])];
   else return { ok:false, reason:'invalid' };
   state.testShop.purchases.push(pack);
-  return { ok:true, label:gemMatch?'بسته الماس':coinMatch?'بسته اسکناس':'بسته کلید شیشه‌ای' };
+  return { ok:true, label:gemMatch?'بسته الماس':coinMatch?'بسته تومان':'بسته کلید شیشه‌ای' };
 }
 function shopCard([art,title,description,price,sku]) {
   return `<article class="shop-card"><div class="shop-art">${art}</div><b>${title}</b><small>${description}</small><div class="price">${compactTomanText(price)}</div><button data-action="buy" data-sku="${sku}">دریافت</button></article>`;
@@ -491,12 +487,12 @@ function renderRegions() {
     const progress = index < state.regionIndex ? region.goal : active ? state.regionProgress : 0;
     const status = completed ? '✓' : active ? '📍' : '🔒';
     const built = Math.min(progress, region.builds.length);
-    const nextBuild = region.builds[built] || (index === REGIONS.length - 1 && state.renovationCycle > 0 ? 'مرحله بازسازی دوباره قصر' : 'تمام ساختمان‌ها تکمیل شده‌اند');
+    const nextBuild = region.builds[built] || (index === REGIONS.length - 1 && state.renovationCycle > 0 ? 'مرحله توسعه دوباره شعبه ویژه' : 'همه مراحل این بخش تکمیل شده‌اند');
     const stars = completed ? 3 : unlocked ? Math.min(3, Math.floor((progress / region.goal) * 3)) : 0;
     const starRow = `<div class="region-stars">${Array.from({length:3},(_,i)=>`<span class="${i < stars ? 'earned' : ''}">★</span>`).join('')}</div>`;
-    return `<article class="region-card ${unlocked ? '' : 'locked'} ${active ? 'active-region' : ''}"><div class="region-art"><img src="assets/regions/${region.id}.svg" alt="${region.name}"></div><div class="region-copy"><b>${region.name}</b><p>${region.subtitle}</p><small>${unlocked ? (index === REGIONS.length - 1 && state.renovationCycle > 0 ? `دوره ${formatFa(state.renovationCycle)} · بازسازی ${formatFa(progress)} از ${formatFa(region.goal)}` : `بازسازی ${formatFa(progress)} از ${formatFa(region.goal)}`) : 'با تکمیل منطقه قبلی باز می‌شود'}</small>${starRow}<small class="region-story">${unlocked ? (completed ? 'این منطقه آباد شده است.' : `ساخت بعدی: ${nextBuild}`) : region.story}</small></div><span class="region-status">${status}</span></article>`;
+    return `<article class="region-card ${unlocked ? '' : 'locked'} ${active ? 'active-region' : ''}"><div class="region-art"><img src="assets/regions/${region.id}.svg" alt="${region.name}"></div><div class="region-copy"><b>${region.name}</b><p>${region.subtitle}</p><small>${unlocked ? (index === REGIONS.length - 1 && state.renovationCycle > 0 ? `دوره ${formatFa(state.renovationCycle)} · توسعه ${formatFa(progress)} از ${formatFa(region.goal)}` : `توسعه ${formatFa(progress)} از ${formatFa(region.goal)}`) : 'با تکمیل بخش قبلی باز می‌شه'}</small>${starRow}<small class="region-story">${unlocked ? (completed ? 'این بخش آماده بهره‌برداریه.' : `ساخت بعدی: ${nextBuild}`) : region.story}</small></div><span class="region-status">${status}</span></article>`;
   }).join('');
-  openModal('نقشه مناطق', `<p class="shop-note" style="margin-top:0">شش منطقه اصلی را آباد کن؛ پس از تکمیل قصر رویایی، فصل‌های بازسازی دوباره با پاداش‌های تازه ادامه پیدا می‌کنند.</p><div class="region-map-route"><div class="region-list">${cards}</div></div>`, { action: 'regions' }); activeNav('regions');
+  openModal('بخش‌های کافه', `<p class="shop-note" style="margin-top:0">شش بخش غذامذا رو مرحله‌به‌مرحله راه‌اندازی کن؛ بعد از افتتاح شعبه ویژه هم می‌تونی دوره‌های توسعه تازه رو با پاداش‌های جدید ادامه بدی.</p><div class="region-map-route"><div class="region-list">${cards}</div></div>`, { action: 'regions' }); activeNav('regions');
 }
 function renderEncyclopedia() {
   const chains = Object.entries(CHAINS).map(([key, chain]) => {
@@ -507,21 +503,22 @@ function renderEncyclopedia() {
       const previous = index === 0 ? null : chain.items[index - 1];
       const recipe = previous ? `۲ × ${previous[1]} → ${name}` : `دریافت از ${chain.name}`;
       const status = chainLocked ? `قفل تا سطح ${formatFa(chain.unlockLevel)}` : discovered ? 'کشف‌شده' : 'هنوز کشف نشده';
-      const valueLabel = !chainLocked ? `<small class="item-value">ارزش پیشنهادی: ${moneyPhrase(itemMarketValue(key, index + 1, state.level))}</small>` : '';
+      const menuPrice = menuPriceToman(key, index + 1);
+      const valueLabel = !chainLocked ? `<small class="item-value">${menuPrice ? `قیمت تقریبی منو: ${moneyPhrase(menuPrice)}` : `ارزش مواد اولیه: ${moneyPhrase(itemMarketValue(key, index + 1, state.level))}`}</small>` : '';
       return `<article class="encyclopedia-item ${discovered ? 'discovered' : 'undiscovered'} ${chainLocked ? 'locked' : ''}">
         <span class="encyclopedia-emoji" aria-hidden="true">${chainLocked && !discovered ? '🔒' : discovered ? itemPicture({chain:key, level:index + 1}, 'encyclopedia-art') : '❔'}</span>
-        <span class="encyclopedia-copy"><b>${chainLocked && !discovered ? 'آیتم ناشناخته' : name}</b><small>سطح ${formatFa(index + 1)} · ${recipe}</small>${valueLabel}</span>
+        <span class="encyclopedia-copy"><b>${chainLocked && !discovered ? 'محصول ناشناخته' : name}</b><small>سطح ${formatFa(index + 1)} · ${recipe}</small>${valueLabel}</span>
         <em>${status}</em>
       </article>`;
     }).join('');
     return `<section class="encyclopedia-chain ${chainLocked ? 'locked' : ''}">
-      <header><span>${chain.icon}</span><div><b>${chain.name}</b><small>${chainLocked ? `بازشدن در سطح ${formatFa(chain.unlockLevel)}` : `${chain.items.filter((row) => state.discoveredItems?.includes(row[0])).length} از ${formatFa(chain.items.length)} آیتم کشف شده`}</small></div></header>
+      <header><span>${chain.icon}</span><div><b>${chain.name}</b><small>${chainLocked ? `بازشدن در سطح ${formatFa(chain.unlockLevel)}` : `${chain.items.filter((row) => state.discoveredItems?.includes(row[0])).length} از ${formatFa(chain.items.length)} محصول کشف شده`}</small></div></header>
       <div class="encyclopedia-items">${items}</div>
     </section>`;
   }).join('');
   const discoveredCount = state.discoveredItems?.length || 0;
   const totalCount = Object.values(CHAINS).reduce((sum, chain) => sum + chain.items.length, 0);
-  openModal('دانشنامه آیتم‌ها', `<div class="encyclopedia-summary"><b>📚 ${formatFa(discoveredCount)} از ${formatFa(totalCount)} آیتم کشف شده</b><p>برای ساخت هر مرحله، دو آیتم یکسان و هم‌سطح را با هم ادغام کن. زنجیره‌های قفل‌شده با بالا رفتن سطح باز می‌شوند.</p></div>${chains}`, { action: 'encyclopedia' });
+  openModal('دانشنامه محصول‌ها', `<div class="encyclopedia-summary"><b>📚 ${formatFa(discoveredCount)} از ${formatFa(totalCount)} محصول کشف شده</b><p>برای ساخت هر مرحله، دو محصول یکسان و هم‌سطح را با هم ادغام کن. زنجیره‌های قفل‌شده با بالا رفتن سطح باز می‌شوند.</p></div>${chains}`, { action: 'encyclopedia' });
 }
 
 function renderWarehouse() {
@@ -532,23 +529,23 @@ function renderWarehouse() {
     return `<article class="warehouse-item">${itemPicture(item, 'warehouse-art')}<b>${info.name}</b><small>سطح ${formatFa(item.level)}</small><button data-action="return-item" data-index="${index}">بازگرداندن</button></article>`;
   }).join('');
   const sortTabs = `<div class="tab-row"><button class="tab-btn ${warehouseSort === 'category' ? 'active' : ''}" data-action="warehouse-sort" data-sort="category">مرتب‌سازی دسته‌ای</button><button class="tab-btn ${warehouseSort === 'level' ? 'active' : ''}" data-action="warehouse-sort" data-sort="level">مرتب‌سازی سطحی</button></div>`;
-  const body = state.inventory.length ? `${sortTabs}<div class="warehouse-grid">${cards}</div>` : `<div class="empty-state">انبار هنوز خالی است.<br>برای خالی کردن تخته، یک آیتم را انتخاب و به انبار منتقل کن.</div>`;
-  openModal(`انبار (${formatFa(state.inventory.length)}/${formatFa(state.inventoryCapacity)})`, `<p class="shop-note" style="margin-top:0">آیتم‌های مهم را اینجا نگه دار تا فضای تخته برای ادغام‌های تازه باز شود.</p>${body}`, { action: 'warehouse' }); activeNav('warehouse');
+  const body = state.inventory.length ? `${sortTabs}<div class="warehouse-grid">${cards}</div>` : `<div class="empty-state">انبار هنوز خالی است.<br>برای خالی کردن تخته، یک محصول را انتخاب و به انبار منتقل کن.</div>`;
+  openModal(`انبار (${formatFa(state.inventory.length)}/${formatFa(state.inventoryCapacity)})`, `<p class="shop-note" style="margin-top:0">محصول‌های مهم را اینجا نگه دار تا فضای تخته برای ادغام‌های تازه باز شود.</p>${body}`, { action: 'warehouse' }); activeNav('warehouse');
 }
 function renderChests() {
   const configs = [
-    ['bronze','🧰','صندوقچه چوبی','آیتم‌های سطح پایین تا میانی؛ پاداش رایج سفارش‌ها','bronze'],
-    ['silver','🥈','صندوقچه نقره‌ای','آیتم‌های سطح میانی تا بالا؛ گاهی آیتم کمیاب تضمینی','silver'],
-    ['glass','💠','صندوقچه شیشه‌ای','یک آیتم سطح بسیار بالا و یک الماس؛ کمیاب و درخشان','glass'],
+    ['bronze','🧰','صندوقچه چوبی','محصول‌های سطح پایین تا میانی؛ پاداش رایج سفارش‌ها','bronze'],
+    ['silver','🥈','صندوقچه نقره‌ای','محصول‌های سطح میانی تا بالا؛ گاهی محصول کمیاب تضمینی','silver'],
+    ['glass','💠','صندوقچه شیشه‌ای','یک محصول سطح بسیار بالا و یک الماس؛ کمیاب و درخشان','glass'],
   ];
   const cards = configs.map(([type, art, name, desc, key]) => `<article class="chest-card chest-${type}"><div class="chest-emoji">${art}</div><div><b>${name}</b><p>${desc}</p><small>کلید موجود: ${formatFa(state.keys[key])}</small></div><button data-action="open-chest" data-type="${type}" ${state.keys[key] <= 0 || boardSpace(state) <= 0 ? 'disabled' : ''}>باز کردن</button></article>`).join('');
-  openModal('صندوقچه‌ها و کلیدها', `<p class="shop-note" style="margin-top:0">هر صندوقچه یک آیتم روی تخته می‌گذارد. برای صندوقچه شیشه‌ای، آیتم سطح بالا تضمین شده است.</p><div class="chest-grid">${cards}</div>`, { action: 'chests' });
+  openModal('صندوقچه‌ها و کلیدها', `<p class="shop-note" style="margin-top:0">هر صندوقچه یک محصول روی تخته می‌گذارد. برای صندوقچه شیشه‌ای، محصول سطح بالا تضمین شده است.</p><div class="chest-grid">${cards}</div>`, { action: 'chests' });
 }
 function renderDaily() {
   const todayClaimed = state.daily.lastClaim === localDateKey();
   const day = state.daily.nextDay;
-  const prizes = ['💵','💵','🗝️','💎','🎁','🔑','💎'];
-  const prizeNames = [moneyPhrase(35_000), moneyPhrase(50_000), 'یک کلید برنزی', '۲ الماس', `${moneyPhrase(75_000)} و یک کلید برنزی`, 'یک کلید نقره‌ای', '۵ الماس و یک کلید برنزی'];
+  const prizes = ['🪙','🪙','🗝️','💎','🎁','🔑','💎'];
+  const prizeNames = [moneyPhrase(55_000), moneyPhrase(80_000), 'یک کلید برنزی', '۲ الماس', `${moneyPhrase(110_000)} و یک کلید برنزی`, 'یک کلید نقره‌ای', '۵ الماس و یک کلید برنزی'];
   const strip = prizes.map((prize, index) => `<div class="daily-day ${index + 1 === day ? 'today' : ''} ${index + 1 < day ? 'past' : ''}"><span>روز ${formatFa(index + 1)}</span><b>${prize}</b><small>${index + 1 === day ? 'جایزه امروز' : 'هدیه'}</small></div>`).join('');
   openModal('هدیه روزانه', `<p class="shop-note" style="margin-top:0">چرخه هفت‌روزه جایزه‌ها صعودی است. اگر یک روز غیبت کنی، چرخه از صفر شروع نمی‌شود.</p><div class="daily-strip">${strip}</div><div class="empty-state">جایزه امروز: ${prizeNames[day - 1]}<br>${todayClaimed ? 'هدیه امروز را دریافت کرده‌ای. فردا دوباره سر بزن.' : 'هدیه آماده دریافت است.'}</div>`, { action: 'daily', footer: `<button class="primary-btn full-btn" data-action="claim-daily" ${todayClaimed ? 'disabled' : ''}>${todayClaimed ? 'دریافت شده' : 'دریافت هدیه'}</button>` });
 }
@@ -556,13 +553,13 @@ function renderEvent() {
   const event = getSeasonalEvent();
   if (!event) { toast('در حال حاضر رویداد فصلی فعالی وجود ندارد.'); return; }
   const claimed = state.daily.eventClaims.includes(event.key || event.id);
-  const rewards = Object.entries(event.reward).map(([key,value]) => `${key === 'coins' ? '💵' : key === 'gems' ? '💎' : '🗝️'} ${formatFa(value)}`).join(' · ');
-  openModal(`${event.emoji} ${event.name}`, `<div class="event-hero"><span>${event.emoji}</span><h3>${event.name}</h3><p>${event.description}</p><b>${rewards}</b></div><div class="shop-note">رویدادهای فرهنگی نوروز و شب یلدا، پاداش ورود و بازگشت به شهرک را فراهم می‌کنند.</div>`, { action: 'event', footer: `<button class="primary-btn full-btn" data-action="claim-event" ${claimed ? 'disabled' : ''}>${claimed ? 'جایزه دریافت شده' : 'دریافت جایزه رویداد'}</button>` });
+  const rewards = Object.entries(event.reward).map(([key,value]) => `${key === 'coins' ? '🪙' : key === 'gems' ? '💎' : '🗝️'} ${formatFa(value)}`).join(' · ');
+  openModal(`${event.emoji} ${event.name}`, `<div class="event-hero"><span>${event.emoji}</span><h3>${event.name}</h3><p>${event.description}</p><b>${rewards}</b></div><div class="shop-note">رویدادهای فرهنگی نوروز و شب یلدا، پاداش ورود و بازگشت به غذامذا را فراهم می‌کنند.</div>`, { action: 'event', footer: `<button class="primary-btn full-btn" data-action="claim-event" ${claimed ? 'disabled' : ''}>${claimed ? 'جایزه دریافت شده' : 'دریافت جایزه رویداد'}</button>` });
 }
 function renderAchievements() {
   const rows = [
     { type: 'merges', title: 'هنرمند ادغام', desc: 'تعداد ادغام‌های موفق', current: state.merges, targets: [10,30,75,150], prizes: [2,4,8,12] },
-    { type: 'orders', title: 'همسایه مهربان', desc: 'سفارش‌های تکمیل‌شده', current: state.ordersDone, targets: [5,20,50,100], prizes: [2,5,10,15] },
+    { type: 'orders', title: 'مشتری‌نواز', desc: 'سفارش‌های تکمیل‌شده', current: state.ordersDone, targets: [5,20,50,100], prizes: [2,5,10,15] },
     { type: 'chests', title: 'شکارچی گنج', desc: 'صندوقچه‌های بازشده', current: state.chestsOpened, targets: [3,10,25,60], prizes: [2,5,10,15] },
   ];
   const cards = rows.map((row) => {
@@ -572,7 +569,7 @@ function renderAchievements() {
     const progress = tier ? Math.min(100, row.current / tier * 100) : 100;
     return `<article class="achievement-card"><div class="achievement-top"><span>🏅 ${row.title}</span><span>💎 ${row.prizes[claimed] ?? 'تمام'}</span></div><p>${row.desc}: ${formatFa(row.current)} ${tier ? `/ ${formatFa(tier)}` : '— تکمیل شده'}</p><div class="achievement-progress"><i style="width:${progress}%"></i></div><button data-action="claim-achievement" data-type="${row.type}" ${ready ? '' : 'disabled'}>${ready ? 'دریافت الماس' : tier ? 'در حال پیشرفت' : 'همه مراحل دریافت شد'}</button></article>`;
   }).join('');
-  const statues = Object.entries(CHAINS).map(([chain, data]) => `<article class="achievement-card collection-card"><div class="achievement-top"><span>${data.icon} ${data.name}</span><span>${state.collections?.[chain] ? '🏛️ یادگاری باز شد' : '🔒 در انتظار'}</span></div><p>${state.collections?.[chain] ? 'نماد این زنجیره برای همیشه در شهرک ثبت شده است.' : `برای تکمیل این مجموعه، آیتم سطح ${formatFa(data.items.length)} را با ادغام بساز.`}</p><div class="chain-steps">${data.items.map((row, i) => `<span class="${state.collections?.[chain] || state.board.some(x => x?.chain === chain && x.level >= i+1) || state.inventory.some(x => x?.chain === chain && x.level >= i+1) ? 'seen' : ''}" title="${row[1]}">${row[2]}</span>`).join('')}</div></article>`).join('');
+  const statues = Object.entries(CHAINS).map(([chain, data]) => `<article class="achievement-card collection-card"><div class="achievement-top"><span>${data.icon} ${data.name}</span><span>${state.collections?.[chain] ? '⭐ مجموعه کامل شد' : '🔒 در انتظار'}</span></div><p>${state.collections?.[chain] ? 'این زنجیره محصول برای همیشه در منوی غذامذا ثبت شده.' : `برای تکمیل این مجموعه، محصول سطح ${formatFa(data.items.length)} را با ادغام بساز.`}</p><div class="chain-steps">${data.items.map((row, i) => `<span class="${state.collections?.[chain] || state.board.some(x => x?.chain === chain && x.level >= i+1) || state.inventory.some(x => x?.chain === chain && x.level >= i+1) ? 'seen' : ''}" title="${row[1]}">${row[2]}</span>`).join('')}</div></article>`).join('');
   openModal('دستاوردها و مجموعه‌ها', `<div class="achievement-list">${cards}${statues}</div>`, { action: 'achievements' });
 }
 function renderSeason() {
@@ -580,18 +577,18 @@ function renderSeason() {
   const free = Array.from({length:10}, (_,i) => i+1).map((tier) => {
     const ready = state.season.xp >= tier * 120;
     const claimed = state.season.claimedFree.includes(tier);
-    return `<article class="season-tier ${ready ? 'ready' : ''}"><span>مرحله ${formatFa(tier)}</span><b>💵 ${formatFa(25_000 + tier * 5_000)}</b><small>${formatFa(tier * 120)} تجربه</small><button data-action="season-claim" data-tier="${tier}" ${!ready || claimed ? 'disabled' : ''}>${claimed ? 'دریافت شد' : ready ? 'دریافت' : 'قفل'}</button></article>`;
+    return `<article class="season-tier ${ready ? 'ready' : ''}"><span>مرحله ${formatFa(tier)}</span><b>🪙 ${formatFa(45_000 + tier * 8_000)}</b><small>${formatFa(tier * 120)} تجربه</small><button data-action="season-claim" data-tier="${tier}" ${!ready || claimed ? 'disabled' : ''}>${claimed ? 'دریافت شد' : ready ? 'دریافت' : 'قفل'}</button></article>`;
   }).join('');
   const premium = Array.from({length:10}, (_,i) => i+1).map((tier) => { const ready=state.season.xp>=tier*120; const claimed=state.season.claimedPremium.includes(tier); return `<article class="season-tier premium-tier ${ready?'ready':''}"><span>ویژه ${formatFa(tier)}</span><b>💎 ۳ الماس</b><small>${formatFa(tier*120)} تجربه</small><button data-action="season-premium-claim" data-tier="${tier}" ${!state.season.premium||!ready||claimed?'disabled':''}>${claimed?'دریافت شد':ready&&state.season.premium?'دریافت':'قفل'}</button></article>`; }).join('');
-  const body = `<div class="season-summary"><span>🌸</span><div><b>گذر فصل شهرک</b><small>روز ${formatFa(progress.day)} از ۲۸ · ${formatFa(progress.xp)} تجربه فصلی · مرحله ${formatFa(progress.tier)} از ۱۰</small><div class="achievement-progress"><i style="width:${Math.min(100, progress.xp / 1200 * 100)}%"></i></div></div></div><div class="season-grid">${free}${state.season.premium?premium:''}</div><div class="premium-track">${state.season.premium?'مسیر ویژه فعاله؛ هر مرحله ۳ الماس و در مرحله آخر یک پوسته طلایی می‌گیری.':'مسیر ویژه به‌زودی در دسترس قرار می‌گیره.'}</div>`;
+  const body = `<div class="season-summary"><span>🌸</span><div><b>گذر فصل غذامذا</b><small>روز ${formatFa(progress.day)} از ۲۸ · ${formatFa(progress.xp)} تجربه فصلی · مرحله ${formatFa(progress.tier)} از ۱۰</small><div class="achievement-progress"><i style="width:${Math.min(100, progress.xp / 1200 * 100)}%"></i></div></div></div><div class="season-grid">${free}${state.season.premium?premium:''}</div><div class="premium-track">${state.season.premium?'مسیر ویژه فعاله؛ هر مرحله ۳ الماس و در مرحله آخر یک پوسته طلایی می‌گیری.':'مسیر ویژه به‌زودی در دسترس قرار می‌گیره.'}</div>`;
   openModal('گذر فصل', body, { action: 'season' });
 }
 function renderMarket() {
   const cards = Object.entries(CHAINS).filter(([chain]) => CHAINS[chain].unlockLevel <= state.level).map(([chain, info]) => {
     const price = baseItemPrice(state, chain);
-    return `<article class="shop-card"><div class="shop-art">${itemPicture({chain, level:1}, "market-item-art")}</div><b>${info.name}</b><small>یک آیتم سطح اول برای شروع زنجیره</small><div class="price"><span class="money-phrase">💵 ${formatCashHud(price)}&nbsp;تومان</span></div><button data-action="buy-base" data-chain="${chain}" ${state.coins < price || boardSpace(state) <= 0 ? 'disabled' : ''}>خرید آیتم پایه</button></article>`;
+    return `<article class="shop-card"><div class="shop-art">${itemPicture({chain, level:1}, "market-item-art")}</div><b>${info.name}</b><small>یک ماده اولیه برای شروع زنجیره</small><div class="price"><span class="money-phrase">🪙 ${formatCashHud(price)}&nbsp;تومان</span></div><button data-action="buy-base" data-chain="${chain}" ${state.coins < price || boardSpace(state) <= 0 ? 'disabled' : ''}>خرید ماده اولیه</button></article>`;
   }).join('');
-  openModal('مغازه کوچک داخل تخته', `<p class="shop-note" style="margin-top:0">برای تکمیل سفارش‌ها یا شروع یک زنجیره تازه، آیتم پایه را با تومان بخر. اگر تخته پر باشد، ابتدا فضا باز کن.</p><div class="shop-grid">${cards}</div>`, { action: 'market' });
+  openModal('بازار مواد اولیه', `<p class="shop-note" style="margin-top:0">برای شروع سریع‌تر یک دستور، ماده اولیه پایه رو با تومان بخر. خرید اختیاریه؛ همه زنجیره‌ها رو با تولید و ادغام هم می‌تونی کامل کنی. اگر تخته پر باشد، ابتدا فضا باز کن.</p><div class="shop-grid">${cards}</div>`, { action: 'market' });
 }
 function renderSettings() {
   const body = `<div class="settings-list">
@@ -603,7 +600,7 @@ function renderSettings() {
     <button class="secondary-btn full-btn" data-action="player-name-edit">تغییر نام بازیکن</button><button class="secondary-btn full-btn" data-action="tutorial-restart">🎓 آموزش دوباره</button>
     <button class="secondary-btn full-btn" data-action="preview-audio">پخش نمونه صداها</button>
     <button class="secondary-btn full-btn" data-action="restore">بازیابی خریدها</button>
-    <button class="secondary-btn full-btn" data-action="terms">📜 قوانین استفاده از ویلاشهر</button>
+    <button class="secondary-btn full-btn" data-action="terms">📜 قوانین استفاده از غذامذا</button>
     <button class="secondary-btn full-btn" data-action="privacy">🔒 سیاست حفظ حریم خصوصی</button>
     <button class="secondary-btn full-btn" data-action="support">پشتیبانی و تماس با ما</button>
     <button class="secondary-btn full-btn" data-action="rate">امتیاز دادن به بازی</button>
@@ -613,43 +610,44 @@ function renderSettings() {
 }
 function renderLegalDocument(kind) {
   const isPrivacy = kind === 'privacy';
-  const title = isPrivacy ? 'سیاست حفظ حریم خصوصی ویلاشهر' : 'قوانین استفاده از ویلاشهر';
+  const title = isPrivacy ? 'سیاست حفظ حریم خصوصی غذامذا' : 'قوانین استفاده از غذامذا';
   const body = isPrivacy ? `
     <article class="legal-document">
-      <p class="legal-lead">این سند توضیح می‌دهد نسخه فعلی ویلاشهر چه اطلاعاتی را روی دستگاه نگه می‌دارد و امکانات آن چگونه از داده‌های شما استفاده می‌کنند.</p>
+      <p class="legal-lead">این سند توضیح می‌دهد نسخه فعلی غذامذا چه اطلاعاتی را روی دستگاه نگه می‌دارد و امکانات آن چگونه از داده‌های شما استفاده می‌کنند.</p>
       <h3>۱. ناشر و راه ارتباطی</h3><p>نام مالک یا ناشر: <b>[نام شخص یا شخصیت حقوقی مالک بازی تکمیل شود]</b></p><p>راه ارتباطی رسمی و درخواست‌های حریم خصوصی: <b>[نشانی ایمیل یا راه ارتباطی رسمی تکمیل شود]</b></p>
-      <h3>۲. اطلاعات ذخیره‌شده</h3><p>در نسخه فعلی، نام بازیکن، سطح، پول و الماس بازی، آیتم‌ها، سفارش‌ها، تنظیمات، وضعیت آموزش و تصویر پروفایل در فضای ذخیره‌سازی محلی برنامه روی همان دستگاه نگهداری می‌شوند. حساب کاربری و همگام‌سازی ابری در این نسخه فعال نیست.</p>
+      <h3>۲. اطلاعات ذخیره‌شده</h3><p>در نسخه فعلی، نام بازیکن، سطح، پول و الماس بازی، محصول‌ها، سفارش‌ها، تنظیمات، وضعیت آموزش و تصویر پروفایل در فضای ذخیره‌سازی محلی برنامه روی همان دستگاه نگهداری می‌شوند. حساب کاربری و همگام‌سازی ابری در این نسخه فعال نیست.</p>
       <h3>۳. تصویر پروفایل و گالری</h3><p>برای انتخاب تصویر، فقط هنگام فشردن گزینه «انتخاب از گالری» پنجره انتخاب عکس سیستم باز می‌شود. بازی به‌صورت پیش‌فرض به کل گالری دسترسی نمی‌گیرد. تصویر انتخاب‌شده در برنامه کوچک و فشرده می‌شود و در حافظه محلی برنامه می‌ماند؛ در نسخه فعلی بارگذاری آن روی سرور بازی پیاده‌سازی نشده است.</p>
       <h3>۴. اعلان‌ها</h3><p>اعلان‌ها اختیاری‌اند و تنها پس از درخواست اجازه از سیستم‌عامل زمان‌بندی می‌شوند. یادآورها از قابلیت اعلان محلی دستگاه استفاده می‌کنند و به‌معنای عضویت در پیامک یا اعلان پوشِ سروری نیستند. امکان خاموش‌کردن اعلان‌ها در تنظیمات وجود دارد.</p>
       <h3>۵. اطلاعات دستگاه و تحلیل‌گرها</h3><p>در نسخه فعلی حساب کاربری، ابزار تحلیل رفتار، تبلیغات شخصی‌سازی‌شده یا ارسال گزارش بازی به سرور اختصاصی پیاده‌سازی نشده است. بازی برای اجرای محلی از WebView اندروید و فضای ذخیره‌سازی خود برنامه استفاده می‌کند.</p>
       <h3>۶. حذف اطلاعات</h3><p>با پاک‌کردن داده‌های برنامه یا حذف آن، اطلاعات محلی و تصویر پروفایل ممکن است از دستگاه حذف شوند. پیش از پاک‌کردن داده‌ها یا تعویض گوشی، فرض را بر قابل‌بازیابی‌نبودن ذخیره محلی بگذارید؛ نسخه فعلی پشتیبان ابری ندارد.</p>
-      <h3>۷. تغییرات این سند</h3><p>با اضافه‌شدن حساب آنلاین، درگاه پرداخت، آمارگیر یا سرویس شخص ثالث، این سند باید پیش از فعال‌سازی آن قابلیت‌ها بازبینی و به‌روزرسانی شود. نسخه: ۱.۳.۱ · تاریخ بازبینی: ۲۰ آذر ۱۴۰۵.</p>
+      <h3>۷. تغییرات این سند</h3><p>با اضافه‌شدن حساب آنلاین، درگاه پرداخت، آمارگیر یا سرویس شخص ثالث، این سند باید پیش از فعال‌سازی آن قابلیت‌ها بازبینی و به‌روزرسانی شود. نسخه: ۲.۰.۰ · تاریخ بازبینی: ۲۱ آذر ۱۴۰۵.</p>
     </article>` : `
     <article class="legal-document">
-      <p class="legal-lead">با نصب یا استفاده از ویلاشهر، این قوانین را می‌پذیرید. لطفاً پیش از ادامه، آن‌ها را بخوانید.</p>
-      <h3>۱. معرفی و مالکیت</h3><p>ویلاشهر یک بازی سرگرمیِ ادغام آیتم‌ها و آبادانی شهر است. نام، طراحی، تصاویر، صداها و کد بازی متعلق به مالک یا صاحبان مجوز آن است و استفاده خارج از مجوز قانونی مجاز نیست.</p><p>نام مالک یا ناشر: <b>[نام شخص یا شخصیت حقوقی مالک بازی تکمیل شود]</b></p>
+      <p class="legal-lead">با نصب یا استفاده از غذامذا، این قوانین را می‌پذیرید. لطفاً پیش از ادامه، آن‌ها را بخوانید.</p>
+      <h3>۱. معرفی و مالکیت</h3><p>غذامذا یک بازی سرگرمیِ ادغام مواد اولیه، آماده‌کردن سفارش مشتری‌ها و توسعه یک کافه‌رستوران ایرانی است. نام، طراحی، تصاویر، صداها و کد بازی متعلق به مالک یا صاحبان مجوز آن است و استفاده خارج از مجوز قانونی مجاز نیست.</p><p>نام مالک یا ناشر: <b>[نام شخص یا شخصیت حقوقی مالک بازی تکمیل شود]</b></p>
       <h3>۲. حساب و پیشرفت بازی</h3><p>در نسخه فعلی حساب آنلاین وجود ندارد و پیشرفت روی همان دستگاه ذخیره می‌شود. پاک‌کردن داده‌های برنامه، حذف برنامه یا تعویض دستگاه می‌تواند باعث از دست رفتن پیشرفت شود. انتقال یا بازیابی ابری در این نسخه تضمین نمی‌شود.</p>
       <h3>۳. رفتارهای ممنوع</h3><p>دستکاری غیرمجاز فایل‌ها یا ذخیره بازی با هدف تقلب، استفاده از نسخه مخرب یا دست‌کاری‌شده، ایجاد اختلال در عملکرد برنامه، نقض حقوق دیگران و استفاده غیرقانونی از محتوا ممنوع است. قابلیت‌های آنلاین و رقابتی تا زمان معرفی رسمی، فعال یا تضمین‌شده نیستند.</p>
-      <h3>۴. خریدهای درون‌برنامه‌ای</h3><p>در نسخه ۱.۳.۱ درگاه پرداخت و خرید واقعی فعال نیست. قیمت‌های پیشنهادی فروشگاه صرفاً برای نمایش هستند و نباید به‌عنوان پیشنهاد پرداخت یا رسید خرید تلقی شوند. هیچ وجهی از طریق این نسخه دریافت نمی‌شود. فعال‌سازی خرید در آینده نیازمند اعلام قیمت نهایی، روش پرداخت، شرایط تحویل و ضوابط بازپرداخت پیش از خرید خواهد بود.</p>
+      <h3>۴. خریدهای درون‌برنامه‌ای</h3><p>در نسخه ۲.۰.۰ درگاه پرداخت و خرید واقعی فعال نیست. قیمت‌های پیشنهادی فروشگاه صرفاً برای نمایش هستند و نباید به‌عنوان پیشنهاد پرداخت یا رسید خرید تلقی شوند. هیچ وجهی از طریق این نسخه دریافت نمی‌شود. فعال‌سازی خرید در آینده نیازمند اعلام قیمت نهایی، روش پرداخت، شرایط تحویل و ضوابط بازپرداخت پیش از خرید خواهد بود.</p>
       <h3>۵. محتوا و به‌روزرسانی</h3><p>ممکن است برای رفع خطا، بهبود تعادل بازی یا افزودن قابلیت‌ها، نسخه‌های تازه منتشر شود. تغییرات اقتصادی یا محتوایی ممکن است بر شیوه پیشرفت اثر بگذارد؛ با این حال تلاش می‌شود ذخیره‌های قبلی تا حد فنی ممکن حفظ شوند.</p>
       <h3>۶. مسئولیت و دسترس‌پذیری</h3><p>بازی در نسخه فعلی عمدتاً به‌صورت محلی اجرا می‌شود. مالک تلاش می‌کند برنامه پایدار باشد، اما سازگاری با همه دستگاه‌ها و بازیابی داده‌های حذف‌شده تضمین نمی‌شود. بازیکن باید از اطلاعات دستگاه خود مراقبت کند.</p>
       <h3>۷. پشتیبانی و حل اختلاف</h3><p>راه ارتباطی رسمی پشتیبانی: <b>[نشانی ایمیل یا راه ارتباطی رسمی تکمیل شود]</b>. مقررات لازم‌الاجرا و حقوق آمره مصرف‌کننده بر مفاد این متن مقدم هستند. این متن باید پیش از انتشار تجاری با مشخصات واقعی مالک و مشاوره حقوقی تطبیق داده شود.</p>
-      <h3>۸. به‌روزرسانی قوانین</h3><p>نسخه: ۱.۳.۱ · تاریخ بازبینی: ۲۰ آذر ۱۴۰۵. در صورت تغییر اساسی قوانین، متن به‌روز در همین بخش نمایش داده می‌شود.</p>
+      <h3>۸. به‌روزرسانی قوانین</h3><p>نسخه: ۲.۰.۰ · تاریخ بازبینی: ۲۱ آذر ۱۴۰۵. در صورت تغییر اساسی قوانین، متن به‌روز در همین بخش نمایش داده می‌شود.</p>
     </article>`;
   openModal(title, body, { action: kind });
 }
 
 function renderHelp() {
-  const body = `<div class="help-list"><p class="help-intro">سلام! برای ساختن شهرک، آیتم‌ها را ترکیب کن، سفارش مشتری‌ها را انجام بده و با جایزه‌ها منطقه‌ها را بازسازی کن. برای دیدن دوباره آموزش قدم‌به‌قدم، از تنظیمات گزینه «آموزش دوباره» را انتخاب کن.</p>
-    <details open><summary>۱) چطور آیتم‌ها را ترکیب کنم؟</summary><p>دو آیتم کاملاً یکسان را روی هم بکش. اگر کشیدن سخت بود، یک آیتم را لمس کن و بعد همتای آن را بزن. یک آیتم با سطح بالاتر می‌سازی. برای ادغام، انرژی لازم نیست.</p></details>
-    <details><summary>۲) کارگاه‌ها چطور کار می‌کنند؟</summary><p>کارگاه‌ها به‌مرور و خودکار محصول می‌سازند. وقتی عبارت «آیتم آماده» را دیدی، دکمه دریافت را بزن تا محصول وارد تخته شود. هر کارگاه تا چهار محصول نگه می‌دارد.</p></details>
-    <details><summary>۳) سفارش‌ها را از کجا انجام بدهم؟</summary><p>از نوار پایین، سفارش‌ها را باز کن. آیتم‌های خواسته‌شده را با کارگاه و ادغام بساز؛ سپس تحویل بده تا پول و تجربه بگیری.</p></details>
-    <details><summary>۴) اگر تخته پر شد چه کنم؟</summary><p>آیتم‌های اضافه را به انبار بفرست، آیتم‌های همسان را ادغام کن یا سفارش‌ها را تحویل بده. در صورت نیاز می‌توانی از دکمه گسترش تخته، خانه‌های بیشتری بخری.</p></details>
-    <details><summary>کلیدها چه فرقی دارند؟</summary><p>کلید برنزی برای صندوقچه چوبی، نقره‌ای برای صندوقچه سطح میانی و شیشه‌ای برای صندوقچه لوکس با آیتم سطح بالا استفاده می‌شود.</p></details>
-    <details><summary>۵) توان کمکی چیست؟</summary><p>توان فقط برای کارهای کمکی مثل مرتب‌سازی یا جمع‌آوری یک‌جای محصولات است. تمام شدن آن جلوی ادغام دستی یا دریافت تکی محصول را نمی‌گیرد.</p></details>
-    <details><summary>۶) بازی و پیشرفت من کجا ذخیره می‌شود؟</summary><p>پیشرفت بازی روی همین دستگاه ذخیره می‌شود. پاک کردن داده‌های برنامه ممکن است ذخیره را حذف کند. حساب کاربری و ذخیره ابری هنوز متصل نیست.</p></details>
+  const body = `<div class="help-list"><p class="help-intro">به غذامذا خوش اومدی! اینجا مدیر یه کافه‌رستوران ایرانی هستی. مواد اولیه رو از ایستگاه‌ها بگیر، محصول‌های هم‌نوع رو ادغام کن، سفارش مشتری‌ها رو آماده کن و کم‌کم بخش‌های تازه‌ای به کافه اضافه کن.</p>
+    <details open><summary>۱) چطور مواد و محصولات رو ترکیب کنم؟</summary><p>دو محصول کاملاً یکسان و هم‌سطح رو روی هم بکش. مثلاً دو دونه قهوه آسیاب‌شده با هم ترکیب می‌شن و محصول مرحله بعد رو می‌سازن. اگه کشیدن سخت بود، اول یک محصول رو لمس کن و بعد همتاش رو انتخاب کن. ادغام دستی رایگانه.</p></details>
+    <details><summary>۲) ایستگاه‌های آماده‌سازی چه کار می‌کنن؟</summary><p>هر ایستگاه محصول زنجیره خودش رو به‌مرور تولید می‌کنه: آسیاب و اسپرسو، قنادی، گریل کباب، چای و دمنوش، آشپزخونه غذای ایرانی و بار شیک. وقتی محصول آماده شد، دکمه دریافت رو بزن؛ هر ایستگاه تا چهار محصول نگه می‌داره.</p></details>
+    <details><summary>۳) چطور سفارش مشتری رو آماده کنم؟</summary><p>از نوار پایین وارد «مشتری‌ها» شو. هر سفارش، نام محصول و تعداد لازم رو نشون می‌ده. راه ساخت هم زیر هر محصول نوشته شده؛ دو محصول هم‌سطح رو ادغام کن تا به مرحله نهایی برسی. بعد سفارش رو تحویل بده و تومان و تجربه بگیر.</p></details>
+    <details><summary>۴) هر زنجیره چه محصولاتی داره؟</summary><p>قهوه از دانه و آسیاب تا اسپرسو و لاته پیش می‌ره؛ قنادی از آرد و مایه کیک تا شیرینی و چیزکیک؛ زنجیره کباب به چلوکباب می‌رسه؛ چای و دمنوش، سبزی و قورمه‌سبزی و انواع شیک هم هرکدوم دستور و ایستگاه مخصوص خودشون رو دارن. جزئیات کامل توی دانشنامه محصول‌هاست.</p></details>
+    <details><summary>۵) اگر تخته پر شد چه کنم؟</summary><p>محصول‌های اضافه رو به انبار منتقل کن، محصول‌های همسان رو ادغام کن یا سفارش‌های آماده رو تحویل بده. می‌تونی از گزینه گسترش تخته هم خانه‌های بیشتری باز کنی.</p></details>
+    <details><summary>۶) تومان‌های بازی چطور به دست میان؟</summary><p>درآمد اصلی از تحویل سفارش‌هاست. قیمت و پاداش‌ها برای حال‌وهوای منوهای امروز کافه‌رستوران‌های ایران تنظیم شده؛ سفارش‌های بزرگ‌تر و چندبخشی معمولاً پاداش بیشتری دارن. خرید ماده اولیه فقط یک راه میان‌بُره.</p></details>
+    <details><summary>۷) توان کمکی چیه؟</summary><p>توان فقط برای مرتب‌سازی تخته و جمع‌آوری یک‌جای محصولات آماده مصرف می‌شه. تموم شدنش جلوی ادغام دستی یا دریافت تکی محصول رو نمی‌گیره و هر پنج دقیقه یک واحدش خودکار برمی‌گرده.</p></details>
+    <details><summary>۸) پیشرفت بازی کجا ذخیره می‌شه؟</summary><p>پیشرفت، سفارش‌ها و محصول‌ها روی همین دستگاه ذخیره می‌شن. پاک‌کردن داده‌های برنامه ممکنه ذخیره رو حذف کنه؛ حساب کاربری و پشتیبان ابری هنوز فعال نیست.</p></details>
   </div>`;
-  openModal('راهنمای بازی', body, { action: 'help' });
+  openModal('راهنمای غذامذا', body, { action: 'help' });
 }
 const PROFILE_AVATARS = [
   ['boy-child','پسربچه'], ['girl-child','دختربچه'], ['boy-teen','پسر نوجوان'], ['girl-teen','دختر نوجوان'],
@@ -664,21 +662,21 @@ function getAvatarSrc() {
 function renderProfile() {
   const region = currentRegion();
   const avatarOptions = PROFILE_AVATARS.map(([id,label]) => `<button type="button" class="avatar-choice ${!state.profile?.photoData && state.profile?.avatarId === id ? 'selected' : ''}" data-action="select-avatar" data-avatar-id="${id}" aria-pressed="${!state.profile?.photoData && state.profile?.avatarId === id}"><img src="assets/avatars/${id}.webp" alt="${label}" loading="lazy"><small>${label}</small></button>`).join('');
-  const body = `<div class="profile-summary"><span class="profile-avatar"><img src="${getAvatarSrc()}" alt="تصویر پروفایل"></span><div><b>${escapeHtml(playerName() || 'سازنده شهرک')}</b><small>سطح ${formatFa(state.level)} · ${formatFa(state.xp)} / ${formatFa(xpToNext(state.level))} تجربه</small><small>${region.name}</small></div></div>
+  const body = `<div class="profile-summary"><span class="profile-avatar"><img src="${getAvatarSrc()}" alt="تصویر پروفایل"></span><div><b>${escapeHtml(playerName() || 'مدیر غذامذا')}</b><small>مدیر غذامذا · سطح ${formatFa(state.level)} · ${formatFa(state.xp)} / ${formatFa(xpToNext(state.level))} تجربه</small><small>${region.name}</small></div></div>
     <section class="profile-editor"><div class="section-heading"><div><h3>تصویر پروفایل</h3><small>یکی از شخصیت‌ها را انتخاب کن یا عکس دلخواهت را از گالری بردار.</small></div></div>
       <div class="avatar-grid">${avatarOptions}</div>
       <input id="profile-photo-input" class="visually-hidden-file" type="file" accept="image/*" aria-label="انتخاب عکس از گالری">
       <div class="profile-photo-actions"><button type="button" class="secondary-btn" data-action="choose-avatar-photo">🖼️ انتخاب از گالری</button><button type="button" class="secondary-btn" data-action="reset-avatar">بازگشت به آواتار</button></div>
       <small class="profile-storage-note">تصویر انتخابی پس از کوچک‌سازی، فقط روی همین دستگاه ذخیره می‌شود و به سرور ارسال نمی‌شود.</small>
     </section>
-    <div class="stat-grid"><div class="stat-card"><small>ادغام موفق</small><b>${formatFa(state.merges)}</b></div><div class="stat-card"><small>سفارش تکمیل‌شده</small><b>${formatFa(state.ordersDone)}</b></div><div class="stat-card"><small>صندوقچه بازشده</small><b>${formatFa(state.chestsOpened)}</b></div><div class="stat-card"><small>مناطق بازسازی‌شده</small><b>${formatFa(state.regionsCompleted)}</b></div><div class="stat-card"><small>پول به‌دست‌آمده</small><b><span class="money-phrase">${formatCashHud(state.stats.totalCoinsEarned)}&nbsp;تومان</span></b></div><div class="stat-card"><small>آیتم ساخته‌شده</small><b>${formatFa(state.stats.totalItemsMade)}</b></div></div>`;
+    <div class="stat-grid"><div class="stat-card"><small>ادغام موفق</small><b>${formatFa(state.merges)}</b></div><div class="stat-card"><small>سفارش تکمیل‌شده</small><b>${formatFa(state.ordersDone)}</b></div><div class="stat-card"><small>صندوقچه بازشده</small><b>${formatFa(state.chestsOpened)}</b></div><div class="stat-card"><small>بخش‌های راه‌اندازی‌شده</small><b>${formatFa(state.regionsCompleted)}</b></div><div class="stat-card"><small>پول به‌دست‌آمده</small><b><span class="money-phrase">${formatCashHud(state.stats.totalCoinsEarned)}&nbsp;تومان</span></b></div><div class="stat-card"><small>محصول ساخته‌شده</small><b>${formatFa(state.stats.totalItemsMade)}</b></div></div>`;
   openModal('پروفایل بازیکن', body, { action: 'profile' });
 }
 function showLevelUps(levelUps) {
   if (!levelUps?.length) return;
   playTone('levelup');
   const rewards = levelUps.map((x) => `سطح ${formatFa(x.level)}: ${moneyPhrase(x.coins)} و ${formatFa(x.gems)} الماس`).join('<br>');
-  openModal('یک قدم به شهرک زیباتر!', `<div class="levelup-hero">🎉<b>آفرین! سطح جدید باز شد.</b><p>${rewards}</p><small>با بالا رفتن سطح، زنجیره‌های تازه و امکانات بیشتری در دسترس قرار می‌گیرند.</small></div>`, { footer: '<button class="primary-btn full-btn" data-action="close">ادامه</button>' });
+  openModal('غذامذا یه قدم حرفه‌ای‌تر شد!', `<div class="levelup-hero">🎉<b>آفرین! سطح غذامذا بالاتر رفت.</b><p>${rewards}</p><small>با بالا رفتن سطح، زنجیره‌های تازه و امکانات بیشتری در دسترس قرار می‌گیرند.</small></div>`, { footer: '<button class="primary-btn full-btn" data-action="close">ادامه</button>' });
 }
 function handleBoardTap(index) {
   const clicked = state.board[index];
@@ -699,12 +697,12 @@ function handleBoardTap(index) {
     lastMergedCell = -1;
     const info = itemInfo(result.item);
     toast(`ادغام موفق! ${info.name} ساخته شد.`, 'gold');
-    if (result.collectionUnlocked) toast('مجموعه کامل شد؛ یادگاری تازه‌ای برای شهرک باز شد! 🏛️', 'gold');
+    if (result.collectionUnlocked) toast('مجموعه کامل شد؛ نشان تازه‌ای به مجموعه غذامذا اضافه شد! ⭐', 'gold');
     if (result.levelUps.length) showLevelUps(result.levelUps);
   } else {
     selectedBoardIndex = index; renderBoard();
-    if (result.reason === 'different') { playTone('fail'); toast('برای ادغام، دو آیتم هم‌نوع و هم‌سطح لازم است.'); }
-    if (result.reason === 'max') toast('این آیتم به بالاترین سطح زنجیره رسیده است.');
+    if (result.reason === 'different') { playTone('fail'); toast('برای ادغام، دو محصول هم‌نوع و هم‌سطح لازم است.'); }
+    if (result.reason === 'max') toast('این محصول به بالاترین سطح زنجیره رسیده است.');
   }
 }
 function handleBoardDrop(from, to) {
@@ -720,12 +718,12 @@ function handleBoardDrop(from, to) {
     playTone('merge', result.item.level); render();
     lastMergedCell = -1;
     toast(`ادغام موفق! ${itemInfo(result.item).name} ساخته شد.`, 'gold');
-    if (result.collectionUnlocked) toast('مجموعه کامل شد؛ یادگاری تازه‌ای برای شهرک باز شد! 🏛️', 'gold');
+    if (result.collectionUnlocked) toast('مجموعه کامل شد؛ نشان تازه‌ای به مجموعه غذامذا اضافه شد! ⭐', 'gold');
     if (result.levelUps.length) showLevelUps(result.levelUps);
   } else {
     renderBoard();
-    if (result.reason === 'different') { playTone('fail'); toast('این دو آیتم قابل ادغام نیستند.'); }
-    if (result.reason === 'max') toast('این آیتم به بالاترین سطح زنجیره رسیده است.');
+    if (result.reason === 'different') { playTone('fail'); toast('این دو محصول قابل ادغام نیستند.'); }
+    if (result.reason === 'max') toast('این محصول به بالاترین سطح زنجیره رسیده است.');
   }
 }
 function rerenderCurrentModal() {
@@ -752,7 +750,7 @@ function suggestStore(currency, context) {
   const premium = currency === 'gems';
   const body = premium
     ? `<p>برای این میان‌بُر به الماس بیشتری نیاز داری. می‌تونی فعلاً با سفارش‌ها و جایزه‌ها الماس جمع کنی یا بسته‌های فروشگاه رو ببینی.</p><div class="mission-tip">خرید واقعی هنوز فعال نشده؛ هیچ مبلغی از حسابت کم نمی‌شه.</div>`
-    : `<p>برای ${context || 'این کار'} کمی تومان کم داری. سفارش‌های مشتری‌ها و فروش آیتم‌های اضافه، راه اصلی و منصفانه‌ی جمع‌کردن پوله.</p><div class="mission-tip">اگر دوست داشتی، بسته‌های فروشگاه رو هم ببین؛ خرید واقعی هنوز فعال نیست.</div>`;
+    : `<p>برای ${context || 'این کار'} کمی تومان کم داری. سفارش‌های مشتری‌ها و فروش محصول‌های اضافه، راه اصلی و منصفانه‌ی جمع‌کردن پوله.</p><div class="mission-tip">اگر دوست داشتی، بسته‌های فروشگاه رو هم ببین؛ خرید واقعی هنوز فعال نیست.</div>`;
   openModal('یه میان‌بُر کوچولو؟ ✨', body, { action: 'shop-nudge', footer: '<button class="secondary-btn" data-action="close">ادامه بازی</button><button class="primary-btn" data-action="shop">دیدن فروشگاه</button>' });
 }
 
@@ -770,7 +768,7 @@ function runAction(action, target) {
     case 'warehouse-sort': warehouseSort = target.dataset.sort; renderWarehouse(); break;
     case 'settings': renderSettings(); break;
     case 'help': renderHelp(); break;
-    case 'stamina-help': openModal('توان کمکی چیست؟', `<div class="help-list"><p>توان کمکی برای دو کار مصرف می‌شود: <b>مرتب‌سازی تخته</b> و <b>جمع‌آوری یک‌جای محصولات آماده کارگاه‌ها</b>.</p><div class="mission-requirement"><span>ظرفیت ذخیره</span><b>۵ واحد</b></div><div class="mission-requirement"><span>بازیابی خودکار</span><b>۱ واحد در هر ۵ دقیقه</b></div><p>ادغام دستی و دریافت محصول از هر کارگاه به‌صورت جداگانه رایگان است. پس از مصرف، لازم نیست کاری انجام بدهی؛ زمان‌سنج به‌طور خودکار توان را برمی‌گرداند.</p></div>`, { action: 'stamina-help' }); break;
+    case 'stamina-help': openModal('توان کمکی چیه؟', `<div class="help-list"><p>توان کمکی برای دو کار مصرف می‌شه: <b>مرتب‌کردن تخته</b> و <b>جمع‌آوری یک‌جای محصولات آماده ایستگاه‌ها</b>.</p><div class="mission-requirement"><span>ظرفیت ذخیره</span><b>۵ واحد</b></div><div class="mission-requirement"><span>بازیابی خودکار</span><b>۱ واحد در هر ۵ دقیقه</b></div><p>ادغام دستی و دریافت محصول از هر ایستگاه به‌صورت جداگانه رایگان است. پس از مصرف، لازم نیست کاری انجام بدهی؛ زمان‌سنج به‌طور خودکار توان را برمی‌گرداند.</p></div>`, { action: 'stamina-help' }); break;
     case 'tutorial-next': clearTutorialHighlight(); state.tutorial.paused = false; state.tutorial.step += 1; saveState(); renderTutorialStep(); break;
     case 'tutorial-pause': clearTutorialHighlight(); state.tutorial.paused = true; saveState(); closeModal(); toast('آموزش مکث شد؛ هر زمان خواستی از تنظیمات دوباره اجراش کن.'); break;
     case 'tutorial-skip': clearTutorialHighlight(); state.tutorial.completed = true; state.tutorial.paused = false; state.tutorial.step = 0; saveState(); closeModal(); toast('هر زمان خواستی از تنظیمات، آموزش را دوباره اجرا کن.'); break;
@@ -780,7 +778,7 @@ function runAction(action, target) {
       state.settings.notificationAsked = true;
       const granted = Boolean(window.VillaShahrAndroid?.requestNotifications?.());
       state.settings.notifications = true; saveState(); closeModal();
-      toast(granted ? 'اعلان‌های ویلاشهر فعال شد؛ فقط خبرهای مهم رو می‌فرستیم.' : 'درخواست اجازه اعلان نمایش داده شد؛ اگر اجازه بدی خبرت می‌کنیم.', 'gold');
+      toast(granted ? 'اعلان‌های غذامذا فعال شد؛ فقط خبرهای مهم رو می‌فرستیم.' : 'درخواست اجازه اعلان نمایش داده شد؛ اگر اجازه بدی خبرت می‌کنیم.', 'gold');
       if (!state.tutorial.completed && !state.tutorial.paused) setTimeout(() => startTutorial(false), 250);
       break;
     }
@@ -806,7 +804,7 @@ function runAction(action, target) {
       toast(`خوش اومدی ${name} جان! 🌷`, 'gold');
       if (!state.settings.notificationAsked && window.VillaShahrAndroid?.requestNotifications) {
         setTimeout(() => {
-          openModal('خبرهای خوب ویلاشهر 🔔', '<div class="help-list"><p>دوست داری وقتی کارگاه‌ها محصولشون رو آماده کردن یا هدیه روزانه منتظرته، بهت خبر بدیم؟ اعلان‌ها فقط برای اتفاق‌های مهم و با اجازه خودت فرستاده می‌شن.</p></div>', { action: 'notification-consent', footer: '<button class="secondary-btn" data-action="notifications-later">فعلاً نه</button><button class="primary-btn" data-action="notifications-enable">آره، خبرم کن</button>' });
+          openModal('خبرهای خوب غذامذا 🔔', '<div class="help-list"><p>دوست داری وقتی ایستگاه‌های آماده‌سازی محصولشون رو آماده کردن یا هدیه روزانه منتظرته، بهت خبر بدیم؟ اعلان‌ها فقط برای اتفاق‌های مهم و با اجازه خودت فرستاده می‌شن.</p></div>', { action: 'notification-consent', footer: '<button class="secondary-btn" data-action="notifications-later">فعلاً نه</button><button class="primary-btn" data-action="notifications-enable">آره، خبرم کن</button>' });
         }, 220);
       } else if (!state.tutorial.completed && !state.tutorial.paused) setTimeout(() => startTutorial(false), 350);
       break;
@@ -819,8 +817,8 @@ function runAction(action, target) {
     case 'achievements': renderAchievements(); break;
     case 'spawn': {
       const result = spawnFromGenerator(state, target.dataset.chain);
-      if (!result.ok) { if (result.reason === 'full') playTone('fail'); toast(result.reason === 'full' ? 'تخته پر است؛ ابتدا کمی فضا باز کن.' : 'هنوز آیتم آماده‌ای وجود ندارد.'); }
-      else { playTone('coin'); toast('یک آیتم تازه دریافت شد.'); }
+      if (!result.ok) { if (result.reason === 'full') playTone('fail'); toast(result.reason === 'full' ? 'تخته پر است؛ ابتدا کمی فضا باز کن.' : 'هنوز محصول آماده‌ای وجود ندارد.'); }
+      else { playTone('coin'); toast('یک محصول تازه به تخته اضافه شد.'); }
       render(); rerenderCurrentModal(); break;
     }
     case 'speed-generator': {
@@ -831,29 +829,29 @@ function runAction(action, target) {
     }
     case 'collect-all': {
       const result = collectAllGenerators(state);
-      if (!result.ok) toast(result.reason === 'stamina' ? 'توان کمکی تمام شده؛ کمی بعد دوباره امتحان کن.' : result.reason === 'full' ? 'تخته پر است.' : 'هنوز تولیدکننده‌ای آماده نیست.');
-      else { toast(`${formatFa(result.made)} آیتم جمع‌آوری شد.`); playTone('coin'); }
+      if (!result.ok) toast(result.reason === 'stamina' ? 'توان کمکی تموم شده؛ کمی بعد دوباره امتحان کن.' : result.reason === 'full' ? 'تخته پر است.' : 'هنوز تولیدکننده‌ای آماده نیست.');
+      else { toast(`${formatFa(result.made)} محصول از ایستگاه‌ها جمع شد.`); playTone('coin'); }
       render(); break;
     }
     case 'deliver': {
       const result = fulfillOrder(state, target.dataset.id);
-      if (!result.ok) toast('آیتم‌های سفارش هنوز کامل نیستند.');
+      if (!result.ok) toast('همه محصولات سفارش هنوز آماده نیستن.');
       else {
         animateCoinFlight(target); playTone('order'); render(); renderOrders();
-        toast(`سفارش انجام شد؛ ${formatCashHud(result.reward.coins)} تومان دریافت کردی.`, 'gold');
+        toast(`سفارش با موفقیت تحویل شد؛ ${formatCashHud(result.reward.coins)} تومان به دخل غذامذا اضافه شد.`, 'gold');
         if (result.levelUps.length) showLevelUps(result.levelUps);
         if (result.completedRegion) {
-          if (result.completedGame) toast('تبریک! هر شش منطقه شهرک آباد شد! 🏰');
-          else if (result.completedCycle) toast(`قصر دوباره بازسازی شد؛ پاداش ویژه دوره دریافت کردی! 🏰`);
-          else toast('یک منطقه تازه برای آبادانی باز شد!');
+          if (result.completedGame) toast('تبریک! همه بخش‌های غذامذا راه‌اندازی شد؛ حالا صاحب یه کافه‌رستوران حسابی هستی! 🏆');
+          else if (result.completedCycle) toast(`شعبه ویژه دوباره ارتقا پیدا کرد؛ پاداش دوره‌ای هم مال توئه! 🏆`);
+          else toast('یک بخش تازه برای راه‌اندازی غذامذا باز شد!');
         }
       }
       break;
     }
     case 'sort-board': {
       const result = sortBoard(state);
-      if (!result.ok) toast(result.reason === 'stamina' ? 'برای مرتب‌سازی به توان کمکی نیاز داری.' : 'آیتم کافی برای مرتب‌سازی وجود ندارد.');
-      else { selectedBoardIndex = null; toast(result.alreadySorted ? 'تخته از قبل مرتب شده؛ توان کمکی‌ات محفوظ موند.' : `${formatFa(result.count)} آیتم مرتب شد.`); if (result.consumed) playTone('tap'); }
+      if (!result.ok) toast(result.reason === 'stamina' ? 'برای مرتب‌سازی به توان کمکی نیاز داری.' : 'محصول کافی برای مرتب‌سازی وجود ندارد.');
+      else { selectedBoardIndex = null; toast(result.alreadySorted ? 'تخته از قبل مرتب شده؛ توان کمکی‌ات محفوظ موند.' : `${formatFa(result.count)} محصول مرتب شد.`); if (result.consumed) playTone('tap'); }
       render(); break;
     }
     case 'upgrade-board': {
@@ -865,20 +863,20 @@ function runAction(action, target) {
     }
     case 'move-to-warehouse': {
       const result = moveToWarehouse(state, Number(target.dataset.index));
-      if (!result.ok) toast(result.reason === 'full' ? 'انبار پر است.' : 'آیتمی برای انتقال وجود ندارد.');
-      else { selectedBoardIndex = null; toast('آیتم به انبار منتقل شد.'); render(); renderWarehouse(); }
+      if (!result.ok) toast(result.reason === 'full' ? 'انبار پر است.' : 'محصولی برای انتقال وجود ندارد.');
+      else { selectedBoardIndex = null; toast('محصول به انبار منتقل شد.'); render(); renderWarehouse(); }
       break;
     }
     case 'return-item': {
       const result = returnFromWarehouse(state, Number(target.dataset.index));
-      if (!result.ok) toast(result.reason === 'boardFull' ? 'تخته جا ندارد.' : 'آیتم پیدا نشد.');
-      else { toast('آیتم به تخته برگشت.'); render(); renderWarehouse(); }
+      if (!result.ok) toast(result.reason === 'boardFull' ? 'تخته جا ندارد.' : 'محصول پیدا نشد.');
+      else { toast('محصول به تخته برگشت.'); render(); renderWarehouse(); }
       break;
     }
     case 'open-chest': {
       const result = openChest(state, target.dataset.type);
       if (!result.ok) toast(result.reason === 'key' ? 'کلید مناسب نداری.' : 'برای باز کردن صندوقچه یک خانه خالی لازم است.');
-      else { playTone('chest'); render(); const reward = itemInfo(result.item); openModal('صندوقچه باز شد!', `<div class="chest-reveal ${target.dataset.type}"><div class="reveal-reward-art">${itemPicture(result.item, 'reward-item-art')}</div><div class="reveal-sparkles">✦ ✧ ✦ ✧ ✦</div><b>${reward.name}</b><small>یک آیتم سطح ${formatFa(reward.level)} به تخته اضافه شد.</small></div>`, { action: 'chests', footer: '<button class="primary-btn full-btn" data-action="chests">ادامه</button>' }); }
+      else { playTone('chest'); render(); const reward = itemInfo(result.item); openModal('صندوقچه باز شد!', `<div class="chest-reveal ${target.dataset.type}"><div class="reveal-reward-art">${itemPicture(result.item, 'reward-item-art')}</div><div class="reveal-sparkles">✦ ✧ ✦ ✧ ✦</div><b>${reward.name}</b><small>یک محصول سطح ${formatFa(reward.level)} به تخته اضافه شد.</small></div>`, { action: 'chests', footer: '<button class="primary-btn full-btn" data-action="chests">ادامه</button>' }); }
       break;
     }
     case 'shop-test-grant': {
@@ -896,7 +894,7 @@ function runAction(action, target) {
     case 'buy-base': {
       const result = purchaseBaseItem(state, target.dataset.chain);
       if (!result.ok) toast(result.reason === 'full' ? 'تخته پر است.' : result.reason === 'funds' ? `به ${formatCashHud(result.cost)} تومان نیاز داری.` : 'این زنجیره هنوز باز نشده است.');
-      else { playTone('reward'); render(); renderMarket(); toast('آیتم پایه به تخته اضافه شد.'); }
+      else { playTone('reward'); render(); renderMarket(); toast('محصول پایه به تخته اضافه شد.'); }
       break;
     }
     case 'activate-cosmetic': {
@@ -951,7 +949,7 @@ function runAction(action, target) {
     case 'rate': toast('لینک امتیازدهی پس از انتشار در فروشگاه فعال می‌شود.'); break;
     case 'reset': {
       if (confirm('همه پیشرفت ذخیره‌شده پاک شود و بازی از ابتدا شروع شود؟')) {
-        state = createInitialState(); selectedBoardIndex = null; closeModal(); activeNav('home'); render(); toast('شهرک تازه‌ای برای ساختن آماده است.'); setTimeout(() => requestPlayerName(false), 350);
+        state = createInitialState(); selectedBoardIndex = null; closeModal(); activeNav('home'); render(); toast('غذامذا دوباره آماده شروعه؛ خوش اومدی!'); setTimeout(() => requestPlayerName(false), 350);
       }
       break;
     }
@@ -1122,7 +1120,7 @@ function scheduleReturnNotification() {
   const readyTimes = Object.values(state.generators || {}).filter(g => (g.stored || 0) < (g.maxStored || 4) && g.readyAt > now).map(g => g.readyAt);
   const nextReady = readyTimes.length ? Math.min(...readyTimes) : 0;
   const delay = nextReady ? Math.max(15 * 60 * 1000, nextReady - now + 60 * 1000) : 2 * 60 * 60 * 1000;
-  window.VillaShahrAndroid.scheduleNotification('ویلاشهر منتظرته 🌷', nextReady ? 'کارگاه‌هات به‌زودی محصول تازه آماده می‌کنن. بیا ترکیبشون کنیم!' : 'یه سر به ویلاشهر بزن؛ سفارش‌ها و هدیه‌های تازه منتظرته.', Math.min(delay, 12 * 60 * 60 * 1000));
+  window.VillaShahrAndroid.scheduleNotification('غذامذا منتظرته 🌷', nextReady ? 'ایستگاه‌هات به‌زودی محصول تازه آماده می‌کنن. بیا ترکیبشون کنیم!' : 'یه سر به غذامذا بزن؛ سفارش‌ها و هدیه‌های تازه منتظرته.', Math.min(delay, 12 * 60 * 60 * 1000));
 }
 function tick() {
   const now = Date.now();
@@ -1140,9 +1138,9 @@ function handleBack() {
 }
 window.addEventListener('keydown', (event) => { if (event.key === 'Escape' || event.key === 'Backspace') { event.preventDefault(); handleBack(); } });
 window.addEventListener('gameback', handleBack);
-window.__dreamtownCanHandleBack = () => Boolean(currentModal) || selectedBoardIndex !== null;
+window.__ghazamazaCanHandleBack = () => Boolean(currentModal) || selectedBoardIndex !== null;
 window.addEventListener('beforeunload', saveState);
-window.__dreamtownScheduleNotification = scheduleReturnNotification;
+window.__ghazamazaScheduleNotification = scheduleReturnNotification;
 window.addEventListener('pagehide', pauseGameAudio);
 window.addEventListener('pageshow', resumeGameAudio);
 window.addEventListener('focus', () => { if (!document.hidden) resumeGameAudio(); });
@@ -1157,6 +1155,20 @@ applyTheme();
 render();
 activeNav('home');
 
+const SPLASH_TIPS = [
+  'برای ساختن هر محصول، دو محصول کاملاً یکسان و هم‌سطح رو با هم ادغام کن.',
+  'دو دونه قهوه آسیاب‌شده رو ترکیب کن تا به مرحله بعدی نوشیدنی قهوه‌ای برسی.',
+  'قهوه تازه و شیر سرد، پایه خیلی از نوشیدنی‌های محبوب کافه‌ان.',
+  'برای یک چلوکباب خوش‌سرو، کباب داغ رو کنار برنج زعفرونی و دورچین آماده کن.',
+  'سبزی قورمه‌سبزی باید خوب پاک و خرد بشه؛ مرحله‌ها رو به‌ترتیب جلو ببر.',
+  'چیزکیک و کیک شکلاتی رو برای سفارش‌های عصرونه و قرارهای دوستانه نگه دار.',
+  'شیک خوشمزه با شیر سرد، بستنی و طعم‌دهنده درست می‌شه؛ عجله نکن تا کاملش کنی.',
+  'هر ایستگاه تا چهار محصول آماده نگه می‌داره؛ دریافت به‌موقع، تخته‌ات رو خالی‌تر نگه می‌داره.',
+  'اگه تخته شلوغ شد، مواد لازم رو به انبار منتقل کن و فقط محصول‌های موردنیاز رو نگه دار.',
+  'مشتری‌های چندمحصولی پاداش بیشتری می‌دن؛ سفارش رو از روی فهرست مواد مرحله‌به‌مرحله بخون.',
+  'قیمت پایه یک محصول با ارزش محصول نهایی فرق داره؛ درآمد اصلی از تحویل سفارش کامل به دست میاد.',
+  'هر سفارش تحویل‌شده، غذامذا رو به راه‌اندازی بخش بعدی مثل قنادی یا آشپزخونه نزدیک‌تر می‌کنه.',
+];
 function setSplashProgress(value) {
   const progress = Math.max(0, Math.min(100, Math.round(value)));
   const bar = $('#splash-progress-bar');
@@ -1174,21 +1186,24 @@ function finishBootSequence() {
     if (!playerName()) requestPlayerName(false);
     else if (!state.tutorial.completed && !state.tutorial.paused) startTutorial(false);
     startMusic();
-  }, 520);
+  }, 220);
 }
 function bootGame() {
-  setSplashProgress(18);
-  let progress = 18;
+  const bootStartedAt = Date.now();
+  const tip = SPLASH_TIPS[Math.floor(Math.random() * SPLASH_TIPS.length)];
+  const tipNode = $('#splash-tip');
+  if (tipNode) tipNode.textContent = `نکته امروز: ${tip}`;
+  setSplashProgress(0);
   const progressTimer = setInterval(() => {
-    progress = Math.min(88, progress + 7);
-    setSplashProgress(progress);
-    if (progress >= 88) clearInterval(progressTimer);
-  }, 100);
+    const elapsed = Math.min(5_000, Date.now() - bootStartedAt);
+    const eased = 100 * Math.pow(elapsed / 5_000, 0.88);
+    setSplashProgress(Math.min(96, eased));
+  }, 50);
   const imageReady = new Promise((resolve) => {
     if (typeof Image === 'undefined') return resolve();
     const image = new Image();
     image.onload = image.onerror = resolve;
-    image.src = 'assets/regions/welcome-town.svg';
+    image.src = 'assets/icon-512.png';
   });
   const audioReady = new Promise((resolve) => {
     if (typeof Audio === 'undefined') return resolve();
@@ -1199,12 +1214,15 @@ function bootGame() {
       probe.addEventListener('canplay', resolve, { once: true });
       probe.addEventListener('error', resolve, { once: true });
       probe.load();
-      setTimeout(resolve, 1800);
+      setTimeout(resolve, 1_800);
     } catch { resolve(); }
   });
   Promise.all([imageReady, audioReady]).then(() => {
-    clearInterval(progressTimer);
-    finishBootSequence();
+    const remaining = Math.max(0, 5_000 - (Date.now() - bootStartedAt));
+    setTimeout(() => {
+      clearInterval(progressTimer);
+      finishBootSequence();
+    }, remaining);
   });
 }
 bootGame();

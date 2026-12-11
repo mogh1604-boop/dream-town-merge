@@ -14,7 +14,7 @@ public class NotificationReceiver extends BroadcastReceiver {
         Intent open=new Intent(context,MainActivity.class);
         open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent content=PendingIntent.getActivity(context,7023,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
-        Notification notification=new NotificationCompat.Builder(context,"villashahr_updates")
+        Notification notification=new NotificationCompat.Builder(context,"ghazamaza_updates")
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(intent.getStringExtra("title"))
             .setContentText(intent.getStringExtra("body"))

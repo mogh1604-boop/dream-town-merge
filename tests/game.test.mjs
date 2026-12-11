@@ -6,7 +6,7 @@ import {
   fulfillOrder, canFulfillOrder, moveToWarehouse, returnFromWarehouse, openChest,
   claimDailyReward, boardSpace, upgradeBoard, buyWithCurrency, collectAllGenerators,
   sortBoard, createOrder, purchaseBaseItem, purchaseCosmetic, getSeasonProgress, claimSeasonReward,
-  getSeasonalEvent, claimEventReward, claimAchievement, syncSeason, itemMarketValue, baseItemPrice,
+  getSeasonalEvent, claimEventReward, claimAchievement, syncSeason, itemMarketValue, menuPriceToman, baseItemPrice,
 } from '../game.mjs';
 
 const now = 1_800_000_000_000;
@@ -23,7 +23,7 @@ test('new save has a 7 by 6 board, starter items, resources and starter orders',
   assert.equal(state.board.length, COLS * START_ROWS);
   assert.equal(state.board.filter(Boolean).length, 12);
   assert.equal(state.orders.length, 2);
-  assert.equal(state.coins, 150_000);
+  assert.equal(state.coins, 320_000);
   assert.equal(state.gems, 12);
   assert.equal(state.settings.silent, false, 'background music starts by default on a fresh install');
 });
@@ -147,13 +147,13 @@ test('stamina regenerates elapsed intervals and caps at its maximum', () => {
 
 test('order delivery consumes required item and grants currency and XP', () => {
   const state = emptyState();
-  state.board[0] = { id: 'needed', chain: 'wood', level: 2 };
+  state.board[0] = { id: 'needed', chain: 'wood', level: 3 };
   const order = state.orders[0];
   assert.equal(canFulfillOrder(state, order), true);
   const before = state.coins;
   const result = fulfillOrder(state, order.id);
   assert.equal(result.ok, true);
-  assert.equal(state.coins, before + 90_000);
+  assert.equal(state.coins, before + 190_000);
   assert.equal(state.ordersDone, 1);
   assert.equal(state.board[0], null);
   assert.equal(state.orders.length, 3);
@@ -360,6 +360,31 @@ test('board capacity helper and helper sorting are consistent and never double-c
   assert.equal(state.stamina.value, 3);
 });
 
+
+test('legacy village saves keep progress but receive the cafe tutorial and fresh menu orders', () => {
+  const old = createInitialState(now);
+  old.level = 8;
+  old.coins = 777_000;
+  old.ordersDone = 19;
+  old.regionIndex = 2;
+  old.board[0] = { id: 'legacy-board-item', chain: 'wood', level: 4 };
+  old.tutorial = { completed: true, step: 9, paused: false };
+  old.orders = [{ id: 'legacy-order', npc: { name: 'ساکن قدیمی' }, requires: [{ chain: 'farm', level: 2, qty: 1 }], reward: { coins: 5_000, xp: 1, gems: 0, keys: {} }, delivered: false }];
+  delete old.conceptVersion;
+  const migrated = normalizeState(old);
+  assert.equal(migrated.level, 8);
+  assert.equal(migrated.coins, 777_000);
+  assert.equal(migrated.ordersDone, 19);
+  assert.equal(migrated.regionIndex, 2);
+  assert.equal(migrated.board[0].id, 'legacy-board-item');
+  assert.equal(migrated.conceptVersion, 2);
+  assert.deepEqual(migrated.tutorial, { completed: false, step: 0, paused: false });
+  assert.equal(migrated.orders.length, 2);
+  assert.ok(migrated.orders.every((order) => order.npc.name !== 'ساکن قدیمی'));
+  const minLevel = { wood: 3, farm: 3, decor: 3, nature: 3, kitchen: 5, craft: 4 };
+  assert.ok(migrated.orders.every((order) => order.requires.every((req) => req.level >= minLevel[req.chain])));
+});
+
 test('damaged version-two saves are normalized into a safe playable state', () => {
   const repaired = normalizeState({
     version: 2,
@@ -375,7 +400,7 @@ test('damaged version-two saves are normalized into a safe playable state', () =
     orders: [{ id: '<bad>', requires: [{ chain: 'unknown', level: 1, qty: 1 }] }],
   });
   assert.equal(repaired.level, 1);
-  assert.equal(repaired.coins, 150_000);
+  assert.equal(repaired.coins, 320_000);
   assert.equal(repaired.gems, 0);
   assert.equal(repaired.keys.bronze, 2);
   assert.deepEqual(Object.keys(repaired.generators).sort(), ['craft', 'decor', 'farm', 'kitchen', 'nature', 'wood']);
@@ -402,12 +427,12 @@ test('v2 save migration preserves progress while adding player identity and sort
   assert.equal(migrated.lastSortSignature, null);
 });
 
-test('generated farm orders are assigned to a fitting neighbor and Mahtab asks for bread, not sprouts', () => {
+test('generated orders match the new cafe menu and do not ask customers for raw ingredients', () => {
   const state = createInitialState(now);
   state.level = 20;
   state.orders = [];
   state.ordersDone = 2;
-  // Exercise several deterministic seeds and assert all Mahtab requests are actual food products.
+  // Exercise several deterministic seeds and assert the customer and menu chain stay compatible.
   const generated = Array.from({ length: 60 }, (_, i) => {
     const copy = { ...state, orders: [], serial: i + 1, ordersDone: i };
     return createOrder(copy, `test-${i}`);
@@ -417,19 +442,18 @@ test('generated farm orders are assigned to a fitting neighbor and Mahtab asks f
     assert.equal(order.requires[0].chain, 'farm');
     assert.ok(order.requires[0].level >= 4);
     assert.doesNotMatch(order.npc.line, /جوانه|بذر/);
-    if (order.requires[0].level === 4) assert.match(order.npc.line, /آرد/);
-    if (order.requires[0].level === 5) assert.match(order.npc.line, /خمیر/);
+    assert.match(order.npc.line, /کیک|مافین|چیزکیک|کروسان|شیرینی|عصرونه/);
   }
   for (const order of generated) {
     const req = order.requires[0];
     const valid = req.chain === 'wood'
-      ? ['نرگس خانم', 'عمو رحیم', 'استاد بهرام']
+      ? ['نرگس خانم', 'رها', 'استاد بهرام']
       : req.chain === 'farm'
-        ? ['آرمان', 'خانم مهتاب']
+        ? ['نرگس خانم', 'رها', 'خانم مهتاب']
         : req.chain === 'decor'
-          ? ['نرگس خانم', 'رها']
+          ? ['آرمان', 'خانم مهتاب', 'استاد بهرام']
           : req.chain === 'nature'
-            ? ['آرمان', 'عمو رحیم']
+            ? ['نرگس خانم', 'عمو رحیم', 'رها']
             : req.chain === 'kitchen'
               ? ['آرمان', 'خانم مهتاب']
               : ['نرگس خانم', 'رها', 'استاد بهرام'];
@@ -529,15 +553,17 @@ test('season pass renews after each four-week period and resets the free track',
 
 test('toman economy values products by chain and merge level and keeps the early hourly target in range', () => {
   const state = createInitialState(now);
-  assert.equal(state.coins, 150_000);
+  assert.equal(state.coins, 320_000);
   assert.ok(itemMarketValue('craft', 3, 1) > itemMarketValue('wood', 3, 1));
+  assert.equal(menuPriceToman('wood', 3), 180_000);
+  assert.equal(menuPriceToman('decor', 6), 590_000);
   assert.ok(itemMarketValue('wood', 4, 1) > itemMarketValue('wood', 3, 1));
   assert.ok(itemMarketValue('wood', 2, 10) > itemMarketValue('wood', 2, 1));
   assert.ok(baseItemPrice(state, 'craft') > baseItemPrice(state, 'wood'));
   assert.ok(baseItemPrice(state, 'wood') * 2 > state.orders[0].reward.coins, 'buying two base items from the convenience market must not create an order-arbitrage profit');
   const generated = Array.from({length: 30}, (_, i) => createOrder({...state, orders: [], serial: i + 1, ordersDone: i}, `economy-${i}`));
   const average = generated.reduce((sum, order) => sum + order.reward.coins, 0) / generated.length;
-  assert.ok(average >= 90_000 && average <= 150_000, `expected early orders to average near 100k toman, got ${average}`);
+  assert.ok(average >= 145_000 && average <= 220_000, `expected early cafe orders to average near 180k toman, got ${average}`);
 });
 
 

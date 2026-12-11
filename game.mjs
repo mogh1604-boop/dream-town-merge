@@ -1,86 +1,86 @@
 export const COLS = 7;
 export const START_ROWS = 6;
 export const MAX_BOARD = 70;
-export const START_COINS = 150_000;
+export const START_COINS = 320_000;
 export const START_GEMS = 12;
 export const GENERATOR_COOLDOWN_MS = 180_000;
 export const SAVE_VERSION = 5;
 
 export const CHAINS = {
   wood: {
-    name: 'چوب‌کاری', icon: '🪵', color: 'wood', unlockLevel: 1,
+    name: 'قهوه و اسپرسو', icon: '☕', color: 'coffee', unlockLevel: 1,
     items: [
-      ['wood_1', 'چوب خام', '🪵'], ['wood_2', 'تخته ساده', '🪵'],
-      ['wood_3', 'تخته صیقلی', '🪵'], ['wood_4', 'قاب پنجره', '🪟'],
-      ['wood_5', 'درِ چوبی', '🚪'], ['wood_6', 'کمدچه چوبی', '🗄️'],
+      ['wood_1', 'دانه قهوه برشته', '🫘'], ['wood_2', 'قهوه آسیاب‌شده', '☕'],
+      ['wood_3', 'شات اسپرسو', '☕'], ['wood_4', 'کاپوچینو', '☕'],
+      ['wood_5', 'موکا', '☕'], ['wood_6', 'لاته زعفرانی', '☕'],
     ],
   },
   farm: {
-    name: 'گندم و نان', icon: '🌾', color: 'farm', unlockLevel: 1,
+    name: 'قنادی و کیک', icon: '🍰', color: 'bakery', unlockLevel: 1,
     items: [
-      ['farm_1', 'کیسه دانه گندم', '🛍️'], ['farm_2', 'جوانه گندم', '🌱'],
-      ['farm_3', 'خوشه گندم', '🌾'], ['farm_4', 'کیسه آرد', '🛍️'],
-      ['farm_5', 'خمیر نان', '🥣'], ['farm_6', 'سبد نان محلی', '🧺'],
+      ['farm_1', 'آرد قنادی', '🌾'], ['farm_2', 'خامه قنادی', '🥣'],
+      ['farm_3', 'کروسان تازه', '🥐'], ['farm_4', 'مافین شکلاتی', '🧁'],
+      ['farm_5', 'برش کیک شکلاتی', '🍫'], ['farm_6', 'چیزکیک توت‌فرنگی', '🍰'],
     ],
   },
   decor: {
-    name: 'گل و تزئینات', icon: '🌷', color: 'decor', unlockLevel: 2,
+    name: 'کباب و چلو', icon: '🍢', color: 'grill', unlockLevel: 2,
     items: [
-      ['decor_1', 'جوانه گل', '🌱'], ['decor_2', 'گل تازه', '🌸'],
-      ['decor_3', 'دسته‌گل رنگارنگ', '💐'], ['decor_4', 'گلدان گل', '🪴'],
-      ['decor_5', 'فانوس طلایی', '🏮'], ['decor_6', 'آبنمای کوچک', '⛲'],
+      ['decor_1', 'گوشت کبابی آماده‌سازی', '🥩'], ['decor_2', 'مایه کوبیده مزه‌دار', '🥣'],
+      ['decor_3', 'کباب کوبیده گریل‌شده', '🍢'], ['decor_4', 'چلو زعفرانی', '🍚'],
+      ['decor_5', 'سینی کباب با دورچین', '🍢'], ['decor_6', 'چلوکباب کوبیده ویژه', '🍽️'],
     ],
   },
   nature: {
-    name: 'سنگ و آب', icon: '🪨', color: 'nature', unlockLevel: 3,
+    name: 'چای و دمنوش', icon: '🫖', color: 'tea', unlockLevel: 3,
     items: [
-      ['nature_1', 'سنگ رودخانه', '🪨'], ['nature_2', 'سنگ تراش‌خورده', '🧱'],
-      ['nature_3', 'قطره زلال', '💧'], ['nature_4', 'کوزه آب', '🏺'],
-      ['nature_5', 'چشمه کوچک', '⛲'], ['nature_6', 'نگین فیروزه', '🔷'],
+      ['nature_1', 'چوب دارچین', '🍂'], ['nature_2', 'عسل طبیعی', '🍯'],
+      ['nature_3', 'چای ایرانی تازه‌دم', '🍵'], ['nature_4', 'هل سبز معطر', '🌿'],
+      ['nature_5', 'دمنوش نعناع', '🍃'], ['nature_6', 'استکان چای غلیظ', '🫖'],
     ],
   },
   kitchen: {
-    name: 'خوراکی‌های محلی', icon: '🍲', color: 'kitchen', unlockLevel: 4, generatorUnlockLevel: 4,
+    name: 'آشپزخانه غذای ایرانی', icon: '🍲', color: 'kitchen', unlockLevel: 4, generatorUnlockLevel: 4,
     items: [
-      ['kitchen_1', 'سبزی خشک معطر', '🌿'], ['kitchen_2', 'ادویه محلی', '🫙'],
-      ['kitchen_3', 'چاشنی خانگی', '🥣'], ['kitchen_4', 'ترشی خانگی', '🥒'],
-      ['kitchen_5', 'سبد خوراکی', '🧺'], ['kitchen_6', 'سینی غذای محلی', '🍽️'],
+      ['kitchen_1', 'سبزی تازه', '🥬'], ['kitchen_2', 'سبزی پاک‌شده', '🌿'],
+      ['kitchen_3', 'سبزی خردشده', '🥬'], ['kitchen_4', 'سبزی قورمه سرخ‌شده', '🍳'],
+      ['kitchen_5', 'خورش قورمه‌سبزی جاافتاده', '🍲'], ['kitchen_6', 'چلوخورش قورمه‌سبزی', '🍛'],
     ],
   },
   craft: {
-    name: 'هنرهای دستی', icon: '🧵', color: 'craft', unlockLevel: 6, generatorUnlockLevel: 6,
+    name: 'بار شیک و نوشیدنی سرد', icon: '🥤', color: 'shakes', unlockLevel: 6, generatorUnlockLevel: 6,
     items: [
-      ['craft_1', 'کاموای رنگی', '🧶'], ['craft_2', 'پارچه نقش‌دار', '🧵'],
-      ['craft_3', 'گلدوزی سنتی', '🪡'], ['craft_4', 'کیف دست‌دوز', '👜'],
-      ['craft_5', 'جعبه خاتم‌کاری', '🎁'], ['craft_6', 'صندوقچه خاتم‌کاری', '🎁'],
+      ['craft_1', 'شیر خنک', '🥛'], ['craft_2', 'سس شکلات', '🍫'],
+      ['craft_3', 'پایه شیک', '🥣'], ['craft_4', 'شیک شکلات', '🥤'],
+      ['craft_5', 'شیک توت‌فرنگی', '🍓'], ['craft_6', 'شیک پسته‌ای ویژه', '🥤'],
     ],
   },
 };
 
 export const REGIONS = [
-  { id: 'bazaar', name: 'بازار قدیمی', subtitle: 'کوچه‌های گرم و آجری', emoji: '🏘️', level: 1, goal: 3, palette: 'sand', story: 'با کمک هم بازار قدیمی را دوباره زنده می‌کنیم.', builds: ['بازسازی دکان نرگس‌خانم', 'سنگ‌فرش گذر بازار', 'نصب فانوس‌های مسی'] },
-  { id: 'garden', name: 'باغ ایرانی', subtitle: 'حوض فیروزه‌ای و سروها', emoji: '🌳', level: 3, goal: 5, palette: 'mint', story: 'وقت آن رسیده باغی پر از عطر بهارنارنج بسازیم.', builds: ['ساخت حوض مرکزی', 'کاشت سروهای بلند', 'آلاچیق چهارفصل', 'باغ گل‌های رنگارنگ', 'پل کوچک روی جوی آب'] },
-  { id: 'mountain', name: 'دهکده کوهستانی شمال', subtitle: 'خانه‌های چوبی و مه صبحگاهی', emoji: '🏡', level: 5, goal: 6, palette: 'pine', story: 'خانه‌های چوبی چشم‌انتظار دست‌های هنرمند تو هستند.', builds: ['خانه چوبی', 'پل روی رودخانه', 'آسیاب قدیمی', 'مسیر جنگلی', 'کلبه نگهبان', 'آبشار دهکده'] },
-  { id: 'desert', name: 'واحه کویری', subtitle: 'نخل‌ها و قنات زلال', emoji: '🌴', level: 7, goal: 7, palette: 'gold', story: 'در دل کویر، واحه‌ای پر از زندگی می‌سازیم.', builds: ['دهانه قنات', 'سایه‌بان نخلستان', 'کاروانسرای کوچک', 'آب‌انبار', 'بازارچه ادویه', 'باغ خرما', 'میدانچه کویر'] },
-  { id: 'coast', name: 'روستای ساحلی خزر', subtitle: 'قایق‌های چوبی و موج‌های آرام', emoji: '⛵', level: 9, goal: 8, palette: 'blue', story: 'صدای موج‌ها، موسیقی تازه شهرک ماست.', builds: ['اسکله چوبی', 'قایق ماهیگیری', 'خانه ساحلی', 'فانوس دریایی', 'بازار ماهی', 'باغ نارنج', 'مسیر ساحل', 'میدان موج‌ها'] },
-  { id: 'palace', name: 'قصر رویایی', subtitle: 'معماری خیال‌انگیز ایرانی', emoji: '🏰', level: 12, goal: 10, palette: 'violet', story: 'آخرین فصل شهرک؛ جایی که رویاها شکل می‌گیرند.', builds: ['دروازه فیروزه‌ای', 'باغ آینه', 'تالار آفتاب', 'حوض پرنیان', 'ایوان بلند', 'برج ساعت', 'باغ پرندگان', 'پل زرین', 'تالار موسیقی', 'قصر رویایی'] },
+  { id: 'bazaar', name: 'کافه‌ی دنج', subtitle: 'شروع یک دورهمی خوشمزه', emoji: '☕', level: 1, goal: 3, palette: 'sand', story: 'کافه‌ی کوچولومون رو مرتب می‌کنیم تا اولین مشتری‌ها با لبخند وارد بشن.', builds: ['چیدمان پیشخوان و صندوق', 'نصب دستگاه اسپرسو', 'آماده‌کردن اولین میز مشتری‌ها'] },
+  { id: 'garden', name: 'قنادی و ویترین شیرینی', subtitle: 'عطر کیک تازه و قهوه', emoji: '🍰', level: 3, goal: 5, palette: 'mint', story: 'وقتشه ویترین شیرینی رو پر کنیم؛ از این به بعد عطر کیک تازه توی کافه می‌پیچه.', builds: ['نصب فر قنادی', 'چیدن ویترین کیک و دسر', 'ساخت میز مخصوص عصرانه', 'راه‌اندازی قفسه شیرینی', 'نورپردازی ویترین'] },
+  { id: 'mountain', name: 'رستوران غذاهای ایرانی', subtitle: 'طعم آشنای غذای خونگی', emoji: '🍢', level: 5, goal: 6, palette: 'pine', story: 'حالا نوبت غذاهای ایرانیه؛ باید آشپزخونه و گریل رو برای ناهارهای شلوغ آماده کنیم.', builds: ['راه‌اندازی گریل کباب', 'تجهیز آشپزخانه خورش', 'آماده‌سازی بخش چلو و مخلفات', 'چیدمان میز خانوادگی', 'تکمیل منوی ناهار', 'نصب هواکش حرفه‌ای'] },
+  { id: 'desert', name: 'بار نوشیدنی‌های سرد', subtitle: 'شیک، آیس‌کافی و خنکی', emoji: '🥤', level: 7, goal: 7, palette: 'gold', story: 'روزهای گرم، شیک خنک می‌خوان! بار نوشیدنی رو راه می‌اندازیم و منوی تابستونی رو کامل می‌کنیم.', builds: ['نصب مخلوط‌کن صنعتی', 'خرید یخچال شیر و بستنی', 'راه‌اندازی میز تاپینگ', 'آماده‌سازی شیک شکلات', 'افزودن شیک میوه‌ای', 'طراحی منوی خنک', 'چیدمان میزهای تراس'] },
+  { id: 'coast', name: 'سالن پذیرایی غذامذا', subtitle: 'برای قرارها و جمع‌های بزرگ', emoji: '🍽️', level: 9, goal: 8, palette: 'blue', story: 'مشتری‌های بیشتری میان؛ با یک سالن مرتب و سرویس حرفه‌ای می‌تونیم میزبان جمع‌های بزرگ‌تر باشیم.', builds: ['چیدمان میزهای چهارنفره', 'ساخت فضای جشن تولد', 'نورپردازی سالن', 'تجهیز صندوق سفارش‌ها', 'آماده‌سازی میز خانواده', 'راه‌اندازی رزرو میز', 'نصب تابلو منوی روز', 'تکمیل فضای انتظار'] },
+  { id: 'palace', name: 'شعبه ویژه غذامذا', subtitle: 'کافه‌رستورانی که همه می‌شناسن', emoji: '🏆', level: 12, goal: 10, palette: 'violet', story: 'به آخرین مرحله رسیدیم؛ شعبه ویژه غذامذا باید به پاتوق محبوب شهر تبدیل بشه.', builds: ['طراحی ورودی ویژه', 'راه‌اندازی میز باریستا', 'تجهیز آشپزخانه دوم', 'ساخت اتاق پذیرایی', 'افزودن منوی امضادار', 'راه‌اندازی بخش بیرون‌بر', 'چیدمان میزهای VIP', 'طراحی بسته‌بندی بیرون‌بر', 'نورپردازی نمای شب', 'افتتاح شعبه ویژه'] },
 ];
 
 export const NPCS = [
-  { name: 'نرگس خانم', face: '👵🏻', happy: '😊', surprised: '😮', line: 'برای ویترین مغازه‌ام یه وسیله چوبی قشنگ می‌خوام؛ کمکم می‌کنی؟' },
-  { name: 'آرمان', face: '🧑🏻‍🌾', happy: '😄', surprised: '🤩', line: 'می‌خوام باغچه رو برای بهار آماده کنم؛ چندتا محصول تازه لازم دارم.' },
-  { name: 'عمو رحیم', face: '👨🏻‍🦳', happy: '😁', surprised: '😲', line: 'نیمکت‌های بازار تعمیر می‌خوان؛ چند تکه چوب محکم لازم دارم.' },
-  { name: 'رها', face: '👧🏻', happy: '🥰', surprised: '😯', line: 'برای جشن کوچیکمون چندتا گل خوش‌رنگ می‌خوام.' },
-  { name: 'خانم مهتاب', face: '👩🏻', happy: '😊', surprised: '✨', line: 'مهمون دارم؛ می‌خوام یه سبد نون تازه و خوش‌عطر براشون آماده کنم.' },
-  { name: 'استاد بهرام', face: '👨🏻‍🔧', happy: '🙂', surprised: '😮', line: 'برای تعمیر کارگاه به چند قطعه چوبی خوش‌ساخت نیاز دارم.' },
+  { name: 'نرگس خانم', face: '👩🏻', happy: '😊', surprised: '😮', line: 'سلام عزیزم! برای شروع روزم یه کاپوچینوی خوش‌عطر می‌خوام؛ روی دست‌پختت حساب کردم.' },
+  { name: 'آرمان', face: '🧑🏻', happy: '😄', surprised: '🤩', line: 'بعد از یه روز شلوغ، دلم یه چلوکباب درست‌وحسابی می‌خواد. می‌تونی آماده‌اش کنی؟' },
+  { name: 'عمو رحیم', face: '👨🏻‍🦳', happy: '😁', surprised: '😲', line: 'رفیق، یه چای ایرانی با نبات می‌چسبه! تازه دم و خوش‌رنگ باشه‌ها.' },
+  { name: 'رها', face: '👧🏻', happy: '🥰', surprised: '😯', line: 'من و دوستم برای عصرونه اومدیم؛ یه برش کیک شکلاتی و شیک خوشمزه می‌خوایم.' },
+  { name: 'خانم مهتاب', face: '👩🏻', happy: '😊', surprised: '✨', line: 'برای ناهار هوس قورمه‌سبزی کردم؛ از اون خوش‌عطرها که آدم رو یاد خونه می‌ندازه.' },
+  { name: 'استاد بهرام', face: '👨🏻‍🍳', happy: '🙂', surprised: '😮', line: 'من آشپز قدیمی‌ام؛ مواد اولیه تمیز و درست‌وحسابی می‌خوام تا یه غذای درجه‌یک از آب دربیاد.' },
 ];
 
 function compatibleOrderNpcIndices(chain, level) {
-  if (chain === 'wood') return [0, 2, 5];
-  if (chain === 'farm') return level >= 4 ? [4] : [1];
-  if (chain === 'decor') return [0, 3];
-  if (chain === 'nature') return [1, 2];
-  if (chain === 'kitchen') return [1, 4];
+  if (chain === 'wood') return [0, 3, 5];
+  if (chain === 'farm') return level >= 4 ? [0, 3, 4] : [0, 3];
+  if (chain === 'decor') return [1, 4, 5];
+  if (chain === 'nature') return [0, 2, 3];
+  if (chain === 'kitchen') return [1, 2, 4, 5];
   if (chain === 'craft') return [0, 3, 5];
   return [0];
 }
@@ -91,33 +91,44 @@ function orderNpc(chain, level, seed = 0) {
 }
 
 function orderNpcLine(npc, chain, level, seed = 0, extra = null) {
-  if (chain === 'farm' && npc.name === 'خانم مهتاب') {
-    if (level === 4) return 'امشب مهمون دارم؛ برای نون خونگی به یه بسته آرد تازه نیاز دارم.';
-    if (level === 5) return 'می‌خوام برای مهمونام نون خونگی بپزم؛ یه خمیر نون خوب لازم دارم.';
-    return 'مهمون‌های عزیزم قراره بیان؛ یه سبد نون محلی تازه می‌خوام تا با دست‌پخت خودمون ازشون پذیرایی کنیم.';
-  }
-  const lines = {
-    farm: [
-      'برای باغچه‌ی شهرک چندتا محصول تازه لازم دارم؛ می‌خوام سفره‌مون رنگین باشه.',
-      'دارم برای بازارچه خوراکی آماده می‌کنم؛ محصولات باغچه‌ات به کارم میاد.',
-      'محصولات تازه‌ات همیشه عطر خوبی دارن؛ این بار هم روی کمکت حساب کردم.',
-    ],
-    wood: npc.name === 'نرگس خانم'
-      ? ['ویترین مغازه‌ام خالی شده؛ یه وسیله چوبی خوش‌ساخت می‌خوام.', 'برای دکور تازه مغازه دنبال کار چوبی قشنگم؛ کمکم می‌کنی؟', 'یه سفارش خاص برای ویترین دارم؛ چوب‌کاری تمیز و خوش‌طرح لازممه.']
-      : npc.name === 'عمو رحیم'
-        ? ['نیمکت‌های بازار لق شدن؛ چند قطعه چوب محکم برای تعمیرشون لازم دارم.', 'کارگاه قدیمی رو مرتب می‌کنم؛ این بار چوب مرغوب لازم دارم.', 'برای گذر بازار یه کار چوبی تازه در نظر گرفتم؛ روی مهارتت حساب می‌کنم.']
-        : ['برای تعمیر کارگاه چند قطعه چوبی محکم و سالم لازم دارم.', 'یه سفارش نجاری تازه دارم؛ از کارگاهت محصول خوش‌ساخت می‌خوام.', 'چوب‌کاری این منطقه باید جان تازه بگیره؛ کمکم می‌کنی؟'],
-    decor: npc.name === 'رها'
-      ? ['برای جشن کوچیکمون چندتا گل و وسیله رنگارنگ می‌خوام.', 'می‌خوام میدانچه رو برای جشن آماده کنم؛ چندتا تزئین قشنگ لازم دارم.', 'یه گوشه دنج برای جشن درست می‌کنیم؛ گل‌های تو خیلی به کارمون میان.']
-      : ['می‌خوام ویترین مغازه رو با چندتا وسیله قشنگ تازه کنم.', 'برای باغچه دنبال تزئین تازه‌ام؛ این سفارش رو به تو می‌سپارم.', 'چندتا وسیله خوش‌رنگ برای جشن محله لازم داریم.'],
-    nature: npc.name === 'عمو رحیم'
-      ? ['جوی آب کنار بازار به رسیدگی نیاز داره؛ چندتا سنگ تراش‌خورده لازم دارم.', 'می‌خوام آب‌نما رو تعمیر کنم؛ مصالح طبیعی خوبی لازم دارم.', 'برای مسیر کنار رودخانه چند قطعه سنگ و وسیله طبیعی می‌خوام.']
-      : ['می‌خوام باغچه و حوض شهرک رو مرتب کنم؛ چندتا وسیله طبیعی لازم دارم.', 'برای آب‌نمای محله یه سفارش تازه دارم؛ روی کمکت حساب می‌کنم.', 'چشمه شهرک باید زیباتر بشه؛ چندتا محصول طبیعی لازم دارم.'],
-    kitchen: ['برای بازارچه محلی خوراکی تازه آماده می‌کنم؛ از آشپزخانه‌ات کمک می‌خوام.', 'عطر ادویه‌های شهرک پیچیده؛ چند محصول خوش‌طعم لازم دارم.', 'برای دورهمی همسایه‌ها سفره می‌چینم؛ سفارش خوراکی دارم.'],
-    craft: ['برای جشن شهرک دنبال یک اثر دست‌ساز ایرانی هستم؛ به هنرت اعتماد دارم.', 'کارگاه صنایع دستی به محصول تازه نیاز داره؛ این سفارش رو می‌سپارم به تو.', 'می‌خوام ویترین هنرهای محلی رو کامل کنم؛ چند کار ظریف لازم دارم.'],
+  const menuLines = {
+    wood: {
+      3: ['یه شات اسپرسوی تازه می‌خوام؛ عطر قهوه‌اش باید حسابی بلند بشه.', 'برای شروع قرارمون یه اسپرسوی غلیظ و خوش‌عطر لطفاً.', 'یه اسپرسوی داغ می‌خوام؛ از همون قهوه‌های درست‌وحسابی خودت.'],
+      4: ['یه کاپوچینوی خوش‌فوم می‌خوام؛ فوم شیرش رو هم قشنگ دربیار.', 'برای عصرونه یه کاپوچینو با قهوه تازه و شیر گرم سفارش می‌دم.', 'یه کاپوچینوی خوش‌طعم برای میز کنار پنجره آماده می‌کنی؟'],
+      5: ['یه موکای شکلاتی می‌خوام؛ ترکیب قهوه و شکلاتش عالیه.', 'امروز هوس موکا کردم؛ نه خیلی تلخ، نه خیلی شیرین.', 'برای مهمونم یه موکای گرم و خوش‌عطر آماده کن.'],
+      6: ['یه لاته زعفرونی مخصوص غذامذا می‌خوام؛ امضای کافه‌ات باید معلوم باشه.', 'لاته زعفرونی رو با شیر لطیف و عطر زعفرون آماده می‌کنی؟', 'یه نوشیدنی ویژه می‌خوام؛ لاته زعفرونی انتخاب امروزمونه.'],
+    },
+    farm: {
+      3: ['یه کروسان تازه و برشته برای قهوه‌ام می‌خوام؛ لایه‌هاش ترد باشه.', 'کروسان تازه داری؟ برای صبحونه یه دونه خوش‌عطر کنار بذار.', 'یه کروسان گرم می‌خوام؛ همون شیرینی لایه‌ای خوشمزه.'],
+      4: ['یه مافین شکلاتی تازه برای عصرونه می‌خوام.', 'برای بچه‌ها چند تا مافین خوش‌طعم آماده کن؛ شکلاتی باشه لطفاً.', 'یه مافین نرم و تازه از ویترینت برام کنار بذار.'],
+      5: ['یه برش کیک شکلاتی با بافت نرم می‌خوام؛ خامه‌اش هم تازه باشه.', 'برای قرار عصرونه‌مون کیک شکلاتی انتخاب همیشگیه؛ یه برش لطفاً.', 'یه کیک شکلاتی خوشگل و تازه برای میز دونفره می‌خوام.'],
+      6: ['چیزکیک توت‌فرنگی مخصوص غذامذا رو می‌خوام؛ همون دسر خوش‌رنگت.', 'یه برش چیزکیک خنک با توت‌فرنگی تازه آماده می‌کنی؟', 'برای مهمون ویژه‌ام چیزکیک توت‌فرنگی می‌خوام.'],
+    },
+    decor: {
+      3: ['یه پرس کباب کوبیده تازه و آبدار می‌خوام؛ خوب گریل شده باشه.', 'برای ناهار دو سیخ کوبیده خوش‌عطر سفارش می‌دم.', 'کباب کوبیده داغ و تازه داری؟ یه پرس برام آماده کن.'],
+      4: ['یه پرس برنج زعفرونی خوش‌عطر می‌خوام؛ دونه‌هاش جدا باشن.', 'چلو زعفرونی غذامذا رو برای میز خانواده آماده کن.', 'یه برنج ایرانی خوش‌پخت با ته‌دیگ طلایی می‌خوام.'],
+      5: ['یه سینی کباب با دورچین گوجه و سبزی می‌خوام؛ برای دو نفره.', 'برای ناهار خانوادگی یه سینی کباب و دورچین سفارش می‌دم.', 'کباب رو با گوجه گریل‌شده و سبزی تازه سرو کن، لطفاً.'],
+      6: ['یه چلوکباب کوبیده ویژه می‌خوام؛ همون طعم اصیل ایرانی.', 'چلوکباب مخصوص غذامذا رو برای مهمونام آماده کن.', 'یه پرس چلوکباب کامل با برنج زعفرونی و دورچین سفارش می‌دم.'],
+    },
+    nature: {
+      3: ['یه استکان چای ایرانی تازه‌دم می‌چسبه؛ پررنگ و خوش‌رنگ باشه.', 'یه چای تازه‌دم می‌خوام؛ قند یا نبات هم کنارش عالیه.', 'برای بعد از غذا یه استکان چای داغ لطفاً.'],
+      4: ['یه چای هل‌دار خوش‌عطر می‌خوام؛ عطر هلش ملایم باشه.', 'چای با هل تازه دم می‌کنی؟ یه سینی کوچیک لطفاً.', 'یه چای معطر با هل برای میز مهمونام می‌خوام.'],
+      5: ['یه دمنوش نعناع تازه می‌خوام؛ سبک و آرامش‌بخش.', 'برای عصرونه دمنوش نعناع سفارش می‌دم؛ عطرش عالیه.', 'یه دمنوش خوش‌رنگ با نعناع برای من آماده کن.'],
+      6: ['یه سینی چای ایرانی برای دو نفر می‌خوام؛ مرتب و خوش‌سرو.', 'برای مهمونام سینی چای با استکان‌های خوش‌رنگ آماده می‌کنی؟', 'یه سینی چای کامل برای میز خانوادگی لازم دارم.'],
+    },
+    kitchen: {
+      5: ['یه قورمه‌سبزی جاافتاده می‌خوام؛ با سبزی خوش‌عطر و لوبیای پخته.', 'برای ناهار خورش قورمه‌سبزی غذامذا رو سفارش می‌دم؛ جاافتاده باشه.', 'یه کاسه قورمه‌سبزی داغ و خوش‌عطر برای من آماده کن.'],
+      6: ['یه چلوخورش قورمه‌سبزی کامل می‌خوام؛ برنج ایرانی و خورش جاافتاده.', 'ناهار امروز چلوخورش قورمه‌سبزیه؛ با ته‌دیگ هم عالی می‌شه.', 'یه پرس چلوخورش قورمه‌سبزی مخصوص غذامذا برای میز ما بیار.'],
+    },
+    craft: {
+      4: ['یه شیک شکلات غلیظ می‌خوام؛ با شیر سرد و بستنی.', 'برای عصرونه یه شیک شکلات خنک و خوشمزه سفارش می‌دم.', 'یه شیک شکلات حسابی خنک برام آماده کن.'],
+      5: ['یه شیک توت‌فرنگی با میوه تازه می‌خوام؛ خوش‌رنگ و خنک.', 'امروز دلم شیک توت‌فرنگی می‌خواد؛ با بستنی لطفاً.', 'برای میز دوستامون دو تا شیک توت‌فرنگی سفارش می‌دم.'],
+      6: ['یه شیک پسته‌ای ویژه غذامذا می‌خوام؛ خنک و غلیظ.', 'شیک پسته‌ای با طعم اصیل و بستنی تازه آماده می‌کنی؟', 'برای مهمون ویژه‌ام شیک پسته‌ای سفارش می‌دم.'],
+    },
   };
-  let line = (lines[chain] || lines.wood)[Math.abs(seed) % 3];
-  if (extra) line += ` در کنارش ${itemInfo({ chain: extra.chain, level: extra.level })?.name || 'یک محصول دیگر'} هم لازم دارم.`;
+  const choices = menuLines[chain]?.[level] || ['یه سفارش خوشمزه از منوی غذامذا می‌خوام؛ روی سلیقه‌ات حساب کردم.', 'برای میز ما یه خوراکی تازه و خوش‌طعم آماده می‌کنی؟', 'از منوی امروزت یه انتخاب خوشمزه برام کنار بذار.'];
+  let line = choices[Math.abs(seed) % choices.length];
+  if (extra) line += ` در کنارش ${itemInfo({ chain: extra.chain, level: extra.level })?.name || 'یه محصول خوشمزه دیگه'} هم آماده کن.`;
   return line;
 }
 
@@ -130,10 +141,23 @@ export const itemInfo = (item) => {
   return row ? { id: row[0], name: row[1], emoji: row[2], chain: item.chain, level: item.level } : null;
 };
 
-// The cash economy is calibrated around roughly 1,000,000 toman per active hour.
-// Item values rise by chain craftsmanship and merge tier, then receive a modest player-level factor.
-const ITEM_BASE_VALUES = { wood: 14_000, farm: 12_000, decor: 16_000, nature: 17_000, kitchen: 19_000, craft: 23_000 };
-const ITEM_LEVEL_MULTIPLIERS = [1, 1.65, 2.7, 4.4, 7.2, 11.8];
+// Ingredient values scale with chain complexity; customer order payouts use the separate menu-price anchors above.
+const ITEM_BASE_VALUES = { wood: 22_000, farm: 18_000, decor: 29_000, nature: 14_000, kitchen: 26_000, craft: 23_000 };
+const ITEM_LEVEL_MULTIPLIERS = [1, 1.38, 1.9, 2.65, 3.65, 5.0];
+// Approximate in-game menu anchors in toman, based on a sample of current Iranian cafe/restaurant menus.
+// Levels 1–2 are preparation inputs; orders use only customer-facing products at later levels.
+export const MENU_PRICE_TOMAN = {
+  wood: [0, 0, 180_000, 230_000, 270_000, 290_000],
+  farm: [0, 0, 140_000, 180_000, 245_000, 310_000],
+  decor: [0, 0, 310_000, 180_000, 490_000, 590_000],
+  nature: [0, 0, 120_000, 150_000, 180_000, 250_000],
+  kitchen: [0, 0, 0, 0, 380_000, 480_000],
+  craft: [0, 0, 0, 300_000, 350_000, 420_000],
+};
+export function menuPriceToman(chain, level) {
+  if (!Number.isInteger(level) || level < 1 || level > 6) return 0;
+  return MENU_PRICE_TOMAN[chain]?.[level - 1] || 0;
+}
 export function itemMarketValue(chain, level, playerLevel = 1) {
   if (!ITEM_BASE_VALUES[chain] || !Number.isInteger(level) || level < 1 || level > 6) return 0;
   const levelFactor = 1 + Math.min(1.2, Math.max(0, playerLevel - 1) * 0.025);
@@ -143,7 +167,7 @@ export function baseItemPrice(state, chain) {
   if (!ITEM_BASE_VALUES[chain]) return 0;
   const chainIndex = Object.keys(CHAINS).indexOf(chain);
   // Base-item market is a convenience premium, never a profitable order-arbitrage loop.
-  const price = ITEM_BASE_VALUES[chain] * 4 + chainIndex * 5_000 + Math.min(30_000, state.level * 1_000);
+  const price = ITEM_BASE_VALUES[chain] * 5.0 + chainIndex * 7_000 + Math.min(36_000, state.level * 2_500);
   return Math.ceil(price / 1_000) * 1_000;
 }
 
@@ -183,12 +207,12 @@ export function createInitialState(now = Date.now()) {
     serial,
     selected: null,
     generators: {
-      wood: makeGenerator('کارگاه نجاری', '🪚', GENERATOR_COOLDOWN_MS, now, 0),
-      farm: makeGenerator('مزرعه گندم', '🌾', GENERATOR_COOLDOWN_MS * 1.15, now, 0),
-      decor: makeGenerator('گلخانه', '🌷', GENERATOR_COOLDOWN_MS * 1.3, now, 0),
-      nature: makeGenerator('کارگاه سنگ‌تراشی', '🪨', GENERATOR_COOLDOWN_MS * 1.45, now, 0),
-      kitchen: makeGenerator('آشپزخانه محلی', '🍲', GENERATOR_COOLDOWN_MS * 1.55, now, 0),
-      craft: makeGenerator('کارگاه هنردستی', '🧵', GENERATOR_COOLDOWN_MS * 1.7, now, 0),
+      wood: makeGenerator('آسیاب و دستگاه اسپرسو', '☕', GENERATOR_COOLDOWN_MS, now, 0),
+      farm: makeGenerator('قنادی و فر شیرینی', '🧁', GENERATOR_COOLDOWN_MS * 1.15, now, 0),
+      decor: makeGenerator('گریل و کباب‌پز', '🍢', GENERATOR_COOLDOWN_MS * 1.3, now, 0),
+      nature: makeGenerator('کتری چای و دمنوش', '🫖', GENERATOR_COOLDOWN_MS * 1.45, now, 0),
+      kitchen: makeGenerator('آشپزخانه غذای ایرانی', '🍲', GENERATOR_COOLDOWN_MS * 1.55, now, 0),
+      craft: makeGenerator('بار شیک و نوشیدنی سرد', '🥤', GENERATOR_COOLDOWN_MS * 1.7, now, 0),
     },
     stamina: { value: 5, max: 5, regenMs: 5 * 60_000, readyAt: now + 5 * 60_000 },
     orders: [],
@@ -196,6 +220,7 @@ export function createInitialState(now = Date.now()) {
     regionProgress: 0,
     renovationCycle: 0,
     discoveredItems: ['wood_1', 'farm_1', 'decor_1', 'nature_1'],
+    conceptVersion: 2,
     collections: { wood: false, farm: false, decor: false, nature: false, kitchen: false, craft: false },
     regionsCompleted: 0,
     allRegionsCompleted: false,
@@ -211,8 +236,8 @@ export function createInitialState(now = Date.now()) {
     createdAt: now,
   };
   state.orders = [
-    { id: 'welcome-1', npc: clone(NPCS[0]), requires: [{ chain: 'wood', level: 2, qty: 1 }], reward: { coins: 90_000, xp: 20, gems: 0, keys: {} }, delivered: false },
-    { id: 'welcome-2', npc: clone(NPCS[1]), requires: [{ chain: 'farm', level: 2, qty: 1 }], reward: { coins: 85_000, xp: 18, gems: 0, keys: {} }, delivered: false },
+    { id: 'welcome-1', npc: { ...clone(NPCS[0]), line: 'برای شروع روزم یه قهوه خوش‌عطر می‌خوام. دو دونه قهوه رو آماده کن و سفارش اولمون رو با هم آماده کنیم!' }, requires: [{ chain: 'wood', level: 3, qty: 1 }], reward: { coins: 190_000, xp: 28, gems: 0, keys: {} }, delivered: false },
+    { id: 'welcome-2', npc: { ...clone(NPCS[3]), line: 'حالا نوبت یه عصرونه خوشمزه‌ست! کروسان تازه رو آماده کن تا ویترین غذامذا اولین شیرینی‌ش رو داشته باشه.' }, requires: [{ chain: 'farm', level: 3, qty: 1 }], reward: { coins: 150_000, xp: 26, gems: 0, keys: {} }, delivered: false },
   ];
   return state;
 }
@@ -235,7 +260,7 @@ function levelUpRewards(state) {
         state.generators[chain].readyAt = Date.now() + state.generators[chain].cooldown;
       }
     }
-    const coins = 25_000 + state.level * 5_000;
+    const coins = 75_000 + state.level * 15_000;
     state.coins += coins;
     state.stats.totalCoinsEarned += coins;
     state.gems += 2;
@@ -424,25 +449,29 @@ export function createOrder(state, id = `order-${state.serial++}`) {
   const accessible = chainKeys.length ? chainKeys : ['wood', 'farm'];
   const seed = (state.ordersDone + state.orders.length + state.serial) >>> 0;
   const chain = accessible[seed % accessible.length];
-  const maxLevel = Math.min(6, 2 + Math.floor(Math.max(0, state.level - 1) / 3));
-  let level = 2 + (seed % Math.max(1, maxLevel - 1));
-  if (chain === 'farm' && level < 4 && state.level >= 4 && seed % 2 === 0) level = 4;
-  const qty = level >= 4 ? 1 : (seed % 4 === 0 ? 2 : 1);
+  const minOrderLevel = chain === 'kitchen' ? 5 : chain === 'craft' ? 4 : 3;
+  const maxLevel = Math.min(6, minOrderLevel + Math.floor(Math.max(0, state.level - 1) / 3));
+  const level = minOrderLevel + (seed % Math.max(1, maxLevel - minOrderLevel + 1));
+  const qty = 1;
   const requires = [{ chain, level, qty }];
-  // From level 4 onward, some residents place a two-part request.
-  // Both ingredients always come from already-unlocked chains.
+  // From level 4 onward, some customers place a two-product request.
+  // Each requested chain is already unlocked and uses a customer-facing menu item.
   const secondaryEligible = accessible.filter((key) => key !== chain);
-  if (state.level >= 4 && secondaryEligible.length && seed % 3 === 0 && !(chain === 'farm' && level >= 4)) {
+  if (state.level >= 4 && secondaryEligible.length && seed % 3 === 0) {
     const secondChain = secondaryEligible[(seed + 1) % secondaryEligible.length];
-    const secondLevel = Math.max(2, Math.min(maxLevel, 2 + ((seed + 2) % Math.max(1, maxLevel - 1))));
+    const secondMinLevel = secondChain === 'kitchen' ? 5 : secondChain === 'craft' ? 4 : 3;
+    const secondMaxLevel = Math.max(secondMinLevel, Math.min(6, secondMinLevel + Math.floor(Math.max(0, state.level - 1) / 3)));
+    const secondLevel = secondMinLevel + ((seed + 2) % Math.max(1, secondMaxLevel - secondMinLevel + 1));
     requires.push({ chain: secondChain, level: secondLevel, qty: 1 });
   }
   const npc = orderNpc(chain, level, state.ordersDone + state.orders.length + seed);
   const npcData = { ...clone(npc), line: orderNpcLine(npc, chain, level, seed, requires[1] || null) };
-  const requestedValue = requires.reduce((sum, req) => sum + itemMarketValue(req.chain, req.level, state.level) * req.qty, 0);
+  const requestedValue = requires.reduce((sum, req) => sum + menuPriceToman(req.chain, req.level) * req.qty, 0);
   const levelFactor = 1 + Math.min(1.2, Math.max(0, state.level - 1) * 0.025);
-  const streakBonus = Math.min(50_000, Math.floor(state.ordersDone / 10) * 5_000);
-  const coins = Math.round((82_000 + requestedValue * 0.72 + streakBonus + (requires.length > 1 ? 18_000 : 0)) * levelFactor / 1_000) * 1_000;
+  const streakBonus = Math.min(80_000, Math.floor(state.ordersDone / 8) * 5_000);
+  const menuTip = Math.round(requestedValue * 0.06);
+  const multiDishBonus = requires.length > 1 ? 25_000 : 0;
+  const coins = Math.ceil((requestedValue + (menuTip + streakBonus + multiDishBonus) * levelFactor) / 1_000) * 1_000;
   const reward = { coins, xp: 16 + level * 7 + (requires.length > 1 ? 8 : 0) + (state.renovationCycle || 0) * 2, gems: state.ordersDone % 6 === 5 ? 1 : 0, keys: {} };
   if (state.ordersDone > 0 && state.ordersDone % 5 === 4) reward.keys.bronze = 1;
   return { id, npc: npcData, requires, reward, delivered: false };
@@ -552,8 +581,8 @@ export function claimDailyReward(state, now = Date.now()) {
   if (state.daily.lastClaim === date) return { ok: false, reason: 'claimed' };
   const day = Math.min(7, state.daily.nextDay);
   const rewards = [
-    { coins: 35_000 }, { coins: 50_000 }, { bronze: 1 }, { gems: 2 },
-    { coins: 75_000, bronze: 1 }, { silver: 1 }, { gems: 5, bronze: 1 },
+    { coins: 55_000 }, { coins: 80_000 }, { bronze: 1 }, { gems: 2 },
+    { coins: 110_000, bronze: 1 }, { silver: 1 }, { gems: 5, bronze: 1 },
   ];
   const reward = rewards[day - 1];
   state.coins += reward.coins || 0;
@@ -596,7 +625,7 @@ export function claimSeasonReward(state, tier, premium = false) {
   if (state.season.xp < tier * 120) return { ok: false, reason: 'notReady' };
   if (state.season[key].includes(tier)) return { ok: false, reason: 'claimed' };
   state.season[key].push(tier);
-  const reward = premium ? { gems: 3, cosmetic: tier === 10 ? 'seasonal-gold' : null } : { coins: 25_000 + tier * 5_000 };
+  const reward = premium ? { gems: 3, cosmetic: tier === 10 ? 'seasonal-gold' : null } : { coins: 45_000 + tier * 8_000 };
   state.coins += reward.coins || 0;
   state.stats.totalCoinsEarned += reward.coins || 0;
   state.gems += reward.gems || 0;
@@ -609,8 +638,8 @@ export function getSeasonalEvent(now = Date.now()) {
   const d = new Date(now);
   const month = d.getMonth() + 1;
   const day = d.getDate();
-  if ((month === 3 && day >= 20) || (month === 4 && day <= 2)) return { id: 'nowruz', key: `nowruz-${d.getFullYear()}`, name: 'بهار و نوروز', emoji: '🌱', description: 'جشن شکوفه‌ها و هفت‌سین', reward: { coins: 90_000, gems: 2 } };
-  if (month === 12 && day >= 20 && day <= 22) return { id: 'yalda', key: `yalda-${d.getFullYear()}`, name: 'شب یلدا', emoji: '🍉', description: 'شب بلند قصه‌ها و انارها', reward: { coins: 120_000, bronze: 1 } };
+  if ((month === 3 && day >= 20) || (month === 4 && day <= 2)) return { id: 'nowruz', key: `nowruz-${d.getFullYear()}`, name: 'جشن بهاری غذامذا', emoji: '🌱', description: 'منوی نوروزی با عطر سبزی تازه و شیرینی‌های بهاری', reward: { coins: 90_000, gems: 2 } };
+  if (month === 12 && day >= 20 && day <= 22) return { id: 'yalda', key: `yalda-${d.getFullYear()}`, name: 'شب یلدای غذامذا', emoji: '🍉', description: 'دورهمی یلدایی با چای، انار و دسرهای مخصوص', reward: { coins: 120_000, bronze: 1 } };
   return null;
 }
 
@@ -744,6 +773,8 @@ export function normalizeState(raw) {
   if (migrated.version !== SAVE_VERSION) return base;
 
   const merged = { ...base, ...migrated };
+  if (migrated.conceptVersion !== 2) { merged.tutorial = { completed: false, step: 0, paused: false }; }
+  merged.conceptVersion = 2;
   merged.playerName = typeof migrated.playerName === 'string'
     ? migrated.playerName.replace(/[<>\u0000-\u001F]/g, '').trim().slice(0, 18)
     : '';
@@ -839,6 +870,12 @@ export function normalizeState(raw) {
       delivered: false,
     };
   }) : [];
+  if (migrated.conceptVersion !== 2) {
+    // Replace legacy village requests with fresh menu orders without touching player progress or inventory.
+    merged.orders = [];
+    merged.orders.push(createOrder(merged));
+    merged.orders.push(createOrder(merged));
+  }
   while (merged.orders.length < 2) merged.orders.push(createOrder(merged));
   merged.orders = merged.orders.slice(0, 3);
   merged.cosmetics = { unlocked: Array.isArray(migrated.cosmetics?.unlocked) ? ['default', ...migrated.cosmetics.unlocked.filter((x) => ['lantern', 'turquoise', 'seasonal', 'seasonal-gold'].includes(x))] : ['default'], active: typeof migrated.cosmetics?.active === 'string' ? migrated.cosmetics.active : 'default' };
@@ -854,7 +891,7 @@ export function normalizeState(raw) {
   };
   merged.testShop = { starter: safeBoolean(migrated.testShop?.starter), purchases: Array.isArray(migrated.testShop?.purchases) ? migrated.testShop.purchases.filter((x) => typeof x === 'string').slice(-80) : [] };
   merged.achievementsClaimed = Array.isArray(migrated.achievementsClaimed) ? migrated.achievementsClaimed.filter((x) => typeof x === 'string' && /^(merges|orders|chests):[0-3]$/.test(x)) : [];
-  merged.tutorial = { completed: safeBoolean(migrated.tutorial?.completed), step: safeNumber(migrated.tutorial?.step, 0, 0, 50), paused: safeBoolean(migrated.tutorial?.paused) };
+  merged.tutorial = migrated.conceptVersion !== 2 ? { completed: false, step: 0, paused: false } : { completed: safeBoolean(migrated.tutorial?.completed), step: safeNumber(migrated.tutorial?.step, 0, 0, 50), paused: safeBoolean(migrated.tutorial?.paused) };
   return merged;
 }
 
