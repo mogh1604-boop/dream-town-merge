@@ -1,10 +1,10 @@
 export const COLS = 7;
 export const START_ROWS = 6;
 export const MAX_BOARD = 70;
-export const START_COINS = 420;
+export const START_COINS = 150_000;
 export const START_GEMS = 12;
 export const GENERATOR_COOLDOWN_MS = 180_000;
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 export const CHAINS = {
   wood: {
@@ -130,6 +130,23 @@ export const itemInfo = (item) => {
   return row ? { id: row[0], name: row[1], emoji: row[2], chain: item.chain, level: item.level } : null;
 };
 
+// The cash economy is calibrated around roughly 1,000,000 toman per active hour.
+// Item values rise by chain craftsmanship and merge tier, then receive a modest player-level factor.
+const ITEM_BASE_VALUES = { wood: 14_000, farm: 12_000, decor: 16_000, nature: 17_000, kitchen: 19_000, craft: 23_000 };
+const ITEM_LEVEL_MULTIPLIERS = [1, 1.65, 2.7, 4.4, 7.2, 11.8];
+export function itemMarketValue(chain, level, playerLevel = 1) {
+  if (!ITEM_BASE_VALUES[chain] || !Number.isInteger(level) || level < 1 || level > 6) return 0;
+  const levelFactor = 1 + Math.min(1.2, Math.max(0, playerLevel - 1) * 0.025);
+  return Math.round(ITEM_BASE_VALUES[chain] * ITEM_LEVEL_MULTIPLIERS[level - 1] * levelFactor / 100) * 100;
+}
+export function baseItemPrice(state, chain) {
+  if (!ITEM_BASE_VALUES[chain]) return 0;
+  const chainIndex = Object.keys(CHAINS).indexOf(chain);
+  // Base-item market is a convenience premium, never a profitable order-arbitrage loop.
+  const price = ITEM_BASE_VALUES[chain] * 4 + chainIndex * 5_000 + Math.min(30_000, state.level * 1_000);
+  return Math.ceil(price / 1_000) * 1_000;
+}
+
 function put(board, item, preferred = -1) {
   const index = preferred >= 0 && preferred < board.length && !board[preferred] ? preferred : board.indexOf(null);
   if (index < 0) return false;
@@ -193,8 +210,8 @@ export function createInitialState(now = Date.now()) {
     createdAt: now,
   };
   state.orders = [
-    { id: 'welcome-1', npc: clone(NPCS[0]), requires: [{ chain: 'wood', level: 2, qty: 1 }], reward: { coins: 70, xp: 20, gems: 0, keys: {} }, delivered: false },
-    { id: 'welcome-2', npc: clone(NPCS[1]), requires: [{ chain: 'farm', level: 2, qty: 1 }], reward: { coins: 60, xp: 18, gems: 0, keys: {} }, delivered: false },
+    { id: 'welcome-1', npc: clone(NPCS[0]), requires: [{ chain: 'wood', level: 2, qty: 1 }], reward: { coins: 90_000, xp: 20, gems: 0, keys: {} }, delivered: false },
+    { id: 'welcome-2', npc: clone(NPCS[1]), requires: [{ chain: 'farm', level: 2, qty: 1 }], reward: { coins: 85_000, xp: 18, gems: 0, keys: {} }, delivered: false },
   ];
   return state;
 }
@@ -217,8 +234,9 @@ function levelUpRewards(state) {
         state.generators[chain].readyAt = Date.now() + state.generators[chain].cooldown;
       }
     }
-    const coins = 60 + state.level * 15;
+    const coins = 25_000 + state.level * 5_000;
     state.coins += coins;
+    state.stats.totalCoinsEarned += coins;
     state.gems += 2;
     state.stats.totalGemsEarned += 2;
     if (state.level % 4 === 0) state.keys.silver += 1;
@@ -300,7 +318,7 @@ export function speedUpGenerator(state, chain, now = Date.now(), currency = 'coi
   if ((generator.stored || 0) > 0) return { ok: false, reason: 'ready' };
   const remaining = Math.max(0, generator.readyAt - now);
   if (remaining <= 0) return { ok: false, reason: 'ready' };
-  const cost = currency === 'gems' ? Math.max(1, Math.ceil(remaining / 120_000)) : Math.max(5, Math.ceil(remaining / 60_000) * 5);
+  const cost = currency === 'gems' ? Math.max(1, Math.ceil(remaining / 120_000)) : Math.max(10_000, Math.ceil(remaining / 60_000) * 10_000);
   const wallet = currency === 'gems' ? 'gems' : 'coins';
   if (state[wallet] < cost) return { ok: false, reason: 'funds', cost, currency: wallet };
   state[wallet] -= cost;
@@ -420,7 +438,10 @@ export function createOrder(state, id = `order-${state.serial++}`) {
   }
   const npc = orderNpc(chain, level, state.ordersDone + state.orders.length + seed);
   const npcData = { ...clone(npc), line: orderNpcLine(npc, chain, level, seed, requires[1] || null) };
-  const coins = 55 + level * 28 + (qty - 1) * 22 + Math.floor(state.ordersDone * 1.5) + (state.renovationCycle || 0) * 15 + (requires.length > 1 ? 35 : 0);
+  const requestedValue = requires.reduce((sum, req) => sum + itemMarketValue(req.chain, req.level, state.level) * req.qty, 0);
+  const levelFactor = 1 + Math.min(1.2, Math.max(0, state.level - 1) * 0.025);
+  const streakBonus = Math.min(50_000, Math.floor(state.ordersDone / 10) * 5_000);
+  const coins = Math.round((82_000 + requestedValue * 0.72 + streakBonus + (requires.length > 1 ? 18_000 : 0)) * levelFactor / 1_000) * 1_000;
   const reward = { coins, xp: 16 + level * 7 + (requires.length > 1 ? 8 : 0) + (state.renovationCycle || 0) * 2, gems: state.ordersDone % 6 === 5 ? 1 : 0, keys: {} };
   if (state.ordersDone > 0 && state.ordersDone % 5 === 4) reward.keys.bronze = 1;
   return { id, npc: npcData, requires, reward, delivered: false };
@@ -460,7 +481,7 @@ export function fulfillOrder(state, orderId) {
       // The palace becomes a repeatable renovation chapter after the main story.
       state.renovationCycle = (state.renovationCycle || 0) + 1;
       state.regionProgress = 0;
-      const bonus = 450 + Math.min(900, state.renovationCycle * 90);
+      const bonus = 75_000 + Math.min(200_000, state.renovationCycle * 10_000);
       state.coins += bonus;
       state.stats.totalCoinsEarned += bonus;
       if (state.renovationCycle % 2 === 0) {
@@ -525,11 +546,12 @@ export function claimDailyReward(state, now = Date.now()) {
   if (state.daily.lastClaim === date) return { ok: false, reason: 'claimed' };
   const day = Math.min(7, state.daily.nextDay);
   const rewards = [
-    { coins: 50 }, { coins: 70 }, { bronze: 1 }, { gems: 2 },
-    { coins: 120, bronze: 1 }, { silver: 1 }, { gems: 5, bronze: 1 },
+    { coins: 35_000 }, { coins: 50_000 }, { bronze: 1 }, { gems: 2 },
+    { coins: 75_000, bronze: 1 }, { silver: 1 }, { gems: 5, bronze: 1 },
   ];
   const reward = rewards[day - 1];
   state.coins += reward.coins || 0;
+  state.stats.totalCoinsEarned += reward.coins || 0;
   state.gems += reward.gems || 0;
   state.stats.totalGemsEarned += reward.gems || 0;
   state.keys.bronze += reward.bronze || 0;
@@ -568,8 +590,9 @@ export function claimSeasonReward(state, tier, premium = false) {
   if (state.season.xp < tier * 120) return { ok: false, reason: 'notReady' };
   if (state.season[key].includes(tier)) return { ok: false, reason: 'claimed' };
   state.season[key].push(tier);
-  const reward = premium ? { gems: 3, cosmetic: tier === 10 ? 'seasonal-gold' : null } : { coins: 60 + tier * 15 };
+  const reward = premium ? { gems: 3, cosmetic: tier === 10 ? 'seasonal-gold' : null } : { coins: 25_000 + tier * 5_000 };
   state.coins += reward.coins || 0;
+  state.stats.totalCoinsEarned += reward.coins || 0;
   state.gems += reward.gems || 0;
   if (reward.gems) state.stats.totalGemsEarned += reward.gems;
   if (reward.cosmetic && !state.cosmetics.unlocked.includes(reward.cosmetic)) state.cosmetics.unlocked.push(reward.cosmetic);
@@ -580,8 +603,8 @@ export function getSeasonalEvent(now = Date.now()) {
   const d = new Date(now);
   const month = d.getMonth() + 1;
   const day = d.getDate();
-  if ((month === 3 && day >= 20) || (month === 4 && day <= 2)) return { id: 'nowruz', key: `nowruz-${d.getFullYear()}`, name: 'بهار و نوروز', emoji: '🌱', description: 'جشن شکوفه‌ها و هفت‌سین', reward: { coins: 180, gems: 2 } };
-  if (month === 12 && day >= 20 && day <= 22) return { id: 'yalda', key: `yalda-${d.getFullYear()}`, name: 'شب یلدا', emoji: '🍉', description: 'شب بلند قصه‌ها و انارها', reward: { coins: 220, bronze: 1 } };
+  if ((month === 3 && day >= 20) || (month === 4 && day <= 2)) return { id: 'nowruz', key: `nowruz-${d.getFullYear()}`, name: 'بهار و نوروز', emoji: '🌱', description: 'جشن شکوفه‌ها و هفت‌سین', reward: { coins: 90_000, gems: 2 } };
+  if (month === 12 && day >= 20 && day <= 22) return { id: 'yalda', key: `yalda-${d.getFullYear()}`, name: 'شب یلدا', emoji: '🍉', description: 'شب بلند قصه‌ها و انارها', reward: { coins: 120_000, bronze: 1 } };
   return null;
 }
 
@@ -592,6 +615,7 @@ export function claimEventReward(state, now = Date.now()) {
   if (state.daily.eventClaims.includes(eventKey)) return { ok: false, reason: 'claimed' };
   state.daily.eventClaims.push(eventKey);
   state.coins += event.reward.coins || 0;
+  state.stats.totalCoinsEarned += event.reward.coins || 0;
   state.gems += event.reward.gems || 0;
   state.keys.bronze += event.reward.bronze || 0;
   if (event.reward.gems) state.stats.totalGemsEarned += event.reward.gems;
@@ -600,7 +624,7 @@ export function claimEventReward(state, now = Date.now()) {
 
 export function buyWithCurrency(state, sku) {
   const packs = {
-bronze_key: { cost: 80, currency: 'coins', kind: 'key', amount: 1, target: 'bronze', label: 'کلید برنزی' },
+bronze_key: { cost: 120_000, currency: 'coins', kind: 'key', amount: 1, target: 'bronze', label: 'کلید برنزی' },
     silver_key: { cost: 5, currency: 'gems', kind: 'key', amount: 1, target: 'silver', label: 'کلید نقره‌ای' },
     glass_key: { cost: 18, currency: 'gems', kind: 'key', amount: 1, target: 'glass', label: 'کلید شیشه‌ای' },
   };
@@ -621,7 +645,7 @@ export function purchaseBaseItem(state, chain, now = Date.now()) {
   if (!CHAINS[chain] || CHAINS[chain].unlockLevel > state.level) return { ok: false, reason: 'locked' };
   const slot = state.board.indexOf(null);
   if (slot < 0) return { ok: false, reason: 'full' };
-  const price = 35 + (Object.keys(CHAINS).indexOf(chain) * 10) + Math.max(0, state.stats.totalItemsMade - 20);
+  const price = baseItemPrice(state, chain);
   if (state.coins < price) return { ok: false, reason: 'funds', cost: price };
   state.coins -= price;
   state.board[slot] = makeItem(chain, 1, state.serial++);
@@ -631,8 +655,8 @@ export function purchaseBaseItem(state, chain, now = Date.now()) {
 
 export function upgradeBoard(state, currency = 'coins') {
   if (state.board.length >= MAX_BOARD) return { ok: false, reason: 'max' };
-  const costCoins = 220 + (state.board.length - COLS * START_ROWS) * 18;
-  const cost = currency === 'gems' ? Math.max(3, Math.ceil(costCoins / 160)) : costCoins;
+  const costCoins = 200_000 + (state.board.length - COLS * START_ROWS) * 50_000;
+  const cost = currency === 'gems' ? Math.max(12, Math.ceil(costCoins / 12_500)) : costCoins;
   const wallet = currency === 'gems' ? 'gems' : 'coins';
   if (state[wallet] < cost) return { ok: false, reason: 'funds', cost, currency: wallet };
   state[wallet] -= cost;
@@ -705,6 +729,12 @@ export function normalizeState(raw) {
       ...Object.entries(migrated.collections || {}).filter(([, unlocked]) => unlocked).flatMap(([chain]) => (CHAINS[chain]?.items || []).map((row) => row[0])),
     ])];
   }
+  if (migrated.version === 4) {
+    migrated.version = 5;
+    migrated.coins = Number.isFinite(Number(migrated.coins)) ? Math.min(2_000_000_000_000, Math.max(0, Math.floor(Number(migrated.coins) * 1_000))) : undefined;
+    migrated.stats = { ...(migrated.stats || {}), totalCoinsEarned: Number.isFinite(Number(migrated.stats?.totalCoinsEarned)) ? Math.min(2_000_000_000_000, Math.max(0, Math.floor(Number(migrated.stats.totalCoinsEarned) * 1_000))) : 0 };
+    migrated.orders = Array.isArray(migrated.orders) ? migrated.orders.map((order) => ({ ...order, reward: { ...(order.reward || {}), coins: Math.max(0, Math.floor((Number(order.reward?.coins) || 0) * 1_000)) } })) : migrated.orders;
+  }
   if (migrated.version !== SAVE_VERSION) return base;
 
   const merged = { ...base, ...migrated };
@@ -720,7 +750,7 @@ export function normalizeState(raw) {
   merged.inventory = Array.isArray(migrated.inventory) ? migrated.inventory.filter((item) => itemInfo(item)).slice(0, merged.inventoryCapacity).map((item, index) => ({ id: String(item.id || `stored-${index}`), chain: item.chain, level: item.level })) : [];
   merged.level = safeNumber(migrated.level, 1, 1, 999);
   merged.xp = safeNumber(migrated.xp, 0, 0, 1_000_000);
-  merged.coins = safeNumber(migrated.coins, START_COINS, 0, 2_000_000_000);
+  merged.coins = safeNumber(migrated.coins, START_COINS, 0, 2_000_000_000_000);
   merged.gems = safeNumber(migrated.gems, START_GEMS, 0, 2_000_000_000);
   merged.merges = safeNumber(migrated.merges, 0, 0, 2_000_000_000);
   merged.ordersDone = safeNumber(migrated.ordersDone, 0, 0, 2_000_000_000);
@@ -783,7 +813,7 @@ export function normalizeState(raw) {
       npc: { ...clone(chosen), line: orderNpcLine(chosen, req.chain, req.level, index + merged.ordersDone, order.requires[1] || null) },
       requires: order.requires.map((r) => ({ chain: r.chain, level: r.level, qty: r.qty })),
       reward: {
-        coins: safeNumber(order.reward?.coins, 50, 0, 1_000_000),
+        coins: safeNumber(order.reward?.coins, 90_000, 0, 2_000_000_000_000),
         xp: safeNumber(order.reward?.xp, 15, 0, 1_000_000),
         gems: safeNumber(order.reward?.gems, 0, 0, 10_000),
         keys: { bronze: safeNumber(order.reward?.keys?.bronze, 0, 0, 100), silver: safeNumber(order.reward?.keys?.silver, 0, 0, 100), glass: safeNumber(order.reward?.keys?.glass, 0, 0, 100) },

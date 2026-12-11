@@ -1,9 +1,9 @@
 import {
-  COLS, CHAINS, REGIONS, NPCS, createInitialState, normalizeState, itemInfo, countItems,
+  COLS, CHAINS, REGIONS, NPCS, createInitialState, normalizeState, itemInfo, itemMarketValue, countItems,
   mergeAt, spawnFromGenerator, speedUpGenerator, syncGeneratorProduction, syncStamina,
   collectAllGenerators, fulfillOrder, canFulfillOrder, moveToWarehouse, returnFromWarehouse,
   openChest, claimDailyReward, buyWithCurrency, purchaseBaseItem, upgradeBoard,
-  claimAchievement, sortBoard, xpToNext, boardSpace, formatFa, formatDuration,
+  claimAchievement, sortBoard, xpToNext, boardSpace, formatFa, formatDuration, baseItemPrice,
   purchaseCosmetic, getSeasonProgress, claimSeasonReward, getSeasonalEvent, claimEventReward,
 } from './game.mjs';
 
@@ -62,14 +62,14 @@ function requestPlayerName(editing = false) {
   input?.focus?.();
 }
 const TUTORIAL_STEPS = [
-  { target: '.topbar', title: 'سطح و دارایی‌های شهرک', text: 'سلام {name} جان! من نرگسم و قدم‌به‌قدم کنارت هستم. این نوار همیشه بالای صفحه می‌مونه؛ سطح، سکه و الماس‌هات رو همین‌جا می‌بینی.', hint: 'با اسکرول صفحه هم این نوار در دسترس می‌ماند.' },
+  { target: '.topbar', title: 'سطح و دارایی‌های شهرک', text: 'سلام {name} جان! من نرگسم و قدم‌به‌قدم کنارت هستم. این نوار همیشه بالای صفحه می‌مونه؛ سطح، تومان و الماس‌هات رو همین‌جا می‌بینی.', hint: 'با اسکرول صفحه هم این نوار در دسترس می‌ماند.' },
   { target: '#board', title: 'تخته ادغام؛ محل ساخت آیتم‌های تازه', text: 'دو آیتم هم‌نام و هم‌سطح را روی هم بکش تا به سطح بالاتر تبدیل شوند. اگر کشیدن سخت بود، یک آیتم را لمس کن و سپس همتای آن را انتخاب کن. با لمس هر آیتم، نامش را می‌بینی. ادغام دستی رایگان است و توان کمکی مصرف نمی‌کند.', hint: 'دو آیتم یکسان را پیدا کن و با هم ترکیب کن.' },
   { target: '#generators', title: 'کارگاه‌ها برایت آیتم می‌سازند', text: 'کارگاه چوب، باغچه، گلخانه، چشمه سنگی و در سطح‌های بالاتر آشپزخانه محلی و کارگاه صنایع دستی در گذر زمان محصول تولید می‌کنند. وقتی آماده شدند، روی دریافت بزن تا آیتم وارد تخته شود.', hint: 'تولید خودکار است؛ دریافت محصول با توست.' },
-  { target: '.nav-item[data-action="orders"]', title: 'سفارش‌ها؛ هدف اصلی تو', text: 'مشتری‌ها آیتم مشخصی می‌خواهند. روی سفارش‌ها بزن، مواد لازم را ببین، آن‌ها را با ادغام و تولید بساز و وقتی همه آماده شد سفارش را تحویل بده تا سکه و تجربه بگیری.', hint: 'هر سفارش، یک هدف روشن برای ادغام‌هایت می‌دهد.' },
+  { target: '.nav-item[data-action="orders"]', title: 'سفارش‌ها؛ هدف اصلی تو', text: 'مشتری‌ها آیتم مشخصی می‌خواهند. روی سفارش‌ها بزن، مواد لازم را ببین، آن‌ها را با ادغام و تولید بساز و وقتی همه آماده شد سفارش را تحویل بده تا تومان و تجربه بگیری.', hint: 'هر سفارش، یک هدف روشن برای ادغام‌هایت می‌دهد.' },
   { target: '.nav-item[data-action="warehouse"]', title: 'انبار برای خلوت‌کردن تخته', text: 'اگر خانه‌های تخته کم شد، آیتم‌های اضافی را به انبار بفرست. هر زمان لازم داشتی می‌توانی آن‌ها را به تخته برگردانی.', hint: 'خانه خالی یعنی فرصت بیشتر برای ادغام.' },
   { target: '.nav-item[data-action="regions"]', title: 'مناطق؛ دلیل ساختن شهرک', text: 'با تکمیل هدف‌های بازسازی، بخش‌های تازه‌ای از شهرک را آباد می‌کنی. پنل بازسازی در صفحه اصلی هم نشان می‌دهد برای قدم بعدی چه چیزی لازم داری.', hint: 'سفارش‌ها و ادغام‌ها به بازسازی شهر کمک می‌کنند.' },
   { target: '.stamina-count', title: 'توان کمکی؛ ابزارهای یک‌لمسی', text: 'توان کمکی برای مرتب‌سازی تخته و جمع‌آوری یک‌جای محصولات کارگاه‌ها مصرف می‌شود؛ هر بار یک واحد. حداکثر ۵ واحد داری و هر ۵ دقیقه، یک واحد به‌طور خودکار برمی‌گردد. ادغام دستی و دریافت تکی محصول به توان نیاز ندارند. مقدار باقی‌مانده را بالای بخش کارگاه‌ها می‌بینی.', hint: 'توان کمکی محدود است؛ آن را برای زمانی نگه دار که واقعاً لازم داری.' },
-  { target: '.nav-item[data-action="shop"]', title: 'فروشگاه و ابزارهای کمکی', text: 'از فروشگاه می‌تونی امکانات و زینت‌های شهرکت رو ببینی. توی مغازه کوچیک هم آیتم‌های پایه رو با سکه می‌خری. قیمت و موجودی همیشه قبل از خرید مشخصه.', hint: 'قبل از خرج‌کردن، قیمت و کاربرد را بررسی کن.' },
+  { target: '.nav-item[data-action="shop"]', title: 'فروشگاه و ابزارهای کمکی', text: 'از فروشگاه می‌تونی امکانات و زینت‌های شهرکت رو ببینی. توی مغازه کوچیک هم آیتم‌های پایه رو با تومان می‌خری. قیمت و موجودی همیشه قبل از خرید مشخصه.', hint: 'قبل از خرج‌کردن، قیمت و کاربرد را بررسی کن.' },
   { target: '.encyclopedia-tool', title: 'دانشنامه آیتم‌ها و دستور ساخت', text: 'در دانشنامه می‌بینی هر زنجیره از چه آیتم‌هایی ساخته می‌شود، دو آیتم هم‌سطح چطور به مرحله بعد می‌رسند و کدام محصولات را هنوز کشف نکرده‌ای.', hint: 'هر بار محصول تازه‌ای بسازی، اینجا ثبت می‌شود.' },
   { target: '.settings-btn', title: 'هدیه‌ها، صندوقچه‌ها و تنظیمات', text: 'هدیه روزانه، صندوقچه‌ها، دستاوردها و گذر فصل جایزه‌های جانبی دارند. از تنظیمات هم می‌توانی حالت تاریک، صدا و اجرای دوباره آموزش را مدیریت کنی. حالا آماده‌ای شهرک را بسازی!', hint: 'هر وقت خواستی، آموزش را دوباره ببین.' },
 ];
@@ -221,15 +221,23 @@ function animateCoinFlight(source) {
   const target = document.querySelector('.wallet-chip.coin');
   if (!target || typeof source.getBoundingClientRect !== 'function') return;
   const from = source.getBoundingClientRect(), to = target.getBoundingClientRect();
-  const coin = document.createElement('span'); coin.className = 'reward-coin-flight'; coin.textContent = '🪙';
+  const coin = document.createElement('span'); coin.className = 'reward-coin-flight'; coin.textContent = '💵';
   coin.style.setProperty('--sx', `${from.left + from.width / 2}px`); coin.style.setProperty('--sy', `${from.top + from.height / 2}px`);
   coin.style.setProperty('--dx', `${to.left + to.width / 2 - (from.left + from.width / 2)}px`); coin.style.setProperty('--dy', `${to.top + to.height / 2 - (from.top + from.height / 2)}px`);
   document.body.appendChild(coin); setTimeout(() => coin.remove(), 950);
 }
+function formatCashHud(value) {
+  const amount = Math.max(0, Number(value) || 0);
+  if (amount >= 1_000_000_000) return `${formatFa((amount / 1_000_000_000).toFixed(1).replace(/\.0$/, '').replace('.', '٫'))} میلیارد`;
+  if (amount >= 1_000_000) return `${formatFa((amount / 1_000_000).toFixed(1).replace(/\.0$/, '').replace('.', '٫'))}م`;
+  if (amount >= 100_000) return `${formatFa(Math.round(amount / 1_000))}هزار`;
+  return formatFa(amount);
+}
+
 function renderHud() {
   $('#level').textContent = formatFa(state.level);
   const nameLabel = $('#player-name-label'); if (nameLabel) nameLabel.textContent = playerName() || 'بازیکن';
-  $('#coins').textContent = formatFa(state.coins);
+  $('#coins').textContent = formatCashHud(state.coins);
   $('#gems').textContent = formatFa(state.gems);
   $('#bronze-keys').textContent = formatFa(state.keys.bronze);
   $('#silver-keys').textContent = formatFa(state.keys.silver);
@@ -293,14 +301,14 @@ function renderGenerators() {
     const stored = generator.stored || 0;
     const ready = stored > 0;
     const full = boardSpace(state) <= 0;
-    const speedCoin = Math.max(5, Math.ceil(remaining / 60_000) * 5);
+    const speedCoin = Math.max(10_000, Math.ceil(remaining / 60_000) * 10_000);
     const speedGem = Math.max(1, Math.ceil(remaining / 120_000));
     return `<div class="generator-card ${ready && !full ? 'ready' : ''}">
       <span class="generator-emoji">${itemPicture({chain, level:1}, 'generator-art')}</span><b>${generator.label}</b>
       <small>${ready ? `${formatFa(stored)} آیتم آماده` : formatDuration(remaining)}</small>
       <div class="generator-stock"><i style="width:${stored / (generator.maxStored || 4) * 100}%"></i></div>
       <button data-action="spawn" data-chain="${chain}" ${!ready || full ? 'disabled' : ''}>${ready ? 'دریافت آیتم' : 'در حال تولید'}</button>
-      ${!ready ? `<div class="speed-actions"><button data-action="speed-generator" data-chain="${chain}" data-currency="coins">⚡ ${formatFa(speedCoin)} سکه</button><button data-action="speed-generator" data-chain="${chain}" data-currency="gems">💎 ${formatFa(speedGem)}</button></div>` : ''}
+      ${!ready ? `<div class="speed-actions"><button data-action="speed-generator" data-chain="${chain}" data-currency="coins">⚡ ${formatFa(speedCoin)} تومان</button><button data-action="speed-generator" data-chain="${chain}" data-currency="gems">💎 ${formatFa(speedGem)}</button></div>` : ''}
       <small class="generator-chain">${info.name} · ذخیره ${formatFa(stored)}/${formatFa(generator.maxStored || 4)}</small>
     </div>`;
   }).join('');
@@ -313,7 +321,7 @@ function openModal(title, body, options = {}) {
   const root = $('#overlay-root');
   root.innerHTML = `<section class="modal" role="dialog" aria-modal="true" aria-label="${escapeHtml(title)}">
     <header class="modal-head"><div><h2>${escapeHtml(title)}</h2></div>
-      <div class="modal-head-tools"><div class="modal-wallet"><span>🪙 ${formatFa(state.coins)}</span><span>💎 ${formatFa(state.gems)}</span></div>
+      <div class="modal-head-tools"><div class="modal-wallet"><span>💵 ${formatFa(state.coins)}</span><span>💎 ${formatFa(state.gems)}</span></div>
       ${options.hideClose ? '' : '<button class="close-btn" data-action="close" aria-label="بستن" type="button">×</button>'}</div>
     </header>
     <div class="modal-body">${body}</div>
@@ -341,9 +349,9 @@ function renderOrders() {
     const ready = canFulfillOrder(state, order);
     const partlyReady = order.requires.some((req) => countItems(state, req.chain, req.level) > 0);
     const mood = ready ? 'happy' : partlyReady ? 'surprised' : 'neutral';
-    return `<article class="order-card"><div class="npc-face"><img src="${npcPortrait(order.npc, mood)}" alt="${order.npc.name}"></div><div class="order-copy"><b>${order.npc.name}</b><p>${personalize(order.npc.line)}</p><div class="requirement">${req}</div><div class="order-reward"><span>🪙 ${formatFa(order.reward.coins)}</span><span>✦ ${formatFa(order.reward.xp)} XP</span>${order.reward.gems ? `<span>💎 ${formatFa(order.reward.gems)}</span>` : ''}${order.reward.keys?.bronze ? `<span>🗝️ ${formatFa(order.reward.keys.bronze)}</span>` : ''}</div></div><button class="order-deliver" data-action="deliver" data-id="${order.id}" ${ready ? '' : 'disabled'}>${ready ? 'تحویل' : 'آماده نیست'}</button></article>`;
+    return `<article class="order-card"><div class="npc-face"><img src="${npcPortrait(order.npc, mood)}" alt="${order.npc.name}"></div><div class="order-copy"><b>${order.npc.name}</b><p>${personalize(order.npc.line)}</p><div class="requirement">${req}</div><div class="order-reward"><span>💵 ${formatFa(order.reward.coins)}</span><span>✦ ${formatFa(order.reward.xp)} XP</span>${order.reward.gems ? `<span>💎 ${formatFa(order.reward.gems)}</span>` : ''}${order.reward.keys?.bronze ? `<span>🗝️ ${formatFa(order.reward.keys.bronze)}</span>` : ''}</div></div><button class="order-deliver" data-action="deliver" data-id="${order.id}" ${ready ? '' : 'disabled'}>${ready ? 'تحویل' : 'آماده نیست'}</button></article>`;
   }).join('');
-  const body = `<p class="shop-note" style="margin-top:0">همسایه‌های شهرک سفارش‌هایی دارند. آیتم‌های لازم را از کارگاه‌ها بگیر، ادغام کن و برای دریافت سکه، تجربه و گاهی کلید تحویل بده.</p><div class="order-list">${cards || '<div class="empty-state">فعلاً سفارشی وجود ندارد.</div>'}</div>`;
+  const body = `<p class="shop-note" style="margin-top:0">همسایه‌های شهرک سفارش‌هایی دارند. آیتم‌های لازم را از کارگاه‌ها بگیر، ادغام کن و برای دریافت تومان، تجربه و گاهی کلید تحویل بده.</p><div class="order-list">${cards || '<div class="empty-state">فعلاً سفارشی وجود ندارد.</div>'}</div>`;
   openModal('تابلوی سفارش‌ها', body, { action: 'orders' }); activeNav('orders');
 }
 
@@ -366,7 +374,7 @@ function renderMission() {
 }
 
 function shopTabs(tab) {
-  const tabs = [['welcome','پیشنهاد شروع'],['gems','الماس'],['coins','سکه'],['keys','کلیدها'],['pass','پاس فصلی'],['decor','زینت‌آلات']];
+  const tabs = [['welcome','پیشنهاد شروع'],['gems','الماس'],['coins','اسکناس'],['keys','کلیدها'],['pass','پاس فصلی'],['decor','زینت‌آلات']];
   return `<div class="tab-row store-tabs">${tabs.map(([id,label]) => `<button class="tab-btn ${tab === id ? 'active' : ''}" data-action="shop-tab" data-tab="${id}">${label}</button>`).join('')}</div>`;
 }
 function paymentCard(asset, title, description, amount, pack, badge = '', available = true) {
@@ -382,34 +390,34 @@ function renderShop(tab = shopTab) {
   if (tab === 'welcome') {
     const age = Date.now() - state.createdAt;
     const eligible = age <= 48 * 60 * 60 * 1000 && !state.testShop?.starter;
-    cards = paymentCard('chest','پیشنهاد آغاز شهرک','بسته یک‌بارمصرف برای شروع راحت‌تر؛ شامل سکه، الماس و کلید شیشه‌ای.', '۲٬۵۰۰ سکه · ۱۲۵ الماس · ۳ کلید شیشه‌ای', 'starter', 'پیشنهاد ویژه شروع', eligible);
+    cards = paymentCard('chest','پیشنهاد آغاز شهرک','بسته یک‌بارمصرف برای شروع راحت‌تر؛ شامل اسکناس، الماس و کلید شیشه‌ای.', '۳۰۰٬۰۰۰ تومان · ۴۰ الماس · ۲ کلید شیشه‌ای · قیمت پیشنهادی ۱۹٬۰۰۰ تومان', 'starter', 'پیشنهاد ویژه شروع', eligible);
     note = '';
   } else if (tab === 'gems') {
     const packs = [
-      ['کیسه الماس','۴۰ الماس','gem-0',''],['صندوق الماس','۱۱۰ الماس','gem-1',''],['گنجینه الماس','۲۶۰ الماس · ۱۰٪ هدیه','gem-2','پرفروش‌ترین'],
-      ['خزانه الماس','۵۸۰ الماس · ۲۰٪ هدیه','gem-3',''],['گنجینه بزرگ','۱٬۳۰۰ الماس · ۳۰٪ هدیه','gem-4','بهترین ارزش'],['گنجینه افسانه‌ای','۲٬۸۰۰ الماس · ۴۰٪ هدیه','gem-5','']
+      ['کیسه الماس','۸۰ الماس · قیمت ۱۹٬۰۰۰ تومان','gem-0',''],['صندوق الماس','۲۲۰ الماس · ۴٪ تخفیف · قیمت ۵۰٬۰۰۰ تومان','gem-1',''],['گنجینه الماس','۵۰۰ الماس · ۱۶٪ تخفیف · قیمت ۱۰۰٬۰۰۰ تومان','gem-2','پرفروش‌ترین'],
+      ['خزانه الماس','۱٬۱۰۰ الماس · ۲۳٪ تخفیف · قیمت ۲۰۰٬۰۰۰ تومان','gem-3',''],['گنجینه بزرگ','۲٬۸۰۰ الماس · ۲۵٪ تخفیف · قیمت ۵۰۰٬۰۰۰ تومان','gem-4','بهترین ارزش'],['گنجینه افسانه‌ای','۶٬۰۰۰ الماس · ۳۰٪ تخفیف · قیمت ۱٬۰۰۰٬۰۰۰ تومان','gem-5','']
     ];
-    cards = packs.map(([title,amount,sku,badge],i) => paymentCard('gem',title,`بسته ${['کوچک','اقتصادی','میانی','بزرگ','ویژه','افسانه‌ای'][i]} الماس برای تسریع پیشرفت.`,amount,sku,badge)).join('');
-    note = '';
+    cards = packs.map(([title,amount,sku,badge],i) => paymentCard('gem',title,`بسته ${['پایه','اقتصادی','میانی','پیشرفته','بزرگ','افسانه‌ای'][i]} الماس برای تسریع پیشرفت.`,amount,sku,badge)).join('');
+    note = 'قیمت‌ها پیشنهادی‌اند و تا زمان اتصال درگاه پرداخت، خرید واقعی انجام نمی‌شود.';
   } else if (tab === 'coins') {
     const packs = [
-      ['کیسه کوچک سکه','۱٬۰۰۰ سکه','coin-0',''],['کیسه سکه','۲٬۵۰۰ سکه','coin-1',''],['صندوق سکه','۶٬۰۰۰ سکه · ۱۰٪ هدیه','coin-2','پرفروش‌ترین'],
-      ['گنجینه سکه','۱۴٬۰۰۰ سکه · ۲۰٪ هدیه','coin-3',''],['خزانه سکه','۳۲٬۰۰۰ سکه · ۳۰٪ هدیه','coin-4','بهترین ارزش'],['ثروت شهرک','۷۵٬۰۰۰ سکه · ۴۰٪ هدیه','coin-5','']
+      ['کیسه اسکناس','۱٬۰۰۰٬۰۰۰ تومان · قیمت ۱۹٬۰۰۰ تومان','coin-0',''],['بسته اقتصادی','۲٬۵۰۰٬۰۰۰ تومان · ۵٪ تخفیف · قیمت ۴۵٬۰۰۰ تومان','coin-1',''],['صندوق اسکناس','۶٬۰۰۰٬۰۰۰ تومان · ۱۴٪ تخفیف · قیمت ۱۰۰٬۰۰۰ تومان','coin-2','پرفروش‌ترین'],
+      ['گنجینه اسکناس','۱۵٬۰۰۰٬۰۰۰ تومان · ۲۰٪ تخفیف · قیمت ۲۳۰٬۰۰۰ تومان','coin-3',''],['خزانه شهرک','۳۵٬۰۰۰٬۰۰۰ تومان · ۲۷٪ تخفیف · قیمت ۵۰۰٬۰۰۰ تومان','coin-4','بهترین ارزش'],['ثروت افسانه‌ای','۸۰٬۰۰۰٬۰۰۰ تومان · ۳۲٪ تخفیف · قیمت ۱٬۰۰۰٬۰۰۰ تومان','coin-5','']
     ];
-    cards = packs.map(([title,amount,sku,badge],i) => paymentCard('coin',title,`بسته ${['پایه','روزمره','میانی','پیشرفته','بزرگ','ویژه'][i]} سکه برای ساخت‌وساز و سرعت‌بخشی.`,amount,sku,badge)).join('');
-    note = '';
+    cards = packs.map(([title,amount,sku,badge],i) => paymentCard('coin',title,`حدود ${['۱','۲٫۵','۶','۱۵','۳۵','۸۰'][i]} ساعت درآمد پایه بازی؛ برای کاهش زمان انتظار و پیشرفت سریع‌تر.`,amount,sku,badge)).join('');
+    note = 'مبنای تبدیل پیشنهادی: حدود یک ساعت درآمد فعال بازی برابر با بسته پایه ۱٬۰۰۰٬۰۰۰ تومانی است. خریدها فعلاً غیرفعال‌اند و قیمت‌ها برای آماده‌سازی فروشگاه نمایش داده می‌شوند.';
   } else if (tab === 'keys') {
-    const keyPacks=[['یک کلید','۱ کلید شیشه‌ای','key-0',''],['بسته کوچک','۳ کلید شیشه‌ای','key-1',''],['بسته استاندارد','۵ کلید شیشه‌ای','key-2','پرفروش‌ترین'],['بسته بزرگ','۸ کلید شیشه‌ای','key-3',''],['گنجینه کلید','۱۳ کلید شیشه‌ای','key-4',''],['گنجینه ویژه','۲۰ کلید شیشه‌ای','key-5','بهترین ارزش']];
+    const keyPacks=[['یک کلید','۱ کلید شیشه‌ای · قیمت ۱۰٬۰۰۰ تومان','key-0',''],['بسته کوچک','۳ کلید شیشه‌ای · ۱۷٪ تخفیف · قیمت ۲۵٬۰۰۰ تومان','key-1',''],['بسته استاندارد','۵ کلید شیشه‌ای · ۲۰٪ تخفیف · قیمت ۴۰٬۰۰۰ تومان','key-2','پرفروش‌ترین'],['بسته بزرگ','۸ کلید شیشه‌ای · ۲۵٪ تخفیف · قیمت ۶۰٬۰۰۰ تومان','key-3',''],['گنجینه کلید','۱۳ کلید شیشه‌ای · ۳۱٪ تخفیف · قیمت ۹۰٬۰۰۰ تومان','key-4',''],['گنجینه ویژه','۲۰ کلید شیشه‌ای · ۳۵٪ تخفیف · قیمت ۱۳۰٬۰۰۰ تومان','key-5','بهترین ارزش']];
     cards = keyPacks.map(([title,amount,sku,badge],i)=>paymentCard('key',title,`برای بازکردن صندوقچه شیشه‌ای و دریافت آیتم‌های سطح بالا · بسته ${['تکی','کوچک','معمولی','بزرگ','ویژه','افسانه‌ای'][i]}.`,amount,sku,badge)).join('');
-    cards += `<div class="key-currency-section"><b>کلیدهای پایه با ارز داخل بازی</b><div class="shop-grid">${shopCard(['🗝️','کلید برنزی','صندوقچه چوبی؛ آیتم‌های سطح پایین و میانی','۸۰ سکه','bronze_key'])}${shopCard(['🔑','کلید نقره‌ای','صندوقچه نقره‌ای؛ آیتم‌های سطح میانی تا بالا','۵ الماس','silver_key'])}${shopCard(['💠','کلید شیشه‌ای','یک کلید برای صندوقچه لوکس','۱۸ الماس','glass_key'])}</div></div>`;
-    note = '';
+    cards += `<div class="key-currency-section"><b>کلیدهای پایه با ارز داخل بازی</b><div class="shop-grid">${shopCard(['🗝️','کلید برنزی','صندوقچه چوبی؛ آیتم‌های سطح پایین و میانی','۱۲۰٬۰۰۰ تومان','bronze_key'])}${shopCard(['🔑','کلید نقره‌ای','صندوقچه نقره‌ای؛ آیتم‌های سطح میانی تا بالا','۵ الماس','silver_key'])}${shopCard(['💠','کلید شیشه‌ای','یک کلید برای صندوقچه لوکس','۱۸ الماس','glass_key'])}</div></div>`;
+    note = 'قیمت‌ها پیشنهادی‌اند؛ تا اتصال درگاه پرداخت، خرید واقعی انجام نمی‌شود.';
   } else if (tab === 'pass') {
-    cards = `<article class="shop-card paid-product"><div class="shop-art"><img src="${shopArt('pass')}" alt=""></div><b>گذر فصل چهار هفته‌ای</b><small>مسیر رایگان و مسیر ویژه با پاداش‌های تزئینی و الماس در طول فصل.</small><div class="price">مسیر رایگان فعال · مسیر ویژه</div><button type="button" disabled>${state.season.premium ? 'مسیر ویژه فعال است' : 'به‌زودی'}</button></article><button class="secondary-btn full-btn" data-action="season">مشاهده مسیر و جوایز فصل</button>`;
-    note = '';
+    cards = `<article class="shop-card paid-product"><div class="shop-art"><img src="${shopArt('pass')}" alt=""></div><b>گذر فصل چهار هفته‌ای</b><small>مسیر رایگان و مسیر ویژه با پاداش‌های تزئینی و الماس در طول فصل.</small><div class="price">مسیر رایگان فعال · مسیر ویژه ۸۰٬۰۰۰ تومان</div><button type="button" disabled>${state.season.premium ? 'مسیر ویژه فعال است' : 'به‌زودی'}</button></article><button class="secondary-btn full-btn" data-action="season">مشاهده مسیر و جوایز فصل</button>`;
+    note = 'مسیر ویژه چهار هفته‌ای با پاداش‌های تزئینی و الماس؛ قیمت پیشنهادی ۸۰٬۰۰۰ تومان است و تا اتصال درگاه غیرفعال می‌ماند.';
   } else if (tab === 'decor') {
     const cosmetics = [['lantern','فانوس زرین','lantern',8],['turquoise','فیروزه ایرانی','turquoise',12],['seasonal','جشن بهار','seasonal',16]];
     cards = cosmetics.map(([asset,title,id,cost]) => `<article class="shop-card"><div class="shop-art"><img src="${shopArt('cosmetic')}" alt=""></div><b>${title}</b><small>پوسته ظاهری؛ بدون مزیت گیم‌پلی</small><div class="price">💎 ${formatFa(cost)}</div><button data-action="buy-cosmetic" data-cosmetic="${id}" ${state.cosmetics.unlocked.includes(id) ? 'disabled' : ''}>${state.cosmetics.unlocked.includes(id) ? 'دریافت شده' : 'دریافت و فعال‌سازی'}</button></article>`).join('');
-    note = 'زینت‌آلات صرفاً تزئینی‌اند؛ هیچ‌کدام سرعت تولید، شانس ادغام یا پاداش سفارش را افزایش نمی‌دهند.';
+    note = 'زینت‌آلات فقط ظاهر شهرک را تغییر می‌دهند و مزیت رقابتی یا درآمدی ایجاد نمی‌کنند؛ قیمت آن‌ها با الماس داخل بازی پرداخت می‌شود.';
   }
   openModal('فروشگاه شهرک', `${shopTabs(tab)}<div class="shop-grid">${cards}</div><div class="shop-note">${note}</div>`, { action: 'shop' }); activeNav('shop');
 }
@@ -417,7 +425,7 @@ function grantDemoShopPack(pack) {
   state.testShop ||= { starter: false, purchases: [] };
   if (pack === 'starter') {
     if (state.testShop.starter || Date.now() - state.createdAt > 48 * 60 * 60 * 1000) return { ok:false, reason:'claimed' };
-    state.coins += 2500; state.gems += 125; state.keys.glass += 3; state.stats.totalGemsEarned += 125;
+    state.coins += 300_000; state.gems += 40; state.keys.glass += 2; state.stats.totalGemsEarned += 40;
     state.testShop.starter = true;
     return { ok:true, label:'پیشنهاد آغاز شهرک' };
   }
@@ -427,14 +435,14 @@ function grantDemoShopPack(pack) {
     state.testShop.purchases.push('pass');
     return { ok:true, label:'مسیر ویژه فصل' };
   }
-  const gemPacks=[40,110,260,580,1300,2800], coinPacks=[1000,2500,6000,14000,32000,75000], keyPacks=[1,3,5,8,13,20];
+  const gemPacks=[80,220,500,1100,2800,6000], coinPacks=[1_000_000,2_500_000,6_000_000,15_000_000,35_000_000,80_000_000], keyPacks=[1,3,5,8,13,20];
   const gemMatch=/^gem-([0-5])$/.exec(pack||''), coinMatch=/^coin-([0-5])$/.exec(pack||''), keyMatch=/^key-([0-5])$/.exec(pack||'');
   if (gemMatch) { const amount=gemPacks[Number(gemMatch[1])]; state.gems+=amount; state.stats.totalGemsEarned+=amount; }
-  else if (coinMatch) { state.coins+=coinPacks[Number(coinMatch[1])]; state.stats.totalCoinsEarned+=coinPacks[Number(coinMatch[1])]; }
+  else if (coinMatch) { state.coins+=coinPacks[Number(coinMatch[1])]; }
   else if (keyMatch) state.keys.glass += keyPacks[Number(keyMatch[1])];
   else return { ok:false, reason:'invalid' };
   state.testShop.purchases.push(pack);
-  return { ok:true, label:gemMatch?'بسته الماس':coinMatch?'بسته سکه':'بسته کلید شیشه‌ای' };
+  return { ok:true, label:gemMatch?'بسته الماس':coinMatch?'بسته اسکناس':'بسته کلید شیشه‌ای' };
 }
 function shopCard([art,title,description,price,sku]) {
   return `<article class="shop-card"><div class="shop-art">${art}</div><b>${title}</b><small>${description}</small><div class="price">${price}</div><button data-action="buy" data-sku="${sku}">دریافت</button></article>`;
@@ -463,9 +471,10 @@ function renderEncyclopedia() {
       const previous = index === 0 ? null : chain.items[index - 1];
       const recipe = previous ? `۲ × ${previous[1]} → ${name}` : `دریافت از ${chain.name}`;
       const status = chainLocked ? `قفل تا سطح ${formatFa(chain.unlockLevel)}` : discovered ? 'کشف‌شده' : 'هنوز کشف نشده';
+      const valueLabel = !chainLocked ? `<small class="item-value">ارزش پیشنهادی: ${formatFa(itemMarketValue(key, index + 1, state.level))} تومان</small>` : '';
       return `<article class="encyclopedia-item ${discovered ? 'discovered' : 'undiscovered'} ${chainLocked ? 'locked' : ''}">
         <span class="encyclopedia-emoji" aria-hidden="true">${chainLocked && !discovered ? '🔒' : discovered ? emoji : '❔'}</span>
-        <span class="encyclopedia-copy"><b>${chainLocked && !discovered ? 'آیتم ناشناخته' : name}</b><small>سطح ${formatFa(index + 1)} · ${recipe}</small></span>
+        <span class="encyclopedia-copy"><b>${chainLocked && !discovered ? 'آیتم ناشناخته' : name}</b><small>سطح ${formatFa(index + 1)} · ${recipe}</small>${valueLabel}</span>
         <em>${status}</em>
       </article>`;
     }).join('');
@@ -493,7 +502,7 @@ function renderWarehouse() {
 function renderChests() {
   const configs = [
     ['bronze','🧰','صندوقچه چوبی','آیتم‌های سطح پایین تا میانی؛ پاداش رایج سفارش‌ها','bronze'],
-    ['silver','🪙','صندوقچه نقره‌ای','آیتم‌های سطح میانی تا بالا؛ گاهی آیتم کمیاب تضمینی','silver'],
+    ['silver','🥈','صندوقچه نقره‌ای','آیتم‌های سطح میانی تا بالا؛ گاهی آیتم کمیاب تضمینی','silver'],
     ['glass','💠','صندوقچه شیشه‌ای','یک آیتم سطح بسیار بالا و یک الماس؛ کمیاب و درخشان','glass'],
   ];
   const cards = configs.map(([type, art, name, desc, key]) => `<article class="chest-card chest-${type}"><div class="chest-emoji">${art}</div><div><b>${name}</b><p>${desc}</p><small>کلید موجود: ${formatFa(state.keys[key])}</small></div><button data-action="open-chest" data-type="${type}" ${state.keys[key] <= 0 || boardSpace(state) <= 0 ? 'disabled' : ''}>باز کردن</button></article>`).join('');
@@ -502,8 +511,8 @@ function renderChests() {
 function renderDaily() {
   const todayClaimed = state.daily.lastClaim === localDateKey();
   const day = state.daily.nextDay;
-  const prizes = ['🪙','🪙','🗝️','💎','🎁','🔑','💎'];
-  const prizeNames = ['۵۰ سکه', '۷۰ سکه', 'یک کلید برنزی', '۲ الماس', '۱۲۰ سکه و یک کلید برنزی', 'یک کلید نقره‌ای', '۵ الماس و یک کلید برنزی'];
+  const prizes = ['💵','💵','🗝️','💎','🎁','🔑','💎'];
+  const prizeNames = ['۳۵٬۰۰۰ تومان', '۵۰٬۰۰۰ تومان', 'یک کلید برنزی', '۲ الماس', '۷۵٬۰۰۰ تومان و یک کلید برنزی', 'یک کلید نقره‌ای', '۵ الماس و یک کلید برنزی'];
   const strip = prizes.map((prize, index) => `<div class="daily-day ${index + 1 === day ? 'today' : ''} ${index + 1 < day ? 'past' : ''}"><span>روز ${formatFa(index + 1)}</span><b>${prize}</b><small>${index + 1 === day ? 'جایزه امروز' : 'هدیه'}</small></div>`).join('');
   openModal('هدیه روزانه', `<p class="shop-note" style="margin-top:0">چرخه هفت‌روزه جایزه‌ها صعودی است. اگر یک روز غیبت کنی، چرخه از صفر شروع نمی‌شود.</p><div class="daily-strip">${strip}</div><div class="empty-state">جایزه امروز: ${prizeNames[day - 1]}<br>${todayClaimed ? 'هدیه امروز را دریافت کرده‌ای. فردا دوباره سر بزن.' : 'هدیه آماده دریافت است.'}</div>`, { action: 'daily', footer: `<button class="primary-btn full-btn" data-action="claim-daily" ${todayClaimed ? 'disabled' : ''}>${todayClaimed ? 'دریافت شده' : 'دریافت هدیه'}</button>` });
 }
@@ -511,7 +520,7 @@ function renderEvent() {
   const event = getSeasonalEvent();
   if (!event) { toast('در حال حاضر رویداد فصلی فعالی وجود ندارد.'); return; }
   const claimed = state.daily.eventClaims.includes(event.key || event.id);
-  const rewards = Object.entries(event.reward).map(([key,value]) => `${key === 'coins' ? '🪙' : key === 'gems' ? '💎' : '🗝️'} ${formatFa(value)}`).join(' · ');
+  const rewards = Object.entries(event.reward).map(([key,value]) => `${key === 'coins' ? '💵' : key === 'gems' ? '💎' : '🗝️'} ${formatFa(value)}`).join(' · ');
   openModal(`${event.emoji} ${event.name}`, `<div class="event-hero"><span>${event.emoji}</span><h3>${event.name}</h3><p>${event.description}</p><b>${rewards}</b></div><div class="shop-note">رویدادهای فرهنگی نوروز و شب یلدا، پاداش ورود و بازگشت به شهرک را فراهم می‌کنند.</div>`, { action: 'event', footer: `<button class="primary-btn full-btn" data-action="claim-event" ${claimed ? 'disabled' : ''}>${claimed ? 'جایزه دریافت شده' : 'دریافت جایزه رویداد'}</button>` });
 }
 function renderAchievements() {
@@ -535,7 +544,7 @@ function renderSeason() {
   const free = Array.from({length:10}, (_,i) => i+1).map((tier) => {
     const ready = state.season.xp >= tier * 120;
     const claimed = state.season.claimedFree.includes(tier);
-    return `<article class="season-tier ${ready ? 'ready' : ''}"><span>مرحله ${formatFa(tier)}</span><b>🪙 ${formatFa(60 + tier * 15)}</b><small>${formatFa(tier * 120)} تجربه</small><button data-action="season-claim" data-tier="${tier}" ${!ready || claimed ? 'disabled' : ''}>${claimed ? 'دریافت شد' : ready ? 'دریافت' : 'قفل'}</button></article>`;
+    return `<article class="season-tier ${ready ? 'ready' : ''}"><span>مرحله ${formatFa(tier)}</span><b>💵 ${formatFa(25_000 + tier * 5_000)}</b><small>${formatFa(tier * 120)} تجربه</small><button data-action="season-claim" data-tier="${tier}" ${!ready || claimed ? 'disabled' : ''}>${claimed ? 'دریافت شد' : ready ? 'دریافت' : 'قفل'}</button></article>`;
   }).join('');
   const premium = Array.from({length:10}, (_,i) => i+1).map((tier) => { const ready=state.season.xp>=tier*120; const claimed=state.season.claimedPremium.includes(tier); return `<article class="season-tier premium-tier ${ready?'ready':''}"><span>ویژه ${formatFa(tier)}</span><b>💎 ۳ الماس</b><small>${formatFa(tier*120)} تجربه</small><button data-action="season-premium-claim" data-tier="${tier}" ${!state.season.premium||!ready||claimed?'disabled':''}>${claimed?'دریافت شد':ready&&state.season.premium?'دریافت':'قفل'}</button></article>`; }).join('');
   const body = `<div class="season-summary"><span>🌸</span><div><b>گذر فصل شهرک</b><small>روز ${formatFa(progress.day)} از ۲۸ · ${formatFa(progress.xp)} تجربه فصلی · مرحله ${formatFa(progress.tier)} از ۱۰</small><div class="achievement-progress"><i style="width:${Math.min(100, progress.xp / 1200 * 100)}%"></i></div></div></div><div class="season-grid">${free}${state.season.premium?premium:''}</div><div class="premium-track">${state.season.premium?'مسیر ویژه فعاله؛ هر مرحله ۳ الماس و در مرحله آخر یک پوسته طلایی می‌گیری.':'مسیر ویژه به‌زودی در دسترس قرار می‌گیره.'}</div>`;
@@ -543,10 +552,10 @@ function renderSeason() {
 }
 function renderMarket() {
   const cards = Object.entries(CHAINS).filter(([chain]) => CHAINS[chain].unlockLevel <= state.level).map(([chain, info]) => {
-    const price = 35 + (Object.keys(CHAINS).indexOf(chain) * 10) + Math.max(0, state.stats.totalItemsMade - 20);
-    return `<article class="shop-card"><div class="shop-art">${info.icon}</div><b>${info.name}</b><small>یک آیتم سطح اول برای شروع زنجیره</small><div class="price">🪙 ${formatFa(price)}</div><button data-action="buy-base" data-chain="${chain}" ${state.coins < price || boardSpace(state) <= 0 ? 'disabled' : ''}>خرید آیتم پایه</button></article>`;
+    const price = baseItemPrice(state, chain);
+    return `<article class="shop-card"><div class="shop-art">${info.icon}</div><b>${info.name}</b><small>یک آیتم سطح اول برای شروع زنجیره</small><div class="price">💵 ${formatFa(price)}</div><button data-action="buy-base" data-chain="${chain}" ${state.coins < price || boardSpace(state) <= 0 ? 'disabled' : ''}>خرید آیتم پایه</button></article>`;
   }).join('');
-  openModal('مغازه کوچک داخل تخته', `<p class="shop-note" style="margin-top:0">برای تکمیل سفارش‌ها یا شروع یک زنجیره تازه، آیتم پایه را با سکه بخر. اگر تخته پر باشد، ابتدا فضا باز کن.</p><div class="shop-grid">${cards}</div>`, { action: 'market' });
+  openModal('مغازه کوچک داخل تخته', `<p class="shop-note" style="margin-top:0">برای تکمیل سفارش‌ها یا شروع یک زنجیره تازه، آیتم پایه را با تومان بخر. اگر تخته پر باشد، ابتدا فضا باز کن.</p><div class="shop-grid">${cards}</div>`, { action: 'market' });
 }
 function renderSettings() {
   const body = `<div class="settings-list">
@@ -569,7 +578,7 @@ function renderHelp() {
   const body = `<div class="help-list"><p class="help-intro">سلام! برای ساختن شهرک، آیتم‌ها را ترکیب کن، سفارش مشتری‌ها را انجام بده و با جایزه‌ها منطقه‌ها را بازسازی کن. از دکمه زیر می‌توانی آموزش نرگس را هر زمان ادامه بدهی.</p><button class="primary-btn full-btn" data-action="tutorial-restart">🎓 شروع آموزش قدم‌به‌قدم</button>
     <details open><summary>۱) چطور آیتم‌ها را ترکیب کنم؟</summary><p>دو آیتم کاملاً یکسان را روی هم بکش. اگر کشیدن سخت بود، یک آیتم را لمس کن و بعد همتای آن را بزن. یک آیتم با سطح بالاتر می‌سازی. برای ادغام، انرژی لازم نیست.</p></details>
     <details><summary>۲) کارگاه‌ها چطور کار می‌کنند؟</summary><p>کارگاه‌ها به‌مرور و خودکار محصول می‌سازند. وقتی عبارت «آیتم آماده» را دیدی، دکمه دریافت را بزن تا محصول وارد تخته شود. هر کارگاه تا چهار محصول نگه می‌دارد.</p></details>
-    <details><summary>۳) سفارش‌ها را از کجا انجام بدهم؟</summary><p>از نوار پایین، سفارش‌ها را باز کن. آیتم‌های خواسته‌شده را با کارگاه و ادغام بساز؛ سپس تحویل بده تا سکه و تجربه بگیری.</p></details>
+    <details><summary>۳) سفارش‌ها را از کجا انجام بدهم؟</summary><p>از نوار پایین، سفارش‌ها را باز کن. آیتم‌های خواسته‌شده را با کارگاه و ادغام بساز؛ سپس تحویل بده تا تومان و تجربه بگیری.</p></details>
     <details><summary>۴) اگر تخته پر شد چه کنم؟</summary><p>آیتم‌های اضافه را به انبار بفرست، آیتم‌های همسان را ادغام کن یا سفارش‌ها را تحویل بده. در صورت نیاز می‌توانی از دکمه گسترش تخته، خانه‌های بیشتری بخری.</p></details>
     <details><summary>کلیدها چه فرقی دارند؟</summary><p>کلید برنزی برای صندوقچه چوبی، نقره‌ای برای صندوقچه سطح میانی و شیشه‌ای برای صندوقچه لوکس با آیتم سطح بالا استفاده می‌شود.</p></details>
     <details><summary>۵) توان کمکی چیست؟</summary><p>توان فقط برای کارهای کمکی مثل مرتب‌سازی یا جمع‌آوری یک‌جای محصولات است. تمام شدن آن جلوی ادغام دستی یا دریافت تکی محصول را نمی‌گیرد.</p></details>
@@ -580,13 +589,13 @@ function renderHelp() {
 function renderProfile() {
   const region = currentRegion();
   const body = `<div class="profile-summary"><span class="profile-avatar"><img src="assets/npcs/narges-happy.webp" alt="راهنمای شهرک"></span><div><b>${escapeHtml(playerName() || 'سازنده شهرک')}</b><small>سطح ${formatFa(state.level)} · ${formatFa(state.xp)} / ${formatFa(xpToNext(state.level))} تجربه</small><small>${region.name}</small></div></div>
-    <div class="stat-grid"><div class="stat-card"><small>ادغام موفق</small><b>${formatFa(state.merges)}</b></div><div class="stat-card"><small>سفارش تکمیل‌شده</small><b>${formatFa(state.ordersDone)}</b></div><div class="stat-card"><small>صندوقچه بازشده</small><b>${formatFa(state.chestsOpened)}</b></div><div class="stat-card"><small>مناطق بازسازی‌شده</small><b>${formatFa(state.regionsCompleted)}</b></div><div class="stat-card"><small>سکه کسب‌شده</small><b>${formatFa(state.stats.totalCoinsEarned)}</b></div><div class="stat-card"><small>آیتم ساخته‌شده</small><b>${formatFa(state.stats.totalItemsMade)}</b></div></div>`;
+    <div class="stat-grid"><div class="stat-card"><small>ادغام موفق</small><b>${formatFa(state.merges)}</b></div><div class="stat-card"><small>سفارش تکمیل‌شده</small><b>${formatFa(state.ordersDone)}</b></div><div class="stat-card"><small>صندوقچه بازشده</small><b>${formatFa(state.chestsOpened)}</b></div><div class="stat-card"><small>مناطق بازسازی‌شده</small><b>${formatFa(state.regionsCompleted)}</b></div><div class="stat-card"><small>تومان کسب‌شده</small><b>${formatFa(state.stats.totalCoinsEarned)}</b></div><div class="stat-card"><small>آیتم ساخته‌شده</small><b>${formatFa(state.stats.totalItemsMade)}</b></div></div>`;
   openModal('پروفایل بازیکن', body, { action: 'profile' });
 }
 function showLevelUps(levelUps) {
   if (!levelUps?.length) return;
   playTone('levelup');
-  const rewards = levelUps.map((x) => `سطح ${formatFa(x.level)}: ${formatFa(x.coins)} سکه و ${formatFa(x.gems)} الماس`).join('<br>');
+  const rewards = levelUps.map((x) => `سطح ${formatFa(x.level)}: ${formatFa(x.coins)} تومان و ${formatFa(x.gems)} الماس`).join('<br>');
   openModal('یک قدم به شهرک زیباتر!', `<div class="levelup-hero">🎉<b>آفرین! سطح جدید باز شد.</b><p>${rewards}</p><small>با بالا رفتن سطح، زنجیره‌های تازه و امکانات بیشتری در دسترس قرار می‌گیرند.</small></div>`, { footer: '<button class="primary-btn full-btn" data-action="close">ادامه</button>' });
 }
 function handleBoardTap(index) {
@@ -702,8 +711,8 @@ function runAction(action, target) {
     }
     case 'speed-generator': {
       const result = speedUpGenerator(state, target.dataset.chain, Date.now(), target.dataset.currency);
-      if (!result.ok) toast(result.reason === 'funds' ? `موجودی کافی نیست؛ ${formatFa(result.cost)} ${result.currency === 'gems' ? 'الماس' : 'سکه'} نیاز داری.` : 'تولیدکننده آماده است.');
-      else { playTone('reward'); toast(`زمان تولید با ${formatFa(result.cost)} ${result.currency === 'gems' ? 'الماس' : 'سکه'} کامل شد.`, 'gold'); }
+      if (!result.ok) toast(result.reason === 'funds' ? `موجودی کافی نیست؛ ${formatFa(result.cost)} ${result.currency === 'gems' ? 'الماس' : 'تومان'} نیاز داری.` : 'تولیدکننده آماده است.');
+      else { playTone('reward'); toast(`زمان تولید با ${formatFa(result.cost)} ${result.currency === 'gems' ? 'الماس' : 'تومان'} کامل شد.`, 'gold'); }
       render(); rerenderCurrentModal(); break;
     }
     case 'collect-all': {
@@ -717,7 +726,7 @@ function runAction(action, target) {
       if (!result.ok) toast('آیتم‌های سفارش هنوز کامل نیستند.');
       else {
         animateCoinFlight(target); playTone('order'); render(); renderOrders();
-        toast(`سفارش انجام شد؛ ${formatFa(result.reward.coins)} سکه دریافت کردی.`, 'gold');
+        toast(`سفارش انجام شد؛ ${formatFa(result.reward.coins)} تومان دریافت کردی.`, 'gold');
         if (result.levelUps.length) showLevelUps(result.levelUps);
         if (result.completedRegion) {
           if (result.completedGame) toast('تبریک! هر شش منطقه شهرک آباد شد! 🏰');
@@ -736,8 +745,8 @@ function runAction(action, target) {
     case 'upgrade-board': {
       const currency = target.dataset.currency || 'coins';
       const result = upgradeBoard(state, currency);
-      if (!result.ok) toast(result.reason === 'funds' ? `برای گسترش به ${formatFa(result.cost)} ${result.currency === 'gems' ? 'الماس' : 'سکه'} نیاز داری.` : 'تخته به بیشترین اندازه رسیده است.');
-      else { toast(`۷ خانه تازه با ${formatFa(result.cost)} ${result.currency === 'gems' ? 'الماس' : 'سکه'} باز شد.`, 'gold'); playTone('reward'); }
+      if (!result.ok) toast(result.reason === 'funds' ? `برای گسترش به ${formatFa(result.cost)} ${result.currency === 'gems' ? 'الماس' : 'تومان'} نیاز داری.` : 'تخته به بیشترین اندازه رسیده است.');
+      else { toast(`۷ خانه تازه با ${formatFa(result.cost)} ${result.currency === 'gems' ? 'الماس' : 'تومان'} باز شد.`, 'gold'); playTone('reward'); }
       render(); rerenderCurrentModal(); break;
     }
     case 'move-to-warehouse': {
@@ -755,7 +764,7 @@ function runAction(action, target) {
     case 'open-chest': {
       const result = openChest(state, target.dataset.type);
       if (!result.ok) toast(result.reason === 'key' ? 'کلید مناسب نداری.' : 'برای باز کردن صندوقچه یک خانه خالی لازم است.');
-      else { playTone('chest'); render(); const reward = itemInfo(result.item); openModal('صندوقچه باز شد!', `<div class="chest-reveal ${target.dataset.type}"><div class="reveal-chest">${target.dataset.type === 'glass' ? '💠' : target.dataset.type === 'silver' ? '🪙' : '🧰'}</div><div class="reveal-sparkles">✦ ✧ ✦ ✧ ✦</div><b>${reward.emoji} ${reward.name}</b><small>آیتم سطح ${formatFa(reward.level)} به تخته اضافه شد.</small></div>`, { action: 'chests', footer: '<button class="primary-btn full-btn" data-action="chests">ادامه</button>' }); }
+      else { playTone('chest'); render(); const reward = itemInfo(result.item); openModal('صندوقچه باز شد!', `<div class="chest-reveal ${target.dataset.type}"><div class="reveal-chest">${target.dataset.type === 'glass' ? '💠' : target.dataset.type === 'silver' ? '🥈' : '🧰'}</div><div class="reveal-sparkles">✦ ✧ ✦ ✧ ✦</div><b>${reward.emoji} ${reward.name}</b><small>آیتم سطح ${formatFa(reward.level)} به تخته اضافه شد.</small></div>`, { action: 'chests', footer: '<button class="primary-btn full-btn" data-action="chests">ادامه</button>' }); }
       break;
     }
     case 'shop-test-grant': {
@@ -772,7 +781,7 @@ function runAction(action, target) {
     }
     case 'buy-base': {
       const result = purchaseBaseItem(state, target.dataset.chain);
-      if (!result.ok) toast(result.reason === 'full' ? 'تخته پر است.' : result.reason === 'funds' ? `به ${formatFa(result.cost)} سکه نیاز داری.` : 'این زنجیره هنوز باز نشده است.');
+      if (!result.ok) toast(result.reason === 'full' ? 'تخته پر است.' : result.reason === 'funds' ? `به ${formatFa(result.cost)} تومان نیاز داری.` : 'این زنجیره هنوز باز نشده است.');
       else { playTone('reward'); render(); renderMarket(); toast('آیتم پایه به تخته اضافه شد.'); }
       break;
     }

@@ -1,5 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+const root = fileURLToPath(new URL('..', import.meta.url));
 
 class FakeElement {
   constructor(selector) {
@@ -329,4 +333,26 @@ test('touching a board item immediately announces its Persian name and level', a
   const { readFileSync } = await import('node:fs');
   const source = readFileSync(new URL('../app.mjs', import.meta.url), 'utf8');
   assert.match(source, /toast\(`\$\{info\.name\} · سطح \$\{formatFa\(clicked\.level\)\}`\)/);
+});
+
+
+test('v1.2.0 shows paper toman currency and prevents banner overlap with a two-column layout', () => {
+  const html = readFileSync(join(root, 'index.html'), 'utf8');
+  const app = readFileSync(join(root, 'app.mjs'), 'utf8');
+  const css = readFileSync(join(root, 'styles.css'), 'utf8');
+  assert.match(html, /wallet-icon.*💵/);
+  assert.match(html, /<small>تومان<\/small>/);
+  assert.doesNotMatch(html + app, /سکه|🪙/);
+  assert.match(css, /\.town-banner \{ display:grid !important; grid-template-columns:minmax\(0,1\.15fr\) minmax\(0,\.85fr\)/);
+  assert.match(css, /speed-actions button:last-child \{ border-color:#9274b6/);
+});
+
+
+test('store presents the planned toman and premium-currency pricing while keeping real purchases disabled', () => {
+  const app = readFileSync(join(root, 'app.mjs'), 'utf8');
+  assert.match(app, /۱٬۰۰۰٬۰۰۰ تومان · قیمت ۱۹٬۰۰۰ تومان/);
+  assert.match(app, /۸۰٬۰۰۰٬۰۰۰ تومان/);
+  assert.match(app, /۶٬۰۰۰ الماس/);
+  assert.match(app, /قیمت پیشنهادی ۸۰٬۰۰۰ تومان/);
+  assert.match(app, /<button type="button" disabled>/);
 });

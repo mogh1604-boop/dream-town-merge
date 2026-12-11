@@ -6,7 +6,7 @@ import {
   fulfillOrder, canFulfillOrder, moveToWarehouse, returnFromWarehouse, openChest,
   claimDailyReward, boardSpace, upgradeBoard, buyWithCurrency, collectAllGenerators,
   sortBoard, createOrder, purchaseBaseItem, purchaseCosmetic, getSeasonProgress, claimSeasonReward,
-  getSeasonalEvent, claimEventReward, claimAchievement, syncSeason,
+  getSeasonalEvent, claimEventReward, claimAchievement, syncSeason, itemMarketValue, baseItemPrice,
 } from '../game.mjs';
 
 const now = 1_800_000_000_000;
@@ -23,7 +23,7 @@ test('new save has a 7 by 6 board, starter items, resources and starter orders',
   assert.equal(state.board.length, COLS * START_ROWS);
   assert.equal(state.board.filter(Boolean).length, 12);
   assert.equal(state.orders.length, 2);
-  assert.equal(state.coins, 420);
+  assert.equal(state.coins, 150_000);
   assert.equal(state.gems, 12);
   assert.equal(state.settings.silent, false, 'background music starts by default on a fresh install');
 });
@@ -153,7 +153,7 @@ test('order delivery consumes required item and grants currency and XP', () => {
   const before = state.coins;
   const result = fulfillOrder(state, order.id);
   assert.equal(result.ok, true);
-  assert.equal(state.coins, before + 70);
+  assert.equal(state.coins, before + 90_000);
   assert.equal(state.ordersDone, 1);
   assert.equal(state.board[0], null);
   assert.equal(state.orders.length, 3);
@@ -261,9 +261,11 @@ test('season XP progresses and free rewards can be claimed only once at each thr
 
 test('board upgrade costs currency, adds one row and cannot exceed ten rows', () => {
   const state = createInitialState(now);
+  state.coins = 500_000;
   assert.equal(upgradeBoard(state).ok, true);
   assert.equal(state.board.length, 49);
   const gemState = createInitialState(now);
+  gemState.gems = 20;
   assert.equal(upgradeBoard(gemState, 'gems').ok, true);
   gemState.board = Array(MAX_BOARD).fill(null);
   assert.equal(upgradeBoard(gemState).reason, 'max');
@@ -273,7 +275,7 @@ test('in-game key purchases use the matching wallet and reject unknown cash bund
   const state = createInitialState(now);
   const beforeCoins = state.coins;
   assert.equal(buyWithCurrency(state, 'bronze_key').ok, true);
-  assert.equal(state.coins, beforeCoins - 80);
+  assert.equal(state.coins, beforeCoins - 120_000);
   assert.equal(state.keys.bronze, 3);
   assert.equal(buyWithCurrency(state, 'coins_big').reason, 'invalid');
   assert.equal(buyWithCurrency(state, 'silver_key').ok, true);
@@ -312,14 +314,15 @@ test('achievements grant staged gem rewards and a glass key at the last chest mi
 test('old version-one saves migrate and malformed saves reset safely', () => {
   const old = createInitialState(now);
   old.version = 1;
+  old.coins = 420;
   delete old.generators.nature;
   delete old.collections.nature;
   const migrated = normalizeState(old);
-  assert.equal(migrated.version, 4);
+  assert.equal(migrated.version, 5);
   assert.ok(migrated.generators.nature);
   assert.equal(migrated.board.length, 42);
   const bad = normalizeState({ version: 999, board: [] });
-  assert.equal(bad.version, 4);
+  assert.equal(bad.version, 5);
   assert.equal(bad.board.length, 42);
 });
 
@@ -363,7 +366,7 @@ test('damaged version-two saves are normalized into a safe playable state', () =
     orders: [{ id: '<bad>', requires: [{ chain: 'unknown', level: 1, qty: 1 }] }],
   });
   assert.equal(repaired.level, 1);
-  assert.equal(repaired.coins, 420);
+  assert.equal(repaired.coins, 150_000);
   assert.equal(repaired.gems, 0);
   assert.equal(repaired.keys.bronze, 2);
   assert.deepEqual(Object.keys(repaired.generators).sort(), ['craft', 'decor', 'farm', 'kitchen', 'nature', 'wood']);
@@ -383,9 +386,9 @@ test('v2 save migration preserves progress while adding player identity and sort
   old.settings.silent = true;
   old.settings.silentModeSet = true;
   const migrated = normalizeState(old);
-  assert.equal(migrated.version, 4);
+  assert.equal(migrated.version, 5);
   assert.equal(migrated.playerName, 'مریم');
-  assert.equal(migrated.coins, 987);
+  assert.equal(migrated.coins, 987_000);
   assert.equal(migrated.settings.silent, true);
   assert.equal(migrated.lastSortSignature, null);
 });
@@ -461,8 +464,8 @@ test('legacy v3 save migration preserves progress and seeds encyclopedia discove
   delete old.discoveredItems;
   delete old.renovationCycle;
   const migrated = normalizeState(old);
-  assert.equal(migrated.version, 4);
-  assert.equal(migrated.coins, 1234);
+  assert.equal(migrated.version, 5);
+  assert.equal(migrated.coins, 1_234_000);
   assert.equal(migrated.renovationCycle, 0);
   assert.ok(migrated.discoveredItems.includes('wood_3'));
   assert.ok(migrated.discoveredItems.includes('wood_6'));
@@ -512,4 +515,34 @@ test('season pass renews after each four-week period and resets the free track',
   assert.deepEqual(state.season.claimedFree, []);
   assert.equal(state.season.premium, false);
   assert.equal(syncSeason(state, now + 28 * 86_400_000 + 5_000), 1);
+});
+
+
+test('toman economy values products by chain and merge level and keeps the early hourly target in range', () => {
+  const state = createInitialState(now);
+  assert.equal(state.coins, 150_000);
+  assert.ok(itemMarketValue('craft', 3, 1) > itemMarketValue('wood', 3, 1));
+  assert.ok(itemMarketValue('wood', 4, 1) > itemMarketValue('wood', 3, 1));
+  assert.ok(itemMarketValue('wood', 2, 10) > itemMarketValue('wood', 2, 1));
+  assert.ok(baseItemPrice(state, 'craft') > baseItemPrice(state, 'wood'));
+  assert.ok(baseItemPrice(state, 'wood') * 2 > state.orders[0].reward.coins, 'buying two base items from the convenience market must not create an order-arbitrage profit');
+  const generated = Array.from({length: 30}, (_, i) => createOrder({...state, orders: [], serial: i + 1, ordersDone: i}, `economy-${i}`));
+  const average = generated.reduce((sum, order) => sum + order.reward.coins, 0) / generated.length;
+  assert.ok(average >= 90_000 && average <= 150_000, `expected early orders to average near 100k toman, got ${average}`);
+});
+
+
+test('v4 saves migrate legacy coin balances and pending orders to toman without losing progress', () => {
+  const old = createInitialState(now);
+  old.version = 4;
+  old.coins = 250;
+  old.stats.totalCoinsEarned = 120;
+  old.orders[0].reward.coins = 70;
+  const migrated = normalizeState(old);
+  assert.equal(migrated.version, 5);
+  assert.equal(migrated.coins, 250_000);
+  assert.equal(migrated.stats.totalCoinsEarned, 120_000);
+  assert.equal(migrated.orders[0].reward.coins, 70_000);
+  assert.equal(migrated.level, old.level);
+  assert.equal(migrated.gems, old.gems);
 });
