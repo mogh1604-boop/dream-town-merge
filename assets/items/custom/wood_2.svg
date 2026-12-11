@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="قهوه آسیاب‌شده">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff5df"/><stop offset="1" stop-color="#ead8b8"/></linearGradient>
+    <linearGradient id="ceramic" x1="0" y1="0" x2="0.9" y2="1"><stop stop-color="#fffefa"/><stop offset="1" stop-color="#d9e7dc"/></linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f9d77c"/><stop offset="1" stop-color="#b97525"/></linearGradient>
+    <linearGradient id="meat" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e77e70"/><stop offset="1" stop-color="#9c3e36"/></linearGradient>
+    <linearGradient id="green" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#91b96c"/><stop offset="1" stop-color="#326b3d"/></linearGradient>
+    <linearGradient id="coffee" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8d4c2b"/><stop offset="1" stop-color="#3d241b"/></linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur stdDeviation="9"/></filter>
+  </defs>
+  <rect x="12" y="12" width="488" height="488" rx="64" fill="url(#bg)" stroke="#d5b77b" stroke-width="8"/>
+  <circle cx="405" cy="95" r="42" fill="#fff" opacity=".28"/>
+  <ellipse cx="256" cy="410" rx="160" ry="28" fill="#6b4c2c" opacity=".16" filter="url(#shadow)"/>
+  <ellipse cx="256" cy="340" rx="160" ry="58" fill="#9a693e"/><path d="M94 258 Q256 205 418 258 L385 353 Q256 415 127 353Z" fill="#d5a56b" stroke="#81522f" stroke-width="14"/><ellipse cx="256" cy="258" rx="162" ry="63" fill="#f0d7aa" stroke="#9b7044" stroke-width="13"/><ellipse cx="256" cy="255" rx="135" ry="45" fill="url(#coffee)"/><path d="M154 251q27 -32 55 -5t52 0t59 0t43 5" fill="none" stroke="#c58b54" stroke-width="10" stroke-linecap="round"/><g fill="#f3d9aa"><circle cx="193" cy="238" r="5"/><circle cx="233" cy="274" r="4"/><circle cx="302" cy="236" r="5"/><circle cx="347" cy="265" r="4"/></g><path d="M194 130l32 -26 30 26 -31 34Z" fill="#8b592f"/><path d="M302 135l25 -20 26 20 -26 30Z" fill="#8b592f"/>
+</svg>

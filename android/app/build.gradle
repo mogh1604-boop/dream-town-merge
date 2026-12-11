@@ -2,7 +2,7 @@ plugins { id 'com.android.application' }
 android {
  namespace 'com.dreamtown.merge'
  compileSdk 35
- defaultConfig { applicationId 'com.dreamtown.merge'; minSdk 23; targetSdk 35; versionCode 17; versionName '2.1.0' }
+ defaultConfig { applicationId 'com.dreamtown.merge'; minSdk 23; targetSdk 35; versionCode 18; versionName '2.2.0' }
  buildTypes { debug { applicationIdSuffix '.debug'; versionNameSuffix '-debug' }; release { minifyEnabled false } }
  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }

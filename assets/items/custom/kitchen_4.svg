@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="سبزی قورمه سرخ‌شده">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff5df"/><stop offset="1" stop-color="#ead8b8"/></linearGradient>
+    <linearGradient id="ceramic" x1="0" y1="0" x2="0.9" y2="1"><stop stop-color="#fffefa"/><stop offset="1" stop-color="#d9e7dc"/></linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f9d77c"/><stop offset="1" stop-color="#b97525"/></linearGradient>
+    <linearGradient id="meat" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e77e70"/><stop offset="1" stop-color="#9c3e36"/></linearGradient>
+    <linearGradient id="green" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#91b96c"/><stop offset="1" stop-color="#326b3d"/></linearGradient>
+    <linearGradient id="coffee" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8d4c2b"/><stop offset="1" stop-color="#3d241b"/></linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur stdDeviation="9"/></filter>
+  </defs>
+  <rect x="12" y="12" width="488" height="488" rx="64" fill="url(#bg)" stroke="#d5b77b" stroke-width="8"/>
+  <circle cx="405" cy="95" r="42" fill="#fff" opacity=".28"/>
+  <ellipse cx="256" cy="410" rx="160" ry="28" fill="#6b4c2c" opacity=".16" filter="url(#shadow)"/>
+  <path d="M102 240h308l-28 156q-126 56 -252 0Z" fill="#59645d" stroke="#33443e" stroke-width="16"/><ellipse cx="256" cy="244" rx="154" ry="48" fill="#424f46" stroke="#83908a" stroke-width="10"/><ellipse cx="256" cy="244" rx="126" ry="31" fill="#536c3d"/><path d="M156 242q22 -45 55 -13t58 -5t79 8t42 12" fill="none" stroke="#a1b35e" stroke-width="20" stroke-linecap="round"/><g fill="#4f7c3e"><circle cx="190" cy="235" r="12"/><circle cx="235" cy="256" r="13"/><circle cx="283" cy="226" r="12"/><circle cx="327" cy="252" r="13"/></g><path d="M410 268q60 3 35 48" fill="none" stroke="#7f8e83" stroke-width="18"/><path d="M160 415q96 36 192 0" fill="none" stroke="#c97a36" stroke-width="16" stroke-linecap="round"/>
+</svg>

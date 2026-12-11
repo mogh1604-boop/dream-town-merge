@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="مایه کوبیده مزه‌دار">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff5df"/><stop offset="1" stop-color="#ead8b8"/></linearGradient>
+    <linearGradient id="ceramic" x1="0" y1="0" x2="0.9" y2="1"><stop stop-color="#fffefa"/><stop offset="1" stop-color="#d9e7dc"/></linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f9d77c"/><stop offset="1" stop-color="#b97525"/></linearGradient>
+    <linearGradient id="meat" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e77e70"/><stop offset="1" stop-color="#9c3e36"/></linearGradient>
+    <linearGradient id="green" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#91b96c"/><stop offset="1" stop-color="#326b3d"/></linearGradient>
+    <linearGradient id="coffee" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8d4c2b"/><stop offset="1" stop-color="#3d241b"/></linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur stdDeviation="9"/></filter>
+  </defs>
+  <rect x="12" y="12" width="488" height="488" rx="64" fill="url(#bg)" stroke="#d5b77b" stroke-width="8"/>
+  <circle cx="405" cy="95" r="42" fill="#fff" opacity=".28"/>
+  <ellipse cx="256" cy="410" rx="160" ry="28" fill="#6b4c2c" opacity=".16" filter="url(#shadow)"/>
+  <path d="M115 250h282l-24 125q-116 75 -234 0Z" fill="#f0dfc7" stroke="#a87b52" stroke-width="14"/><ellipse cx="256" cy="250" rx="141" ry="53" fill="#fffaf0" stroke="#b89569" stroke-width="12"/><ellipse cx="256" cy="250" rx="113" ry="36" fill="#aa4d3e"/><path d="M160 246q27 -27 52 -2t45 -1t55 1t55 2" fill="none" stroke="#e88a72" stroke-width="12" stroke-linecap="round"/><g fill="#6b9b4b"><circle cx="192" cy="218" r="8"/><circle cx="236" cy="270" r="7"/><circle cx="291" cy="225" r="8"/><circle cx="332" cy="260" r="7"/></g><g fill="#f5dfb0"><ellipse cx="215" cy="207" rx="17" ry="6"/><ellipse cx="317" cy="207" rx="17" ry="6"/></g>
+</svg>

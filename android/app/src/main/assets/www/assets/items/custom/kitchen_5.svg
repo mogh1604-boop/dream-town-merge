@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="خورش قورمه‌سبزی جاافتاده">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff5df"/><stop offset="1" stop-color="#ead8b8"/></linearGradient>
+    <linearGradient id="ceramic" x1="0" y1="0" x2="0.9" y2="1"><stop stop-color="#fffefa"/><stop offset="1" stop-color="#d9e7dc"/></linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f9d77c"/><stop offset="1" stop-color="#b97525"/></linearGradient>
+    <linearGradient id="meat" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e77e70"/><stop offset="1" stop-color="#9c3e36"/></linearGradient>
+    <linearGradient id="green" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#91b96c"/><stop offset="1" stop-color="#326b3d"/></linearGradient>
+    <linearGradient id="coffee" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8d4c2b"/><stop offset="1" stop-color="#3d241b"/></linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur stdDeviation="9"/></filter>
+  </defs>
+  <rect x="12" y="12" width="488" height="488" rx="64" fill="url(#bg)" stroke="#d5b77b" stroke-width="8"/>
+  <circle cx="405" cy="95" r="42" fill="#fff" opacity=".28"/>
+  <ellipse cx="256" cy="410" rx="160" ry="28" fill="#6b4c2c" opacity=".16" filter="url(#shadow)"/>
+  <path d="M125 204h262l-22 183q-108 54 -218 0Z" fill="#f1ead8" stroke="#9e7954" stroke-width="14"/><ellipse cx="256" cy="207" rx="131" ry="38" fill="#fff9e9" stroke="#a9845b" stroke-width="12"/><ellipse cx="256" cy="218" rx="108" ry="28" fill="#344f2d"/><g fill="#4c7039"><circle cx="188" cy="216" r="19"/><circle cx="230" cy="204" r="16"/><circle cx="271" cy="222" r="17"/><circle cx="320" cy="208" r="19"/></g><g fill="#b39d61"><circle cx="210" cy="214" r="11"/><circle cx="297" cy="215" r="12"/></g><circle cx="350" cy="185" r="27" fill="#a6a044" stroke="#e4cf84" stroke-width="7"/><path d="M337 185h26M350 172v26" stroke="#e5d38f" stroke-width="5"/>
+</svg>

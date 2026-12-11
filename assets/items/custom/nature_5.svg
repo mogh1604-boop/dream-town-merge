@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="دمنوش نعناع">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff5df"/><stop offset="1" stop-color="#ead8b8"/></linearGradient>
+    <linearGradient id="ceramic" x1="0" y1="0" x2="0.9" y2="1"><stop stop-color="#fffefa"/><stop offset="1" stop-color="#d9e7dc"/></linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f9d77c"/><stop offset="1" stop-color="#b97525"/></linearGradient>
+    <linearGradient id="meat" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e77e70"/><stop offset="1" stop-color="#9c3e36"/></linearGradient>
+    <linearGradient id="green" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#91b96c"/><stop offset="1" stop-color="#326b3d"/></linearGradient>
+    <linearGradient id="coffee" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8d4c2b"/><stop offset="1" stop-color="#3d241b"/></linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur stdDeviation="9"/></filter>
+  </defs>
+  <rect x="12" y="12" width="488" height="488" rx="64" fill="url(#bg)" stroke="#d5b77b" stroke-width="8"/>
+  <circle cx="405" cy="95" r="42" fill="#fff" opacity=".28"/>
+  <ellipse cx="256" cy="410" rx="160" ry="28" fill="#6b4c2c" opacity=".16" filter="url(#shadow)"/>
+  <path d="M175 178h164l-13 194q-69 42 -138 0Z" fill="#e6f4eb" fill-opacity=".82" stroke="#a8c9b5" stroke-width="12"/><ellipse cx="257" cy="180" rx="83" ry="20" fill="#fbfff7" stroke="#a8c9b5" stroke-width="10"/><path d="M180 248q75 -15 151 0l-10 116q-67 32 -130 0Z" fill="#a8bf67" opacity=".95"/><path d="M360 206q75 -8 52 83q-10 34 -58 22" fill="none" stroke="#a8c9b5" stroke-width="20"/><path d="M245 187q-20 -82 40 -116" fill="none" stroke="#4c8b4e" stroke-width="10" stroke-linecap="round"/><g fill="url(#green)"><ellipse cx="233" cy="115" rx="32" ry="15" transform="rotate(25 233 115)"/><ellipse cx="283" cy="92" rx="32" ry="15" transform="rotate(-20 283 92)"/><ellipse cx="253" cy="151" rx="35" ry="16" transform="rotate(-10 253 151)"/></g><g fill="#d8e6a3"><circle cx="220" cy="275" r="5"/><circle cx="271" cy="304" r="5"/><circle cx="307" cy="262" r="4"/></g>
+</svg>

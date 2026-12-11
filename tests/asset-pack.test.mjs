@@ -36,7 +36,7 @@ test('offline font files and service worker are bundled for the new brand', () =
   for (const weight of ['Regular','Medium','SemiBold','Bold']) assert.ok(statSync(join(root,'fonts',`Vazirmatn-${weight}.woff2`)).size > 10000);
   assert.ok(existsSync(join(root,'fonts','OFL-Vazirmatn.txt')));
   const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-  assert.match(sw, /ghazamaza-full-v21/);
+  assert.match(sw, /ghazamaza-full-v22/);
   assert.match(sw, /items\/\$\{c\}_\$\{i\+1\}\.webp/);
   assert.match(sw, /Vazirmatn-Regular\.woff2/);
   assert.match(sw, /assets\/shop\/2026\/\$\{x\}\.webp/);

@@ -31,6 +31,7 @@ let suppressBoardClickUntil = 0;
 let lastMergedCell = -1;
 let lastStoreNudgeAt = 0;
 let tutorialTarget = null;
+let tutorialCollapsed = false;
 
 function escapeHtml(value = '') {
   return String(value).replace(/[&<>"']/g, (char) => ({
@@ -80,6 +81,7 @@ function clearTutorialHighlight() { if (tutorialTarget) tutorialTarget.classList
 function renderTutorialStep() {
   state.tutorial.paused = false;
   const step = TUTORIAL_STEPS[state.tutorial.step];
+  tutorialCollapsed = false;
   clearTutorialHighlight();
   if (!step) { state.tutorial.completed = true; state.tutorial.step = 0; saveState(); closeModal(); toast('آفرین! حالا می‌تونی غذامذا رو بچرخونی و سفارش‌ها رو آماده کنی.'); return; }
   const target = document.querySelector(step.target);
@@ -203,7 +205,8 @@ function resumeGameAudio() {
 }
 window.__ghazamazaPauseAudio = pauseGameAudio;
 window.__ghazamazaResumeAudio = resumeGameAudio;
-function itemAsset(chain, level) { return `assets/items/${chain}_${level}.webp`; }
+const CUSTOM_ITEM_ASSETS = Object.freeze({ wood_2:'assets/items/custom/wood_2.svg', wood_5:'assets/items/custom/wood_5.svg', wood_6:'assets/items/custom/wood_6.svg', nature_5:'assets/items/custom/nature_5.svg', decor_1:'assets/items/custom/decor_1.svg', decor_2:'assets/items/custom/decor_2.svg', decor_5:'assets/items/custom/decor_5.svg', decor_6:'assets/items/custom/decor_6.svg', kitchen_3:'assets/items/custom/kitchen_3.svg', kitchen_4:'assets/items/custom/kitchen_4.svg', kitchen_5:'assets/items/custom/kitchen_5.svg', kitchen_6:'assets/items/custom/kitchen_6.svg' });
+function itemAsset(chain, level) { const key = `${chain}_${level}`; return CUSTOM_ITEM_ASSETS[key] || `assets/items/${key}.webp`; }
 const NPC_ASSETS = { 'نرگس خانم': 'narges', 'آرمان': 'arman', 'عمو رحیم': 'rahim', 'رها': 'raha', 'خانم مهتاب': 'mahtab', 'استاد بهرام': 'bahram' };
 function npcPortrait(npc, mood = 'neutral') {
   const key = NPC_ASSETS[npc?.name] || 'narges';
@@ -271,6 +274,8 @@ function renderTown() {
   const banner = $('.town-banner');
   banner.className = `town-banner region-${region.palette} cosmetic-${state.cosmetics.active || 'default'}`;
   $('#region-caption').textContent = state.allRegionsCompleted && state.renovationCycle > 0 ? `دوره توسعه ${formatFa(state.renovationCycle)}؛ غذامذا رو حرفه‌ای‌تر کن.` : region.story;
+  const townArt = $('.town-illustration');
+  if (townArt) { townArt.src = `assets/regions/${region.id}-scene.webp`; townArt.onerror = () => { townArt.onerror = null; townArt.src = 'assets/regions/iranian-cafe-home.webp'; }; }
   const greeting = $('#welcome-greeting');
   if (greeting) greeting.textContent = playerName() ? `سلام ${playerName()} جان، به غذامذا خوش اومدی!` : 'به غذامذا خوش اومدی';
   $('#region-progress-label').textContent = state.allRegionsCompleted && state.renovationCycle > 0 ? 'توسعه دوباره شعبه ویژه' : 'راه‌اندازی ' + region.name;
@@ -296,7 +301,7 @@ function renderRegionBuild() {
   const built = Math.min(state.regionProgress, region.builds.length);
   const items = region.builds.map((name, index) => `<div class="build-step ${index < built ? 'done' : index === built ? 'current' : ''}"><span>${index < built ? '✓' : formatFa(index + 1)}</span><b>${name}</b><small>${index < built ? 'آماده شد' : index === built ? 'قدم بعدی' : 'به‌زودی'}</small></div>`).join('');
   const stage = Math.min(4, Math.floor((built / region.goal) * 4));
-  const building = `<div class="build-visual stage-${stage}" aria-label="نمای پیشرفت کافه غذامذا"><img src="assets/regions/ghazamaza-interior.svg" alt="نمای کافه‌رستوران غذامذا"><div class="build-visual-shade"></div><span class="build-stage-pill">${stage===4?'بخش آماده بهره‌برداری ✓':stage===0?'شروع راه‌اندازی':`مرحله ${formatFa(stage)} از ۴`}</span><div class="build-visual-sparkles" aria-hidden="true">✦ ✧ ✦</div></div>`
+  const building = `<div class="build-visual stage-${stage}" aria-label="نمای پیشرفت کافه غذامذا"><img src="assets/regions/${region.id}-scene.webp" alt="نمای توسعه‌یافته ${region.name} غذامذا" loading="lazy" decoding="async"><div class="build-visual-shade"></div><span class="build-stage-pill">${stage===4?'بخش آماده بهره‌برداری ✓':stage===0?'شروع راه‌اندازی':`مرحله ${formatFa(stage)} از ۴`}</span><div class="build-visual-sparkles" aria-hidden="true">✦ ✧ ✦</div></div>`
   panel.innerHTML = `<div class="section-heading"><div><span class="eyebrow">توسعه کسب‌وکار</span><h3>راه‌اندازی ${region.name}</h3></div><span class="build-count">${formatFa(built)} / ${formatFa(region.goal)}</span></div>${building}<div class="build-steps">${items}</div>`;
 }
 function renderBoard() {
@@ -329,7 +334,7 @@ function renderGenerators() {
       <div class="generator-stock"><i style="width:${stored / (generator.maxStored || 4) * 100}%"></i></div>
       <button data-action="spawn" data-chain="${chain}" ${!ready || full ? 'disabled' : ''}>${ready ? 'دریافت محصول' : 'در حال تولید'}</button>
       ${!ready ? `<div class="speed-actions"><button data-action="speed-generator" data-chain="${chain}" data-currency="coins">🪙 ${formatCashHud(speedCoin)}</button><button data-action="speed-generator" data-chain="${chain}" data-currency="gems">💎 ${formatFa(speedGem)}</button></div>` : ''}
-      <small class="generator-chain">${info.name} · ذخیره ${formatFa(stored)}/${formatFa(generator.maxStored || 4)}</small>
+      <small class="generator-chain"><span class="generator-chain-name">${info.name}</span><span class="generator-storage">ذخیره ${formatFa(stored)}/${formatFa(generator.maxStored || 4)}</span></small>
     </div>`;
   }).join('');
 }
@@ -340,7 +345,7 @@ function openModal(title, body, options = {}) {
   currentModal = options.action || 'modal';
   const root = $('#overlay-root');
   root.innerHTML = `<section class="modal" role="dialog" aria-modal="true" aria-label="${escapeHtml(title)}">
-    <header class="modal-head"><div><h2>${escapeHtml(title)}</h2></div>
+    <header class="modal-head"><div class="modal-title-group"><h2>${escapeHtml(title)}</h2>${options.action === 'tutorial' ? '<button class="tutorial-toggle" data-action="tutorial-toggle" type="button" aria-label="جمع یا باز کردن آموزش" title="جمع یا باز کردن آموزش"><span aria-hidden="true">⌄</span></button>' : ''}</div>
       <div class="modal-head-tools"><div class="modal-wallet"><span>${moneyPhrase(state.coins, "🪙")}</span><span>💎 ${formatFa(state.gems)}</span></div>
       ${options.hideClose ? '' : '<button class="close-btn" data-action="close" aria-label="بستن" type="button">×</button>'}</div>
     </header>
@@ -348,12 +353,14 @@ function openModal(title, body, options = {}) {
     ${options.footer ? `<footer class="modal-foot">${options.footer}</footer>` : ''}
   </section>`;
   $('#overlay-root').onclick = (event) => { if (event.target === root && currentModal !== 'tutorial' && !options.lock) closeModal(); };
-  if (options.action === 'tutorial') root.dataset.tutorialOpen = 'true'; else delete root.dataset.tutorialOpen;
+  if (options.action === 'tutorial') { root.dataset.tutorialOpen = 'true'; root.dataset.tutorialCollapsed = tutorialCollapsed ? 'true' : 'false'; } else { delete root.dataset.tutorialOpen; delete root.dataset.tutorialCollapsed; }
 }
 function closeModal() {
   const wasTutorial = currentModal === 'tutorial';
   $('#overlay-root').innerHTML = '';
   delete $('#overlay-root').dataset.tutorialOpen;
+  delete $('#overlay-root').dataset.tutorialCollapsed;
+  tutorialCollapsed = false;
   currentModal = null;
   if (wasTutorial && !state.tutorial.completed) { state.tutorial.paused = true; saveState(); }
   activeNav('home');
@@ -500,7 +507,7 @@ function renderRegions() {
     const nextBuild = region.builds[built] || (index === REGIONS.length - 1 && state.renovationCycle > 0 ? 'مرحله توسعه دوباره شعبه ویژه' : 'همه مراحل این بخش تکمیل شده‌اند');
     const stars = completed ? 3 : unlocked ? Math.min(3, Math.floor((progress / region.goal) * 3)) : 0;
     const starRow = `<div class="region-stars">${Array.from({length:3},(_,i)=>`<span class="${i < stars ? 'earned' : ''}">★</span>`).join('')}</div>`;
-    return `<article class="region-card ${unlocked ? '' : 'locked'} ${active ? 'active-region' : ''}"><div class="region-art"><img src="assets/regions/${region.id}.svg" alt="${region.name}"></div><div class="region-copy"><b>${region.name}</b><p>${region.subtitle}</p><small>${unlocked ? (index === REGIONS.length - 1 && state.renovationCycle > 0 ? `دوره ${formatFa(state.renovationCycle)} · توسعه ${formatFa(progress)} از ${formatFa(region.goal)}` : `توسعه ${formatFa(progress)} از ${formatFa(region.goal)}`) : 'با تکمیل بخش قبلی باز می‌شه'}</small>${starRow}<small class="region-story">${unlocked ? (completed ? 'این بخش آماده بهره‌برداریه.' : `ساخت بعدی: ${nextBuild}`) : region.story}</small></div><span class="region-status">${status}</span></article>`;
+    return `<article class="region-card ${unlocked ? '' : 'locked'} ${active ? 'active-region' : ''}"><div class="region-art"><img src="assets/regions/${region.id}-scene.webp" alt="${region.name}" loading="lazy" decoding="async"></div><div class="region-copy"><b>${region.name}</b><p>${region.subtitle}</p><small>${unlocked ? (index === REGIONS.length - 1 && state.renovationCycle > 0 ? `دوره ${formatFa(state.renovationCycle)} · توسعه ${formatFa(progress)} از ${formatFa(region.goal)}` : `توسعه ${formatFa(progress)} از ${formatFa(region.goal)}`) : 'با تکمیل بخش قبلی باز می‌شه'}</small>${starRow}<small class="region-story">${unlocked ? (completed ? 'این بخش آماده بهره‌برداریه.' : `ساخت بعدی: ${nextBuild}`) : region.story}</small></div><span class="region-status">${status}</span></article>`;
   }).join('');
   openModal('بخش‌های کافه', `<p class="shop-note" style="margin-top:0">شش بخش غذامذا رو مرحله‌به‌مرحله راه‌اندازی کن؛ بعد از افتتاح شعبه ویژه هم می‌تونی دوره‌های توسعه تازه رو با پاداش‌های جدید ادامه بدی.</p><div class="region-map-route"><div class="region-list">${cards}</div></div>`, { action: 'regions' }); activeNav('regions');
 }
@@ -790,6 +797,12 @@ function runAction(action, target) {
     case 'settings': renderSettings(); break;
     case 'help': renderHelp(); break;
     case 'stamina-help': openModal('توان کمکی چیه؟', `<div class="help-list"><p>توان کمکی برای دو کار مصرف می‌شه: <b>مرتب‌کردن تخته</b> و <b>جمع‌آوری یک‌جای محصولات آماده ایستگاه‌ها</b>.</p><div class="mission-requirement"><span>ظرفیت ذخیره</span><b>۵ واحد</b></div><div class="mission-requirement"><span>بازیابی خودکار</span><b>۱ واحد در هر ۵ دقیقه</b></div><p>ادغام دستی و دریافت محصول از هر ایستگاه به‌صورت جداگانه رایگان است. پس از مصرف، لازم نیست کاری انجام بدهی؛ زمان‌سنج به‌طور خودکار توان را برمی‌گرداند.</p></div>`, { action: 'stamina-help' }); break;
+    case 'tutorial-toggle': {
+      const root = $('#overlay-root');
+      tutorialCollapsed = !tutorialCollapsed;
+      root.dataset.tutorialCollapsed = tutorialCollapsed ? 'true' : 'false';
+      break;
+    }
     case 'tutorial-next': clearTutorialHighlight(); state.tutorial.paused = false; state.tutorial.step += 1; saveState(); renderTutorialStep(); break;
     case 'tutorial-pause': clearTutorialHighlight(); state.tutorial.paused = true; saveState(); closeModal(); toast('آموزش مکث شد؛ هر زمان خواستی از تنظیمات دوباره اجراش کن.'); break;
     case 'tutorial-skip': clearTutorialHighlight(); state.tutorial.completed = true; state.tutorial.paused = false; state.tutorial.step = 0; saveState(); closeModal(); toast('هر زمان خواستی از تنظیمات، آموزش را دوباره اجرا کن.'); break;

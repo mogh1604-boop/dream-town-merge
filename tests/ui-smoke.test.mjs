@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -149,7 +149,8 @@ test('Android profile image selection uses the system photo picker without broad
 
 test('nature chain uses its correct fourth sprite row and chest shows the received item artwork', () => {
   const source = readFileSync(join(root, 'app.mjs'), 'utf8');
-  assert.match(source, /function itemAsset\(chain, level\) \{ return `assets\/items\/\$\{chain\}_\$\{level\}\.webp`; \}/);
+  assert.match(source, /function itemAsset\(chain, level\)/);
+  assert.match(source, /CUSTOM_ITEM_ASSETS/);
   assert.match(source, /reveal-reward-art.*itemPicture\(result\.item/);
 });
 
@@ -193,7 +194,7 @@ test('original art appears in board, region and resident order cards', () => {
   clickAction('orders');
   assert.match(nodes.get('#overlay-root').innerHTML, /assets\/npcs\//);
   clickAction('regions');
-  assert.match(nodes.get('#overlay-root').innerHTML, /assets\/regions\/bazaar\.svg/);
+  assert.match(nodes.get('#overlay-root').innerHTML, /assets\/regions\/bazaar-scene\.webp/);
 });
 
 test('item encyclopedia explains merge recipes and tracks discovered items', () => {
@@ -348,7 +349,7 @@ test('startup screen shows town artwork and a real 0–100 progress indicator', 
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const source = readFileSync(new URL('../app.mjs', import.meta.url), 'utf8');
-  assert.match(html, /assets\/icon-512\.png/);
+  assert.match(html, /assets\/regions\/iranian-cafe-home\.webp/);
   assert.match(html, /id="splash-tip"/);
   assert.match(html, /splash-progress-bar/);
   assert.match(source, /setSplashProgress\(100\)/);
@@ -425,8 +426,8 @@ test('Android app uses immersive full-screen and PWA requests fullscreen display
   assert.match(androidManifest, /android:windowSoftInputMode="adjustResize"/);
   assert.match(java, /onWindowFocusChanged/);
   assert.equal(manifest.display, 'fullscreen');
-  assert.match(gradle, /versionCode 17/);
-  assert.match(gradle, /versionName '2\.1\.0'/);
+  assert.match(gradle, /versionCode 18/);
+  assert.match(gradle, /versionName '2\.2\.0'/);
   assert.match(gradle, /applicationId 'com\.dreamtown\.merge'/);
   assert.match(androidManifest, /android:label="غذامذا"/);
 });
@@ -483,4 +484,48 @@ test('store keeps payments clearly disabled and advertises optional fair progres
   assert.match(app, /بدون پرداخت هم قابل تکمیل‌اند/);
   assert.match(app, /shopArt\('season'\)/);
   assert.match(app, /market-card-locked/);
+});
+
+
+test('tutorial panel can collapse to the bottom bar and expand again', () => {
+  clickAction('tutorial-restart');
+  const root = nodes.get('#overlay-root');
+  assert.match(root.innerHTML, /tutorial-toggle/);
+  assert.equal(root.dataset.tutorialCollapsed, 'false');
+  clickAction('tutorial-toggle');
+  assert.equal(root.dataset.tutorialCollapsed, 'true');
+  clickAction('tutorial-toggle');
+  assert.equal(root.dataset.tutorialCollapsed, 'false');
+});
+
+test('customer dialogue has multiple natural variants for the same menu item', async () => {
+  const { orderNpcLine, NPCS } = await import('../game.mjs');
+  const lines = Array.from({ length: 6 }, (_, seed) => orderNpcLine(NPCS[3], 'farm', 3, seed));
+  assert.equal(new Set(lines).size, 6);
+  assert.ok(lines.every((line) => /کروسان/.test(line)));
+});
+
+test('duplicate and mismatched item artwork is routed to distinct semantic illustrations', () => {
+  const source = readFileSync(join(root, 'app.mjs'), 'utf8');
+  assert.match(source, /CUSTOM_ITEM_ASSETS/);
+  for (const id of ['wood_2','wood_5','wood_6','nature_5','decor_1','decor_2','decor_5','decor_6','kitchen_3','kitchen_4','kitchen_5','kitchen_6']) {
+    assert.ok(existsSync(join(root, `assets/items/custom/${id}.svg`)), `custom art ${id} exists`);
+  }
+});
+
+test('region cards and build view use separate Iranian scene artwork per region', () => {
+  const source = readFileSync(join(root, 'app.mjs'), 'utf8');
+  assert.match(source, /\$\{region\.id\}-scene\.webp/);
+  for (const id of ['bazaar','garden','mountain','desert','coast','palace']) {
+    assert.ok(existsSync(join(root, `assets/regions/${id}-scene.webp`)), `scene ${id} exists`);
+  }
+});
+
+
+test('offline cache is versioned for 2.2.0 custom items and region artwork', () => {
+  const sw = readFileSync(join(root, 'sw.js'), 'utf8');
+  assert.match(sw, /ghazamaza-full-v22/);
+  assert.match(sw, /iranian-cafe-home\.webp/);
+  assert.match(sw, /\$\{x\}-scene\.webp/);
+  assert.match(sw, /assets\/items\/custom/);
 });
