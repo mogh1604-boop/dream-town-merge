@@ -123,7 +123,7 @@ export function createInitialState(now = Date.now()) {
     settings: { music: 28, sfx: 65, silent: true, silentModeSet: false, notifications: false, theme: 'light' },
     testShop: { starter: false, purchases: [] },
     stats: { totalCoinsEarned: 0, totalItemsMade: 0, totalGemsEarned: 0, totalPlayMs: 0, lastActiveAt: now },
-    tutorial: { completed: false, step: 0 },
+    tutorial: { completed: false, step: 0, paused: false },
     createdAt: now,
   };
   state.orders = [
@@ -644,7 +644,7 @@ export function normalizeState(raw) {
   };
   merged.testShop = { starter: safeBoolean(migrated.testShop?.starter), purchases: Array.isArray(migrated.testShop?.purchases) ? migrated.testShop.purchases.filter((x) => typeof x === 'string').slice(-80) : [] };
   merged.achievementsClaimed = Array.isArray(migrated.achievementsClaimed) ? migrated.achievementsClaimed.filter((x) => typeof x === 'string' && /^(merges|orders|chests):[0-3]$/.test(x)) : [];
-  merged.tutorial = { completed: safeBoolean(migrated.tutorial?.completed), step: safeNumber(migrated.tutorial?.step, 0, 0, 50) };
+  merged.tutorial = { completed: safeBoolean(migrated.tutorial?.completed), step: safeNumber(migrated.tutorial?.step, 0, 0, 50), paused: safeBoolean(migrated.tutorial?.paused) };
   return merged;
 }
 

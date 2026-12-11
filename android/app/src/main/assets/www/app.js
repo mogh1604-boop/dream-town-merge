@@ -31,18 +31,20 @@ let suppressBoardClickUntil = 0;
 let lastMergedCell = -1;
 let tutorialTarget = null;
 const TUTORIAL_STEPS = [
-  { target: '.topbar', title: 'به شهرک رویایی خوش آمدی!', text: 'من نرگس هستم؛ راهنمای تو. اینجا سطح، سکه و الماس‌هایت را می‌بینی. سطح بالاتر، آیتم‌ها و امکانات تازه را باز می‌کند.', hint: 'برای شروع، موجودی و سطح خودت را بشناس.' },
-  { target: '#board', title: 'اینجا قلب بازی است: تخته ادغام', text: 'آیتم‌های هم‌نوع و هم‌سطح را روی هم بکش؛ یا یکی را لمس کن و همتای آن را انتخاب کن. دو آیتم به یک آیتم قوی‌تر تبدیل می‌شوند. ادغام انرژی مصرف نمی‌کند.', hint: 'اول آیتم‌ها را با هم ادغام کن.' },
+  { target: '.topbar', title: 'سطح و دارایی‌های شهرک', text: 'من نرگس هستم؛ راهنمای تو. این نوار همیشه بالای صفحه می‌ماند. سطح، سکه و الماس‌هایت را از همین‌جا می‌بینی؛ برای خرید و ارتقا، موجودی‌ات را بررسی کن.', hint: 'با اسکرول صفحه هم این نوار در دسترس می‌ماند.' },
+  { target: '#board', title: 'تخته ادغام؛ محل ساخت آیتم‌های تازه', text: 'دو آیتم هم‌نام و هم‌سطح را روی هم بکش تا به سطح بالاتر تبدیل شوند. اگر کشیدن سخت بود، یک آیتم را لمس کن و سپس همتای آن را انتخاب کن. با لمس هر آیتم، نامش را می‌بینی. ادغام دستی رایگان است و توان کمکی مصرف نمی‌کند.', hint: 'دو آیتم یکسان را پیدا کن و با هم ترکیب کن.' },
   { target: '#generators', title: 'کارگاه‌ها برایت آیتم می‌سازند', text: 'کارگاه چوب، باغچه، گلخانه و چشمه سنگی در گذر زمان محصول تولید می‌کنند. وقتی آماده شدند، روی دریافت بزن تا آیتم وارد تخته شود.', hint: 'تولید خودکار است؛ دریافت محصول با توست.' },
   { target: '.nav-item[data-action="orders"]', title: 'سفارش‌ها؛ هدف اصلی تو', text: 'مشتری‌ها آیتم مشخصی می‌خواهند. روی سفارش‌ها بزن، مواد لازم را ببین، آن‌ها را با ادغام و تولید بساز و وقتی همه آماده شد سفارش را تحویل بده تا سکه و تجربه بگیری.', hint: 'هر سفارش، یک هدف روشن برای ادغام‌هایت می‌دهد.' },
   { target: '.nav-item[data-action="warehouse"]', title: 'انبار برای خلوت‌کردن تخته', text: 'اگر خانه‌های تخته کم شد، آیتم‌های اضافی را به انبار بفرست. هر زمان لازم داشتی می‌توانی آن‌ها را به تخته برگردانی.', hint: 'خانه خالی یعنی فرصت بیشتر برای ادغام.' },
   { target: '.nav-item[data-action="regions"]', title: 'مناطق؛ دلیل ساختن شهرک', text: 'با تکمیل هدف‌های بازسازی، بخش‌های تازه‌ای از شهرک را آباد می‌کنی. پنل بازسازی در صفحه اصلی هم نشان می‌دهد برای قدم بعدی چه چیزی لازم داری.', hint: 'سفارش‌ها و ادغام‌ها به بازسازی شهر کمک می‌کنند.' },
+  { target: '.stamina-count', title: 'توان کمکی؛ ابزارهای یک‌لمسی', text: 'توان کمکی برای مرتب‌سازی تخته و جمع‌آوری یک‌جای محصولات کارگاه‌ها مصرف می‌شود؛ هر بار یک واحد. حداکثر ۵ واحد داری و هر ۵ دقیقه، یک واحد به‌طور خودکار برمی‌گردد. ادغام دستی و دریافت تکی محصول به توان نیاز ندارند. مقدار باقی‌مانده را بالای بخش کارگاه‌ها می‌بینی.', hint: 'توان کمکی محدود است؛ آن را برای زمانی نگه دار که واقعاً لازم داری.' },
   { target: '.nav-item[data-action="shop"]', title: 'فروشگاه و ابزارهای کمکی', text: 'در فروشگاه می‌توانی بسته‌ها و امکانات نسخه آزمایشی را ببینی. مغازه کوچک هم آیتم پایه زنجیره‌ها را با سکه می‌فروشد. خرید پولی در این بیلد آزمایشی فعال نیست.', hint: 'قبل از خرج‌کردن، قیمت و کاربرد را بررسی کن.' },
   { target: '.settings-btn', title: 'هدیه‌ها، صندوقچه‌ها و تنظیمات', text: 'هدیه روزانه، صندوقچه‌ها، دستاوردها و گذر فصل جایزه‌های جانبی دارند. از تنظیمات هم می‌توانی حالت تاریک، صدا و اجرای دوباره آموزش را مدیریت کنی. حالا آماده‌ای شهرک را بسازی!', hint: 'هر وقت خواستی، آموزش را دوباره ببین.' },
 ];
 function applyTheme() { if (document.documentElement) document.documentElement.dataset.theme = state.settings.theme === 'dark' ? 'dark' : 'light'; }
 function clearTutorialHighlight() { if (tutorialTarget) tutorialTarget.classList.remove('tutorial-focus'); tutorialTarget = null; }
 function renderTutorialStep() {
+  state.tutorial.paused = false;
   const resumeButton = $('#tutorial-resume'); if (resumeButton) resumeButton.hidden = true;
   const step = TUTORIAL_STEPS[state.tutorial.step];
   clearTutorialHighlight();
@@ -51,9 +53,9 @@ function renderTutorialStep() {
   if (target) { tutorialTarget = target; target.classList.add('tutorial-focus'); target.scrollIntoView?.({ behavior: 'smooth', block: 'center' }); }
   const progress = `${formatFa(state.tutorial.step + 1)} از ${formatFa(TUTORIAL_STEPS.length)}`;
   const body = `<div class="coach-card"><div class="coach-avatar"><img src="assets/npcs/narges-happy.webp" alt="نرگس، راهنمای شهرک"></div><div class="coach-copy"><span class="coach-kicker">راهنمای قدم‌به‌قدم · ${progress}</span><h3>${step.title}</h3><p>${step.text}</p><small>${step.hint}</small></div></div><div class="coach-progress"><i style="width:${((state.tutorial.step + 1) / TUTORIAL_STEPS.length) * 100}%"></i></div>`;
-  openModal('آموزش شهرک', body, { action: 'tutorial', footer: `<button class="secondary-btn" data-action="tutorial-skip">فعلاً رد می‌کنم</button><button class="primary-btn" data-action="tutorial-next">${state.tutorial.step === TUTORIAL_STEPS.length - 1 ? 'شروع بازی' : 'مرحله بعد'}</button>` });
+  openModal('آموزش شهرک', body, { action: 'tutorial', footer: `<button class="secondary-btn" data-action="tutorial-pause">بستن آموزش و ورود به بازی</button><button class="primary-btn" data-action="tutorial-next">${state.tutorial.step === TUTORIAL_STEPS.length - 1 ? 'پایان آموزش' : 'مرحله بعد'}</button>` });
 }
-function startTutorial(force = false) { if (!force && state.tutorial.completed) return; state.tutorial.step = 0; renderTutorialStep(); }
+function startTutorial(force = false) { if (!force && (state.tutorial.completed || state.tutorial.paused)) { const resume = $('#tutorial-resume'); if (resume) resume.hidden = state.tutorial.completed; return; } if (force || !Number.isInteger(state.tutorial.step)) state.tutorial.step = 0; state.tutorial.paused = false; renderTutorialStep(); }
 
 function loadState() {
   try {
@@ -197,7 +199,7 @@ function renderHud() {
   $('#bronze-keys').textContent = formatFa(state.keys.bronze);
   $('#silver-keys').textContent = formatFa(state.keys.silver);
   $('#glass-keys').textContent = formatFa(state.keys.glass);
-  $('#stamina-count').textContent = `توان کمکی ${formatFa(state.stamina.value)}/${formatFa(state.stamina.max)}`;
+  $('#stamina-count').textContent = `توان کمکی ${formatFa(state.stamina.value)}/${formatFa(state.stamina.max)}  ⓘ`;
   $('#order-dot')?.classList.toggle('show', state.orders.some((o) => canFulfillOrder(state, o)));
 }
 function currentRegion() { return REGIONS[Math.min(state.regionIndex, REGIONS.length - 1)]; }
@@ -285,7 +287,7 @@ function closeModal() {
   $('#overlay-root').innerHTML = '';
   delete $('#overlay-root').dataset.tutorialOpen;
   currentModal = null;
-  if (wasTutorial && !state.tutorial.completed) { const resume = $('#tutorial-resume'); if (resume) resume.hidden = false; }
+  if (wasTutorial && !state.tutorial.completed) { state.tutorial.paused = true; saveState(); const resume = $('#tutorial-resume'); if (resume) resume.hidden = false; }
   activeNav('home');
   if (selectedBoardIndex !== null) renderBoard();
 }
@@ -304,6 +306,25 @@ function renderOrders() {
   const body = `<p class="shop-note" style="margin-top:0">همسایه‌های شهرک سفارش‌هایی دارند. آیتم‌های لازم را از کارگاه‌ها بگیر، ادغام کن و برای دریافت سکه، تجربه و گاهی کلید تحویل بده.</p><div class="order-list">${cards || '<div class="empty-state">فعلاً سفارشی وجود ندارد.</div>'}</div>`;
   openModal('تابلوی سفارش‌ها', body, { action: 'orders' }); activeNav('orders');
 }
+
+function renderMission() {
+  const order = state.orders.find((candidate) => !canFulfillOrder(state, candidate)) || state.orders[0];
+  let body = '';
+  if (order) {
+    const rows = order.requires.map((req) => {
+      const info = itemInfo({ chain: req.chain, level: req.level });
+      const have = countItems(state, req.chain, req.level);
+      const done = have >= req.qty;
+      return `<div class="mission-requirement ${done ? 'done' : ''}"><span>${info.emoji} ${info.name}</span><b>${formatFa(Math.min(have, req.qty))} از ${formatFa(req.qty)}</b></div>`;
+    }).join('');
+    const ready = canFulfillOrder(state, order);
+    body = `<div class="mission-hero"><span>🎯 مأموریت جاری</span><h3>سفارش ${order.npc.name} را آماده کن</h3><p>${order.npc.line}</p></div><div class="mission-steps"><b>برای پیشرفت:</b><p>از کارگاه‌ها محصول بگیر و آیتم‌های هم‌نوع را ادغام کن تا به سطح درخواستی برسی.</p>${rows}</div><div class="mission-tip">${ready ? 'همه آیتم‌ها آماده‌اند؛ به سفارش‌ها برو و آن را تحویل بده.' : 'لازم نیست همه‌چیز را یک‌باره بسازی؛ با ادغام‌های کوچک شروع کن و پیشرفت را اینجا دنبال کن.'}</div><button class="primary-btn full-btn" data-action="orders">رفتن به سفارش‌ها</button>`;
+  } else {
+    body = `<div class="mission-hero"><span>🌿 شهرک در انتظار توست</span><h3>به آبادانی منطقه بعدی ادامه بده</h3><p>آیتم بساز، سفارش‌ها را تحویل بده و پیشرفت بازسازی را در صفحه اصلی دنبال کن.</p></div><button class="primary-btn full-btn" data-action="home">بازگشت به شهرک</button>`;
+  }
+  openModal('ماموریت من', body, { action: 'mission' });
+}
+
 function shopTabs(tab) {
   const tabs = [['welcome','پیشنهاد شروع'],['gems','الماس'],['coins','سکه'],['keys','کلیدها'],['pass','پاس فصلی'],['decor','زینت‌آلات']];
   return `<div class="tab-row store-tabs">${tabs.map(([id,label]) => `<button class="tab-btn ${tab === id ? 'active' : ''}" data-action="shop-tab" data-tab="${id}">${label}</button>`).join('')}</div>`;
@@ -464,7 +485,7 @@ function renderMarket() {
 }
 function renderSettings() {
   const body = `<div class="settings-list">
-    <div class="setting-row theme-setting"><span><b>نمایش بازی</b><small>حالت روشن یا تاریک برای راحتی چشم</small></span><div class="theme-switch"><button data-action="set-theme" data-theme="light" class="${state.settings.theme === 'light' ? 'active' : ''}">روشن</button><button data-action="set-theme" data-theme="dark" class="${state.settings.theme === 'dark' ? 'active' : ''}">تاریک</button></div></div>
+    <div class="setting-row theme-setting"><span><b>پوسته و ظاهر بازی</b><small>انتخاب رنگ‌بندی روشن یا تاریک متناسب با نور محیط</small></span><div class="theme-switch"><button data-action="set-theme" data-theme="light" class="${state.settings.theme === 'light' ? 'active' : ''}">روشن</button><button data-action="set-theme" data-theme="dark" class="${state.settings.theme === 'dark' ? 'active' : ''}">تاریک</button></div></div>
     <label class="setting-row"><span>موسیقی پس‌زمینه<br><small>ملودی آرام و ساخته‌شده برای فضای هر منطقه</small></span><input type="range" min="0" max="100" value="${state.settings.music}" data-setting="music"></label>
     <label class="setting-row"><span>جلوه‌های صوتی</span><input type="range" min="0" max="100" value="${state.settings.sfx}" data-setting="sfx"></label>
     <label class="setting-row"><span>بی‌صدا کردن بازی</span><input type="checkbox" data-setting="silent" ${state.settings.silent ? 'checked' : ''}></label>
@@ -476,7 +497,7 @@ function renderSettings() {
     <button class="secondary-btn full-btn" data-action="support">پشتیبانی و تماس با ما</button>
     <button class="secondary-btn full-btn" data-action="rate">امتیاز دادن به بازی</button>
     <button class="secondary-btn full-btn" data-action="reset">شروع دوباره از ابتدا</button>
-    <div class="empty-state">بیلد آزمایشی آفلاین ۰.۸.۰<br>ذخیره‌سازی محلی و بدون نیاز به اینترنت</div>
+    <div class="empty-state">بیلد آزمایشی آفلاین ۰.۹.۰<br>ذخیره‌سازی محلی و بدون نیاز به اینترنت</div>
   </div>`;
   openModal('تنظیمات', body, { action: 'settings' });
 }
@@ -507,7 +528,7 @@ function showLevelUps(levelUps) {
 function handleBoardTap(index) {
   const clicked = state.board[index];
   if (selectedBoardIndex === null) {
-    if (clicked) { selectedBoardIndex = index; renderBoard(); }
+    if (clicked) { selectedBoardIndex = index; renderBoard(); const info = itemInfo(clicked); if (info) toast(`${info.name} · سطح ${formatFa(clicked.level)}`); }
     return;
   }
   const from = selectedBoardIndex;
@@ -555,6 +576,7 @@ function handleBoardDrop(from, to) {
 function rerenderCurrentModal() {
   switch (currentModal) {
     case 'orders': renderOrders(); break;
+    case 'mission': renderMission(); break;
     case 'shop': renderShop(); break;
     case 'regions': renderRegions(); break;
     case 'warehouse': renderWarehouse(); break;
@@ -569,9 +591,10 @@ function rerenderCurrentModal() {
 }
 function runAction(action, target) {
   switch (action) {
-    case 'close': closeModal(); break;
+    case 'close': if (currentModal === 'tutorial') { clearTutorialHighlight(); saveState(); closeModal(); const resume = $('#tutorial-resume'); if (resume) resume.hidden = false; } else closeModal(); break;
     case 'home': closeModal(); activeNav('home'); break;
     case 'orders': renderOrders(); break;
+    case 'mission': renderMission(); break;
     case 'regions': renderRegions(); break;
     case 'shop': renderShop(target.dataset.tab || shopTab); break;
     case 'shop-tab': renderShop(target.dataset.tab); break;
@@ -579,10 +602,12 @@ function runAction(action, target) {
     case 'warehouse-sort': warehouseSort = target.dataset.sort; renderWarehouse(); break;
     case 'settings': renderSettings(); break;
     case 'help': renderHelp(); break;
-    case 'tutorial-next': clearTutorialHighlight(); state.tutorial.step += 1; saveState(); renderTutorialStep(); break;
-    case 'tutorial-resume': { const resume = $('#tutorial-resume'); if (resume) resume.hidden = true; renderTutorialStep(); break; }
-    case 'tutorial-skip': clearTutorialHighlight(); state.tutorial.completed = true; state.tutorial.step = 0; saveState(); const resume = $('#tutorial-resume'); if (resume) resume.hidden = true; closeModal(); toast('هر زمان خواستی از تنظیمات، آموزش را دوباره اجرا کن.'); break;
-    case 'tutorial-restart': closeModal(); state.tutorial.completed = false; const resumeTutorial = $('#tutorial-resume'); if (resumeTutorial) resumeTutorial.hidden = true; startTutorial(true); break;
+    case 'stamina-help': openModal('توان کمکی چیست؟', `<div class="help-list"><p>توان کمکی برای دو کار مصرف می‌شود: <b>مرتب‌سازی تخته</b> و <b>جمع‌آوری یک‌جای محصولات آماده کارگاه‌ها</b>.</p><div class="mission-requirement"><span>ظرفیت ذخیره</span><b>۵ واحد</b></div><div class="mission-requirement"><span>بازیابی خودکار</span><b>۱ واحد در هر ۵ دقیقه</b></div><p>ادغام دستی و دریافت محصول از هر کارگاه به‌صورت جداگانه رایگان است. پس از مصرف، لازم نیست کاری انجام بدهی؛ زمان‌سنج به‌طور خودکار توان را برمی‌گرداند.</p></div>`, { action: 'stamina-help' }); break;
+    case 'tutorial-next': clearTutorialHighlight(); state.tutorial.paused = false; state.tutorial.step += 1; saveState(); renderTutorialStep(); break;
+    case 'tutorial-pause': clearTutorialHighlight(); state.tutorial.paused = true; saveState(); closeModal(); const pausedResume = $('#tutorial-resume'); if (pausedResume) pausedResume.hidden = false; toast('آموزش مکث شد؛ هر زمان خواستی از نوار پایین ادامه بده.'); break;
+    case 'tutorial-resume': { state.tutorial.paused = false; saveState(); const resume = $('#tutorial-resume'); if (resume) resume.hidden = true; renderTutorialStep(); break; }
+    case 'tutorial-skip': clearTutorialHighlight(); state.tutorial.completed = true; state.tutorial.paused = false; state.tutorial.step = 0; saveState(); const resume = $('#tutorial-resume'); if (resume) resume.hidden = true; closeModal(); toast('هر زمان خواستی از تنظیمات، آموزش را دوباره اجرا کن.'); break;
+    case 'tutorial-restart': closeModal(); state.tutorial.completed = false; state.tutorial.paused = false; const resumeTutorial = $('#tutorial-resume'); if (resumeTutorial) resumeTutorial.hidden = true; startTutorial(true); break;
     case 'set-theme': state.settings.theme = target.dataset.theme === 'dark' ? 'dark' : 'light'; applyTheme(); saveState(); renderSettings(); break;
     case 'profile': renderProfile(); break;
     case 'chests': renderChests(); break;
@@ -809,16 +834,16 @@ document.addEventListener('input', (event) => {
   const setting = event.target.dataset.setting;
   if (!setting) return;
   state.settings[setting] = event.target.type === 'checkbox' ? event.target.checked : Number(event.target.value);
-  if (setting === 'silent') state.settings.silentModeSet = true;
-  if (setting === 'music') startMusic();
+  if (setting === 'silent') { state.settings.silentModeSet = true; if (state.settings.silent) stopMusic(); else startMusic(); }
+  if (setting === 'music') { if (state.settings.music <= 0) stopMusic(); else startMusic(); }
   saveState();
 });
 document.addEventListener('change', (event) => {
   const setting = event.target.dataset.setting;
   if (!setting) return;
   state.settings[setting] = event.target.type === 'checkbox' ? event.target.checked : Number(event.target.value);
-  if (setting === 'silent') { state.settings.silentModeSet = true; if (state.settings.silent) stopMusic(); else startMusic(); }
-  if (setting === 'music') startMusic();
+  if (setting === 'silent') { state.settings.silentModeSet = true; if (state.settings.silent) { stopMusic(); } else { startMusic(); } }
+  if (setting === 'music') { if (state.settings.music <= 0) stopMusic(); else startMusic(); }
   saveState();
 });
 
@@ -850,7 +875,7 @@ render();
 activeNav('home');
 const splashScreen = $('#splash-screen');
 if (splashScreen) setTimeout(() => { splashScreen.classList.add('hide'); setTimeout(() => splashScreen.remove(), 420); }, 520);
-if (!state.tutorial.completed) setTimeout(() => startTutorial(false), 1050); else if ($('#tutorial-resume')) $('#tutorial-resume').hidden = true;
+if (!state.tutorial.completed && !state.tutorial.paused) setTimeout(() => startTutorial(false), 1050); else if ($('#tutorial-resume')) $('#tutorial-resume').hidden = !state.tutorial.paused;
 startMusic();
 timerHandle = setInterval(tick, 1000);
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {

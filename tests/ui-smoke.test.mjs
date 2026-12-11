@@ -27,11 +27,11 @@ const ids = [
   'board','board-occupancy','board-selected-actions','bronze-keys','coins','collection-display',
   'event-mini','gems','generators','glass-keys','level','order-dot','overlay-root','region-build-panel',
   'region-caption','region-progress-bar','region-progress-count','region-progress-label','region-scene-emoji',
-  'silver-keys','splash-screen','stamina-count','toast-root',
+  'silver-keys','splash-screen','stamina-count','toast-root','tutorial-resume',
 ];
 const nodes = new Map(ids.map((id) => [`#${id}`, new FakeElement(`#${id}`)]));
 nodes.set('.town-banner', new FakeElement('.town-banner'));
-const nav = Array.from({ length: 4 }, (_, i) => new FakeElement(`.nav-item-${i}`));
+const nav = Array.from({ length: 6 }, (_, i) => new FakeElement(`.nav-item-${i}`));
 const listeners = new Map();
 const store = new Map();
 
@@ -159,7 +159,7 @@ test('store tabs expose six demo tiers and sandbox purchases update local balanc
 
 test('dark theme can be selected and tutorial can be relaunched from settings', () => {
   clickAction('settings');
-  assert.match(nodes.get('#overlay-root').innerHTML, /حالت روشن یا تاریک/);
+  assert.match(nodes.get('#overlay-root').innerHTML, /رنگ‌بندی روشن یا تاریک/);
   assert.match(nodes.get('#overlay-root').innerHTML, /اجرای دوباره آموزش بازی/);
   clickAction('set-theme', { theme: 'dark' });
   const themed = JSON.parse(store.get('dreamtown-merge-save-v2'));
@@ -184,4 +184,81 @@ test('mobile scrolling and Persian UI badges have explicit readability safeguard
   assert.match(css, /-webkit-overflow-scrolling:touch/);
   assert.match(css, /\.level-mark[^}]*z-index:8/s);
   assert.match(css, /generator-card[^}]*overflow:hidden/s);
+});
+
+
+test('mission panel gives a live order target and item-by-item progress', () => {
+  clickAction('mission');
+  const panel = nodes.get('#overlay-root').innerHTML;
+  assert.match(panel, /ماموریت من/);
+  assert.match(panel, /مأموریت جاری/);
+  assert.match(panel, /برای پیشرفت/);
+  assert.match(panel, /از/);
+});
+
+test('helper stamina explains its use, capacity and regeneration', () => {
+  clickAction('stamina-help');
+  const panel = nodes.get('#overlay-root').innerHTML;
+  assert.match(panel, /توان کمکی چیست/);
+  assert.match(panel, /۵ واحد/);
+  assert.match(panel, /۱ واحد در هر ۵ دقیقه/);
+  assert.match(panel, /ادغام دستی/);
+});
+
+test('tutorial can be paused without losing the current step and resumed from bottom navigation', () => {
+  clickAction('tutorial-restart');
+  const current = JSON.parse(store.get('dreamtown-merge-save-v2')).tutorial.step;
+  clickAction('tutorial-pause');
+  assert.equal(nodes.get('#tutorial-resume').hidden, false);
+  assert.equal(JSON.parse(store.get('dreamtown-merge-save-v2')).tutorial.step, current);
+  assert.equal(JSON.parse(store.get('dreamtown-merge-save-v2')).tutorial.paused, true);
+  clickAction('tutorial-resume');
+  assert.equal(nodes.get('#tutorial-resume').hidden, true);
+  assert.match(nodes.get('#overlay-root').innerHTML, /آموزش شهرک/);
+});
+
+
+test('Noto Kufi Arabic typography is bundled and cached for offline Android play', async () => {
+  const { readFileSync, existsSync } = await import('node:fs');
+  const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
+  const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+  assert.match(css, /Noto Kufi Game/);
+  assert.match(css, /NotoKufiArabic-800\.ttf/);
+  assert.match(sw, /NotoKufiArabic-400\.ttf/);
+  assert.ok(existsSync(new URL('../assets/fonts/NotoKufiArabic-400.ttf', import.meta.url)));
+  assert.ok(existsSync(new URL('../assets/fonts/NotoKufiArabic-700.ttf', import.meta.url)));
+  assert.ok(existsSync(new URL('../assets/fonts/NotoKufiArabic-800.ttf', import.meta.url)));
+});
+
+test('bottom navigation includes mission and tutorial continuation entry', async () => {
+  const { readFileSync } = await import('node:fs');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
+  assert.match(html, /data-action="mission"/);
+  assert.match(html, /data-action="tutorial-resume"/);
+  assert.match(css, /grid-template-columns: repeat\(6, minmax\(0,1fr\)\)/);
+});
+
+
+test('paused tutorial state survives save normalization for the next app launch', async () => {
+  const { normalizeState, createInitialState } = await import('../game.mjs');
+  const saved = createInitialState();
+  saved.tutorial = { completed: false, step: 3, paused: true };
+  const restored = normalizeState(saved);
+  assert.deepEqual(restored.tutorial, { completed: false, step: 3, paused: true });
+});
+
+
+test('tutorial coach hint no longer overlays the target and HUD stays sticky', async () => {
+  const { readFileSync } = await import('node:fs');
+  const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
+  assert.match(css, /\.topbar\s*\{[^}]*position:\s*sticky/s);
+  assert.match(css, /#overlay-root\[data-tutorial-open="true"\]::before\s*\{[^}]*display:\s*none/s);
+  assert.match(css, /\.tutorial-focus[^}]*outline:\s*3px solid/s);
+});
+
+test('touching a board item immediately announces its Persian name and level', async () => {
+  const { readFileSync } = await import('node:fs');
+  const source = readFileSync(new URL('../app.mjs', import.meta.url), 'utf8');
+  assert.match(source, /toast\(`\$\{info\.name\} · سطح \$\{formatFa\(clicked\.level\)\}`\)/);
 });

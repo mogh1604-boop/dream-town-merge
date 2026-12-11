@@ -508,3 +508,96 @@ html, body { min-height:100%; height:auto; overflow-x:hidden; overflow-y:auto; -
 
 .help-intro { padding:12px; margin:0 0 10px; border-radius:12px; background:var(--paper-2); color:var(--ink); font-size:14px; font-weight:700; line-height:1.9; }
 .tutorial-focus { animation:none !important; box-shadow:0 0 0 5px rgba(224,173,78,.2) !important; }
+
+
+/* v0.9.0 UX refinement */
+:root { --font-game: "Noto Kufi Game", "Noto Sans Arabic", Tahoma, sans-serif; }
+@font-face { font-family: "Noto Kufi Game"; src: url("assets/fonts/NotoKufiArabic-400.ttf") format("truetype"); font-style: normal; font-weight: 400; font-display: swap; }
+@font-face { font-family: "Noto Kufi Game"; src: url("assets/fonts/NotoKufiArabic-700.ttf") format("truetype"); font-style: normal; font-weight: 700; font-display: swap; }
+@font-face { font-family: "Noto Kufi Game"; src: url("assets/fonts/NotoKufiArabic-800.ttf") format("truetype"); font-style: normal; font-weight: 800; font-display: swap; }
+html, body, button, input, select, textarea { font-family: var(--font-game); }
+button, .nav-item, .wallet-chip { font-weight: 750; }
+.app-shell { overflow: clip; }
+.topbar { position: sticky; top: 0; z-index: 80; }
+.bottom-nav { grid-template-columns: repeat(6, minmax(0,1fr)); }
+.nav-item small { font-size: clamp(11px, 2.8vw, 13px); white-space: nowrap; }
+.tutorial-nav-item:not([hidden]) { color: var(--gold); }
+.tutorial-nav-item:not([hidden]) span { filter: none; }
+.tutorial-resume { display: none !important; }
+.stamina-count { border: 0; padding: 3px 0; background: transparent; text-align: right; font: inherit; font-size: 13px; font-weight: 900; cursor: pointer; }
+.stamina-count span { color: var(--gold); margin-inline-start: 4px; }
+.board-cell.filled { cursor: pointer; }
+.board-cell .item-name { font-family: var(--font-game); font-weight: 850; }
+#overlay-root[data-tutorial-open="true"] { pointer-events: none; align-items: flex-end; justify-content: center; background: transparent; backdrop-filter: none; }
+#overlay-root[data-tutorial-open="true"] .modal { pointer-events: auto; position: relative; margin-bottom: calc(82px + env(safe-area-inset-bottom)); max-height: min(38dvh, 330px); border-radius: 20px; box-shadow: 0 10px 35px rgba(0,0,0,.24); }
+#overlay-root[data-tutorial-open="true"] .modal-head { padding: 9px 14px; }
+#overlay-root[data-tutorial-open="true"] .modal-head .eyebrow { display: none; }
+#overlay-root[data-tutorial-open="true"] .modal-head h2 { font-size: 15px; }
+#overlay-root[data-tutorial-open="true"] .modal-body { padding: 9px 11px 12px; }
+#overlay-root[data-tutorial-open="true"] .coach-card { grid-template-columns: 58px minmax(0,1fr); gap: 9px; padding: 9px; }
+#overlay-root[data-tutorial-open="true"] .coach-avatar { width: 58px; height: 70px; border-radius: 12px; }
+#overlay-root[data-tutorial-open="true"] .coach-copy h3 { font-size: 14px; margin: 0 0 3px; }
+#overlay-root[data-tutorial-open="true"] .coach-copy p { font-size: 12px; line-height: 1.65; margin-bottom: 4px; }
+#overlay-root[data-tutorial-open="true"] .coach-copy small { font-size: 11px; padding: 4px 7px; line-height: 1.55; }
+#overlay-root[data-tutorial-open="true"] .coach-kicker { font-size: 11px; }
+#overlay-root[data-tutorial-open="true"] .coach-progress { margin: 7px 3px 0; }
+#overlay-root[data-tutorial-open="true"] .modal-foot { padding: 7px 10px calc(7px + env(safe-area-inset-bottom)); }
+#overlay-root[data-tutorial-open="true"] .modal-foot button { min-height: 38px; padding: 7px 9px; font-size: 12px; }
+.tutorial-focus { position: relative; z-index: 81 !important; outline: 3px solid #e6b34f !important; outline-offset: 3px; box-shadow: 0 0 0 6px rgba(230,179,79,.24), 0 0 24px rgba(230,179,79,.38) !important; border-radius: 13px; }
+.mission-hero { padding: 14px; border-radius: 16px; background: var(--paper-2); border: 1px solid var(--line); margin-bottom: 12px; }
+.mission-hero > span { color: var(--green); font-size: 13px; font-weight: 900; }
+.mission-hero h3 { margin: 5px 0; font-size: 17px; color: var(--ink); }
+.mission-hero p, .mission-steps p { margin: 4px 0 0; color: var(--ink-soft); line-height: 1.9; font-size: 13px; }
+.mission-steps { padding: 12px; border: 1px solid var(--line); border-radius: 15px; background: var(--card); margin-bottom: 10px; }
+.mission-requirement { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 9px 10px; border-radius: 11px; margin-top: 7px; background: var(--paper-2); color: var(--ink); font-size: 13px; }
+.mission-requirement.done { border: 1px solid var(--green); color: var(--green); }
+.mission-tip { padding: 10px; border-radius: 12px; margin: 10px 0; background: var(--gold-soft); color: var(--ink); font-size: 13px; line-height: 1.8; }
+:root[data-theme="dark"] .generator-panel { border-color: var(--line); }
+:root[data-theme="dark"] .empty-state,
+:root[data-theme="dark"] .season-card,
+:root[data-theme="dark"] .chest-card,
+:root[data-theme="dark"] .chest-tile,
+:root[data-theme="dark"] .pass-card,
+:root[data-theme="dark"] .calendar-card,
+:root[data-theme="dark"] .reward-card,
+:root[data-theme="dark"] .shop-card,
+:root[data-theme="dark"] .tool-card,
+:root[data-theme="dark"] .modal-foot,
+:root[data-theme="dark"] .modal-head,
+:root[data-theme="dark"] .mission-requirement {
+  background: var(--card); color: var(--ink); border-color: var(--line);
+}
+:root[data-theme="dark"] .modal-foot { background: var(--paper-2); }
+:root[data-theme="dark"] .secondary-btn,
+:root[data-theme="dark"] .close-btn { background: #35423b; color: #e7e8df; }
+:root[data-theme="dark"] .season-card p,
+:root[data-theme="dark"] .chest-card p,
+:root[data-theme="dark"] .shop-card small,
+:root[data-theme="dark"] .tool-card small { color: var(--ink-soft); }
+:root[data-theme="dark"] .bottom-nav { background: rgba(23,29,27,.97); border-color: var(--line); }
+@media (max-width: 380px) {
+  .bottom-nav { padding-inline: 5px; }
+  .nav-item span { font-size: 19px; }
+  .nav-item small { font-size: 10px; }
+  #overlay-root[data-tutorial-open="true"] .modal { max-height: 42dvh; }
+}
+
+/* The previous tutorial hint banner covered the coach's highlighted target. */
+#overlay-root[data-tutorial-open="true"]::before { display: none !important; content: none !important; }
+:root[data-theme="dark"] .order-card,
+:root[data-theme="dark"] .achievement-card,
+:root[data-theme="dark"] .region-card,
+:root[data-theme="dark"] .generator-card,
+:root[data-theme="dark"] .tool-card,
+:root[data-theme="dark"] .daily-strip > *,
+:root[data-theme="dark"] .season-grid > *,
+:root[data-theme="dark"] .chest-grid > *,
+:root[data-theme="dark"] .calendar-grid > *,
+:root[data-theme="dark"] .mission-steps {
+  background: var(--card); color: var(--ink); border-color: var(--line);
+}
+:root[data-theme="dark"] .order-card p,
+:root[data-theme="dark"] .achievement-card p,
+:root[data-theme="dark"] .region-card p,
+:root[data-theme="dark"] .generator-card small,
+:root[data-theme="dark"] .mission-steps p { color: var(--ink-soft); }
