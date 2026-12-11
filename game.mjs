@@ -120,7 +120,7 @@ export function createInitialState(now = Date.now()) {
     achievementsClaimed: [],
     cosmetics: { unlocked: ['default'], active: 'default' },
     season: { anchorAt: now, startedAt: now, index: 0, xp: 0, claimedFree: [], claimedPremium: [], premium: false },
-    settings: { music: 28, sfx: 65, silent: true, silentModeSet: false, notifications: false },
+    settings: { music: 28, sfx: 65, silent: true, silentModeSet: false, notifications: false, theme: 'light' },
     testShop: { starter: false, purchases: [] },
     stats: { totalCoinsEarned: 0, totalItemsMade: 0, totalGemsEarned: 0, totalPlayMs: 0, lastActiveAt: now },
     tutorial: { completed: false, step: 0 },
@@ -586,6 +586,7 @@ export function normalizeState(raw) {
     silent: safeBoolean(migrated.settings?.silent, true),
     silentModeSet: safeBoolean(migrated.settings?.silentModeSet),
     notifications: safeBoolean(migrated.settings?.notifications),
+    theme: migrated.settings?.theme === 'dark' ? 'dark' : 'light',
   };
   merged.collections = Object.fromEntries(Object.keys(CHAINS).map((chain) => [chain, safeBoolean(migrated.collections?.[chain])]));
   merged.stats = Object.fromEntries(Object.keys(base.stats).map((key) => [key, safeNumber(migrated.stats?.[key], 0, 0, 2_000_000_000)]));

@@ -1,9 +1,9 @@
 {
   "name": "dreamtown-merge",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "type": "module",
-  "description": "Playable Android QA build with original local art and audio assets",
+  "description": "Playable Android QA build with guided onboarding, dark theme and Persian UI refinements",
   "scripts": {
     "test": "node --test tests/*.test.mjs",
     "check": "node --check game.mjs && node --check app.mjs",

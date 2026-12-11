@@ -156,3 +156,15 @@ test('store tabs expose six demo tiers and sandbox purchases update local balanc
   const passState = JSON.parse(store.get('dreamtown-merge-save-v2'));
   assert.equal(passState.season.premium, true);
 });
+
+test('dark theme can be selected and tutorial can be relaunched from settings', () => {
+  clickAction('settings');
+  assert.match(nodes.get('#overlay-root').innerHTML, /حالت روشن یا تاریک/);
+  assert.match(nodes.get('#overlay-root').innerHTML, /اجرای دوباره آموزش بازی/);
+  clickAction('set-theme', { theme: 'dark' });
+  const themed = JSON.parse(store.get('dreamtown-merge-save-v2'));
+  assert.equal(themed.settings.theme, 'dark');
+  clickAction('tutorial-restart');
+  assert.match(nodes.get('#overlay-root').innerHTML, /راهنمای قدم‌به‌قدم/);
+  assert.match(nodes.get('#overlay-root').innerHTML, /من نرگس هستم/);
+});

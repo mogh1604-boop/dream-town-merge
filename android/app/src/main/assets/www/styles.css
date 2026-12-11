@@ -363,3 +363,109 @@ button { -webkit-tap-highlight-color: transparent; }
 .levelup-hero { position:relative;overflow:hidden; }
 .levelup-hero:before { content:"✦   ✧   ✦   ✧   ✦";position:absolute;top:-25px;left:0;right:0;color:#d9ae5d;font-size:20px;letter-spacing:7px;opacity:.65;animation:confettiDrift 2.4s ease-in-out infinite;pointer-events:none; }
 @keyframes confettiDrift { 0%{transform:translateY(-8px) rotate(-5deg);opacity:0} 35%{opacity:.75} 100%{transform:translateY(38px) rotate(5deg);opacity:0} }
+
+/* 0.7.0 usability pass: Persian legibility, guided onboarding and full dark theme. */
+:root { --font-ui: Vazirmatn, "Noto Sans Arabic", Tahoma, sans-serif; font-family: var(--font-ui); }
+html, body, button, input, select { font-family: var(--font-ui); }
+body { font-size: 15px; font-weight: 500; }
+button { font-weight: 750; }
+small, .eyebrow, .keybar span, .keybar b, .wallet-chip small, .wallet-chip b,
+.board-footer, .generator-card small, .tool-card small, .nav-item small,
+.setting-row small, .help-list p, .region-copy p, .region-copy small,
+.order-copy p, .shop-card small, .shop-note, .empty-state { font-size: 14px; font-weight: 600; }
+.banner-copy p, .region-progress, .board-footer, .generator-card, .tool-card,
+.setting-row, .order-copy, .region-copy, .shop-card, .season-tier { min-width: 0; }
+.banner-copy p, .tool-card small, .setting-row span, .order-copy p,
+.region-copy p, .shop-card small, .help-list p { overflow-wrap: anywhere; }
+.tool-card small { white-space: normal; line-height: 1.65; }
+.setting-row { align-items: flex-start; }
+.setting-row > span { min-width: 0; line-height: 1.8; }
+.setting-row input { flex: 0 0 auto; }
+.modal-body { line-height: 1.85; }
+.modal-head h2, .section-heading h2, .generator-title h3, .banner-copy h1 { letter-spacing: 0; }
+.tutorial-focus { position: relative; z-index: 31 !important; outline: 3px solid #e0ad4e !important; outline-offset: 4px; box-shadow: 0 0 0 7px rgba(224,173,78,.2), 0 0 26px rgba(224,173,78,.34) !important; animation: tutorialPulse 1.5s ease-in-out infinite; border-radius: 15px; }
+@keyframes tutorialPulse { 0%,100% { outline-offset: 3px; } 50% { outline-offset: 7px; } }
+.coach-card { display: grid; grid-template-columns: 88px minmax(0,1fr); gap: 13px; align-items: start; padding: 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--card); }
+.coach-avatar { width: 88px; height: 104px; overflow: hidden; border-radius: 17px; background: #e7eee2; display: grid; place-items: center; }
+.coach-avatar img { width: 100%; height: 100%; object-fit: cover; object-position: center top; }
+.coach-copy { min-width: 0; }
+.coach-kicker { color: var(--green); font-size: 13px; font-weight: 900; }
+.coach-copy h3 { margin: 5px 0 7px; color: var(--ink); font-size: 17px; line-height: 1.7; font-weight: 950; }
+.coach-copy p { margin: 0 0 8px; color: var(--ink-soft); font-size: 14px; line-height: 2; font-weight: 650; }
+.coach-copy small { display: block; padding: 7px 9px; border-radius: 10px; background: var(--paper-2); color: var(--ink); line-height: 1.8; }
+.coach-progress { height: 6px; margin: 13px 3px 2px; overflow: hidden; border-radius: 9px; background: var(--paper-2); }
+.coach-progress i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg,#72a987,#d5aa58); transition: width .25s ease; }
+.modal-foot { display: flex; gap: 8px; align-items: center; padding: 11px 15px calc(13px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--paper); }
+.modal-foot button { flex: 1; min-width: 0; }
+.theme-setting { align-items: center; }
+.theme-switch { display: flex; flex: 0 0 auto; gap: 4px; padding: 4px; border-radius: 12px; background: var(--paper-2); }
+.theme-switch button { padding: 7px 10px; border-radius: 9px; color: var(--ink-soft); background: transparent; font-size: 13px; }
+.theme-switch button.active { background: var(--green); color: #fff; }
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #e7e8df;
+  --ink-soft: #b1b8ad;
+  --paper: #171d1b;
+  --paper-2: #252e2a;
+  --card: #202925;
+  --line: #39453e;
+  --green: #83b99a;
+  --green-deep: #a4d0b4;
+  --mint: #293d34;
+  --gold: #d7ad61;
+  --gold-soft: #443923;
+  --shadow: 0 12px 30px rgba(0,0,0,.24);
+}
+html[data-theme="dark"], html[data-theme="dark"] body { background: #101513; color: var(--ink); }
+:root[data-theme="dark"] .app-shell { background: var(--paper); box-shadow: 0 0 55px rgba(0,0,0,.3); }
+:root[data-theme="dark"] .topbar { background: rgba(23,29,27,.96); border-color: var(--line); }
+:root[data-theme="dark"] .wallet-chip, :root[data-theme="dark"] .wallet-chip.gem,
+:root[data-theme="dark"] .keybar span, :root[data-theme="dark"] .tiny-action,
+:root[data-theme="dark"] .sort-board, :root[data-theme="dark"] .speed-actions button,
+:root[data-theme="dark"] .build-step, :root[data-theme="dark"] .tab-btn,
+:root[data-theme="dark"] .daily-day, :root[data-theme="dark"] .theme-switch,
+:root[data-theme="dark"] .setting-row, :root[data-theme="dark"] .help-list details,
+:root[data-theme="dark"] .stat-card, :root[data-theme="dark"] .warehouse-item,
+:root[data-theme="dark"] .shop-card, :root[data-theme="dark"] .season-tier,
+:root[data-theme="dark"] .chest-card, :root[data-theme="dark"] .empty-state,
+:root[data-theme="dark"] .board-wrap, :root[data-theme="dark"] .generator-panel,
+:root[data-theme="dark"] .region-build-panel { background: var(--card); color: var(--ink); border-color: var(--line); }
+:root[data-theme="dark"] .board-cell { background: linear-gradient(145deg,#303a34,#252e29); border-color:#465249; box-shadow: inset 0 1px 2px rgba(255,255,255,.035), inset 0 -2px 2px rgba(0,0,0,.2); }
+:root[data-theme="dark"] .board-cell.empty { background: rgba(255,255,255,.025); }
+:root[data-theme="dark"] .town-banner { background: linear-gradient(112deg,#263a32 0%,#29372f 48%,#443a2b 100%); }
+:root[data-theme="dark"] .banner-copy h1, :root[data-theme="dark"] .section-heading h2,
+:root[data-theme="dark"] .generator-title h3, :root[data-theme="dark"] .banner-copy p,
+:root[data-theme="dark"] .eyebrow, :root[data-theme="dark"] .region-progress,
+:root[data-theme="dark"] .board-footer, :root[data-theme="dark"] .wallet-chip b,
+:root[data-theme="dark"] .wallet-chip small, :root[data-theme="dark"] .keybar span,
+:root[data-theme="dark"] .keybar b, :root[data-theme="dark"] .tool-card b,
+:root[data-theme="dark"] .tool-card small, :root[data-theme="dark"] .nav-item small,
+:root[data-theme="dark"] .generator-card b, :root[data-theme="dark"] .generator-card small,
+:root[data-theme="dark"] .setting-row small, :root[data-theme="dark"] .help-list p,
+:root[data-theme="dark"] .region-copy p, :root[data-theme="dark"] .region-copy small { color: var(--ink); }
+:root[data-theme="dark"] .bottom-nav { background: rgba(23,29,27,.97); border-color: var(--line); }
+:root[data-theme="dark"] .modal { background: var(--paper); color: var(--ink); }
+:root[data-theme="dark"] .modal-head, :root[data-theme="dark"] .modal-foot { background: var(--paper); border-color: var(--line); }
+:root[data-theme="dark"] .modal-head h2, :root[data-theme="dark"] .coach-copy h3 { color: var(--ink); }
+:root[data-theme="dark"] .coach-card, :root[data-theme="dark"] .profile-summary,
+:root[data-theme="dark"] .season-summary, :root[data-theme="dark"] .shop-note,
+:root[data-theme="dark"] .premium-track, :root[data-theme="dark"] .levelup-hero,
+:root[data-theme="dark"] .event-hero { background: #29342e; color: var(--ink); border-color: var(--line); }
+:root[data-theme="dark"] .coach-copy p, :root[data-theme="dark"] .coach-copy small { color: var(--ink-soft); }
+:root[data-theme="dark"] .coach-copy small { background: #303b34; }
+:root[data-theme="dark"] .theme-switch button.active { background: #4e8b6a; color: white; }
+:root[data-theme="dark"] .primary-btn, :root[data-theme="dark"] .secondary-btn,
+:root[data-theme="dark"] .gold-btn { border: 1px solid var(--line); }
+:root[data-theme="dark"] .toast { background: #315d48; }
+:root[data-theme="dark"] .board-cell .item-name { color: #d4d7c9; }
+:root[data-theme="dark"] .town-scene { filter: brightness(.72) saturate(.82); }
+@media (max-width: 420px) {
+  .coach-card { grid-template-columns: 68px minmax(0,1fr); gap: 10px; padding: 11px; }
+  .coach-avatar { width: 68px; height: 88px; }
+  .coach-copy h3 { font-size: 15px; }
+  .coach-copy p { font-size: 13px; }
+  .modal-foot { gap: 6px; }
+  .modal-foot button { padding: 10px 7px; font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) { .tutorial-focus { animation: none; } }

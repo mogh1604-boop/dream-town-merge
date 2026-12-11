@@ -29,6 +29,30 @@ let boardPanX = 0;
 let boardPanY = 0;
 let suppressBoardClickUntil = 0;
 let lastMergedCell = -1;
+let tutorialTarget = null;
+const TUTORIAL_STEPS = [
+  { target: '.topbar', title: 'به شهرک رویایی خوش آمدی!', text: 'من نرگس هستم؛ راهنمای تو. اینجا سطح، سکه و الماس‌هایت را می‌بینی. سطح بالاتر، آیتم‌ها و امکانات تازه را باز می‌کند.', hint: 'برای شروع، موجودی و سطح خودت را بشناس.' },
+  { target: '#board', title: 'اینجا قلب بازی است: تخته ادغام', text: 'آیتم‌های هم‌نوع و هم‌سطح را روی هم بکش؛ یا یکی را لمس کن و همتای آن را انتخاب کن. دو آیتم به یک آیتم قوی‌تر تبدیل می‌شوند. ادغام انرژی مصرف نمی‌کند.', hint: 'اول آیتم‌ها را با هم ادغام کن.' },
+  { target: '#generators', title: 'کارگاه‌ها برایت آیتم می‌سازند', text: 'کارگاه چوب، باغچه، گلخانه و چشمه سنگی در گذر زمان محصول تولید می‌کنند. وقتی آماده شدند، روی دریافت بزن تا آیتم وارد تخته شود.', hint: 'تولید خودکار است؛ دریافت محصول با توست.' },
+  { target: '.nav-item[data-action="orders"]', title: 'سفارش‌ها؛ هدف اصلی تو', text: 'مشتری‌ها آیتم مشخصی می‌خواهند. روی سفارش‌ها بزن، مواد لازم را ببین، آن‌ها را با ادغام و تولید بساز و وقتی همه آماده شد سفارش را تحویل بده تا سکه و تجربه بگیری.', hint: 'هر سفارش، یک هدف روشن برای ادغام‌هایت می‌دهد.' },
+  { target: '.nav-item[data-action="warehouse"]', title: 'انبار برای خلوت‌کردن تخته', text: 'اگر خانه‌های تخته کم شد، آیتم‌های اضافی را به انبار بفرست. هر زمان لازم داشتی می‌توانی آن‌ها را به تخته برگردانی.', hint: 'خانه خالی یعنی فرصت بیشتر برای ادغام.' },
+  { target: '.nav-item[data-action="regions"]', title: 'مناطق؛ دلیل ساختن شهرک', text: 'با تکمیل هدف‌های بازسازی، بخش‌های تازه‌ای از شهرک را آباد می‌کنی. پنل بازسازی در صفحه اصلی هم نشان می‌دهد برای قدم بعدی چه چیزی لازم داری.', hint: 'سفارش‌ها و ادغام‌ها به بازسازی شهر کمک می‌کنند.' },
+  { target: '.nav-item[data-action="shop"]', title: 'فروشگاه و ابزارهای کمکی', text: 'در فروشگاه می‌توانی بسته‌ها و امکانات نسخه آزمایشی را ببینی. مغازه کوچک هم آیتم پایه زنجیره‌ها را با سکه می‌فروشد. خرید پولی در این بیلد آزمایشی فعال نیست.', hint: 'قبل از خرج‌کردن، قیمت و کاربرد را بررسی کن.' },
+  { target: '.settings-btn', title: 'هدیه‌ها، صندوقچه‌ها و تنظیمات', text: 'هدیه روزانه، صندوقچه‌ها، دستاوردها و گذر فصل جایزه‌های جانبی دارند. از تنظیمات هم می‌توانی حالت تاریک، صدا و اجرای دوباره آموزش را مدیریت کنی. حالا آماده‌ای شهرک را بسازی!', hint: 'هر وقت خواستی، آموزش را دوباره ببین.' },
+];
+function applyTheme() { if (document.documentElement) document.documentElement.dataset.theme = state.settings.theme === 'dark' ? 'dark' : 'light'; }
+function clearTutorialHighlight() { if (tutorialTarget) tutorialTarget.classList.remove('tutorial-focus'); tutorialTarget = null; }
+function renderTutorialStep() {
+  const step = TUTORIAL_STEPS[state.tutorial.step];
+  clearTutorialHighlight();
+  if (!step) { state.tutorial.completed = true; state.tutorial.step = 0; saveState(); closeModal(); toast('آفرین! حالا می‌توانی شهرک را خودت بسازی.'); return; }
+  const target = document.querySelector(step.target);
+  if (target) { tutorialTarget = target; target.classList.add('tutorial-focus'); target.scrollIntoView?.({ behavior: 'smooth', block: 'center' }); }
+  const progress = `${formatFa(state.tutorial.step + 1)} از ${formatFa(TUTORIAL_STEPS.length)}`;
+  const body = `<div class="coach-card"><div class="coach-avatar"><img src="assets/npcs/narges-happy.webp" alt="نرگس، راهنمای شهرک"></div><div class="coach-copy"><span class="coach-kicker">راهنمای قدم‌به‌قدم · ${progress}</span><h3>${step.title}</h3><p>${step.text}</p><small>${step.hint}</small></div></div><div class="coach-progress"><i style="width:${((state.tutorial.step + 1) / TUTORIAL_STEPS.length) * 100}%"></i></div>`;
+  openModal('آموزش شهرک', body, { action: 'tutorial', footer: `<button class="secondary-btn" data-action="tutorial-skip">فعلاً رد می‌کنم</button><button class="primary-btn" data-action="tutorial-next">${state.tutorial.step === TUTORIAL_STEPS.length - 1 ? 'شروع بازی' : 'مرحله بعد'}</button>` });
+}
+function startTutorial(force = false) { if (!force && state.tutorial.completed) return; state.tutorial.step = 0; renderTutorialStep(); }
 
 function loadState() {
   try {
@@ -435,10 +459,12 @@ function renderMarket() {
 }
 function renderSettings() {
   const body = `<div class="settings-list">
+    <div class="setting-row theme-setting"><span><b>نمایش بازی</b><small>حالت روشن یا تاریک برای راحتی چشم</small></span><div class="theme-switch"><button data-action="set-theme" data-theme="light" class="${state.settings.theme === 'light' ? 'active' : ''}">روشن</button><button data-action="set-theme" data-theme="dark" class="${state.settings.theme === 'dark' ? 'active' : ''}">تاریک</button></div></div>
     <label class="setting-row"><span>موسیقی پس‌زمینه<br><small>ملودی آرام و ساخته‌شده برای فضای هر منطقه</small></span><input type="range" min="0" max="100" value="${state.settings.music}" data-setting="music"></label>
     <label class="setting-row"><span>جلوه‌های صوتی</span><input type="range" min="0" max="100" value="${state.settings.sfx}" data-setting="sfx"></label>
     <label class="setting-row"><span>بی‌صدا کردن بازی</span><input type="checkbox" data-setting="silent" ${state.settings.silent ? 'checked' : ''}></label>
     <label class="setting-row"><span>اعلان‌های اختیاری<br><small>تنظیم رضایت کاربر؛ ارسال اعلان به زیرساخت اندروید نیاز دارد</small></span><input type="checkbox" data-setting="notifications" ${state.settings.notifications ? 'checked' : ''}></label>
+    <button class="secondary-btn full-btn" data-action="tutorial-restart">🎓 اجرای دوباره آموزش بازی</button>
     <button class="secondary-btn full-btn" data-action="preview-audio">آزمایش افکت‌های صوتی</button>
     <button class="secondary-btn full-btn" data-action="restore">بازیابی خریدها</button>
     <button class="secondary-btn full-btn" data-action="privacy">قوانین و حریم خصوصی</button>
@@ -548,6 +574,10 @@ function runAction(action, target) {
     case 'warehouse-sort': warehouseSort = target.dataset.sort; renderWarehouse(); break;
     case 'settings': renderSettings(); break;
     case 'help': renderHelp(); break;
+    case 'tutorial-next': clearTutorialHighlight(); state.tutorial.step += 1; saveState(); renderTutorialStep(); break;
+    case 'tutorial-skip': clearTutorialHighlight(); state.tutorial.completed = true; state.tutorial.step = 0; saveState(); closeModal(); toast('هر زمان خواستی از تنظیمات، آموزش را دوباره اجرا کن.'); break;
+    case 'tutorial-restart': closeModal(); state.tutorial.completed = false; startTutorial(true); break;
+    case 'set-theme': state.settings.theme = target.dataset.theme === 'dark' ? 'dark' : 'light'; applyTheme(); saveState(); renderSettings(); break;
     case 'profile': renderProfile(); break;
     case 'chests': renderChests(); break;
     case 'daily': renderDaily(); break;
@@ -805,10 +835,12 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) saveS
 window.addEventListener('offline', () => toast('اتصال اینترنت قطع شد؛ بازی آفلاین همچنان قابل اجراست.'));
 window.addEventListener('online', () => toast('اتصال اینترنت برقرار شد.'));
 
+applyTheme();
 render();
 activeNav('home');
 const splashScreen = $('#splash-screen');
 if (splashScreen) setTimeout(() => { splashScreen.classList.add('hide'); setTimeout(() => splashScreen.remove(), 420); }, 520);
+if (!state.tutorial.completed) setTimeout(() => startTutorial(false), 1050);
 startMusic();
 timerHandle = setInterval(tick, 1000);
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
