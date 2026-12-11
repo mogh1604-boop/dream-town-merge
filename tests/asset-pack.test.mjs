@@ -26,3 +26,8 @@ test('all six regional backgrounds, six shop icons, six music loops and eight SF
   for (const name of ['tap','merge','reward','chest','order','levelup','coin','fail','notification']) assert.ok(statSync(join(root,'audio','sfx',`${name}.ogg`)).size > 1000);
   for (let i=1;i<=6;i++) assert.ok(statSync(join(root,'audio','sfx',`merge-${i}.ogg`)).size > 1000);
 });
+
+test('0.8.0 welcome illustration and new instrumental theme are packaged', () => {
+  assert.ok(statSync(join(root,'regions','welcome-town.svg')).size > 1500);
+  assert.ok(statSync(join(root,'audio','music','dream-town-theme.ogg')).size > 10000);
+});

@@ -168,3 +168,20 @@ test('dark theme can be selected and tutorial can be relaunched from settings', 
   assert.match(nodes.get('#overlay-root').innerHTML, /راهنمای قدم‌به‌قدم/);
   assert.match(nodes.get('#overlay-root').innerHTML, /من نرگس هستم/);
 });
+
+test('tutorial has a persistent resume entry and backdrop does not dismiss it', async () => {
+  const { readFileSync } = await import('node:fs');
+  const source = readFileSync(new URL('../app.mjs', import.meta.url), 'utf8');
+  assert.match(source, /currentModal !== 'tutorial'/);
+  assert.match(source, /tutorial-resume/);
+  assert.match(source, /case 'tutorial-resume'/);
+});
+
+test('mobile scrolling and Persian UI badges have explicit readability safeguards', async () => {
+  const { readFileSync } = await import('node:fs');
+  const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
+  assert.match(css, /overflow-y:auto/);
+  assert.match(css, /-webkit-overflow-scrolling:touch/);
+  assert.match(css, /\.level-mark[^}]*z-index:8/s);
+  assert.match(css, /generator-card[^}]*overflow:hidden/s);
+});

@@ -133,7 +133,7 @@ button:focus-visible { outline: 3px solid rgba(66,170,163,.45); outline-offset: 
 .nav-dot {display:none;position:absolute;top:4px;right:calc(50% - 19px);width:7px;height:7px;border-radius:50%;background:#df806b;border:1px solid #fff;}.nav-dot.show {display:block;}
 /* Modals and secondary screens */
 .overlay-root:empty, #overlay-root:empty {display:none;}
-#overlay-root {position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center;background:rgba(43,53,43,.34);backdrop-filter:blur(3px);}
+#overlay-root {position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center;background:rgba(43,53,43,.34);backdrop-filter:none;}
 .modal {width:min(100%,620px);max-height:min(90dvh,860px);overflow:hidden;display:flex;flex-direction:column;background:var(--paper);border-radius:24px 24px 0 0;box-shadow:0 -16px 45px rgba(37,43,33,.2);animation:rise .2s ease-out;}
 @keyframes rise {from{transform:translateY(25px);opacity:.7}to{transform:translateY(0);opacity:1}}
 .modal-head {display:flex;align-items:center;gap:10px;padding:17px 18px 13px;border-bottom:1px solid #ece3d5;}
@@ -469,3 +469,42 @@ html[data-theme="dark"], html[data-theme="dark"] body { background: #101513; col
   .modal-foot button { padding: 10px 7px; font-size: 13px; }
 }
 @media (prefers-reduced-motion: reduce) { .tutorial-focus { animation: none; } }
+
+/* 0.8.0 stability, accessibility and readability pass */
+html, body { min-height:100%; height:auto; overflow-x:hidden; overflow-y:auto; -webkit-overflow-scrolling:touch; }
+.app-shell { overflow:visible; min-height:100svh; }
+.main-content { touch-action:pan-y; overscroll-behavior-y:contain; }
+#overlay-root[data-tutorial-open="true"] { touch-action:pan-y; }
+#overlay-root[data-tutorial-open="true"]::before { content:"برای ادامه آموزش، دکمه مرحله بعد را بزن؛ لمس فضای اطراف آموزش آن را نمی‌بندد."; position:fixed; top:calc(10px + env(safe-area-inset-top)); left:50%; transform:translateX(-50%); width:min(calc(100% - 28px),560px); padding:9px 12px; border-radius:12px; background:#243c31; color:#fff; font-size:12px; font-weight:800; text-align:center; z-index:2; box-shadow:0 5px 18px #0003; }
+#overlay-root[data-tutorial-open="true"] .modal { position:relative; z-index:3; }
+.town-scene { width:46%; }
+.town-illustration { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center; opacity:.96; }
+.town-scene > .sun,.town-scene > .cloud,.town-scene > .hill,.town-scene > .house,.town-scene > .tree { display:none; }
+.region-scene-emoji { z-index:5; left:12%; bottom:13%; font-size:clamp(25px,7vw,40px); }
+.banner-copy { width:64%; }
+.banner-copy h1 { overflow-wrap:anywhere; }
+.region-progress { display:grid; grid-template-columns:minmax(0,1fr) minmax(46px,auto); align-items:center; gap:5px 8px; }
+.region-progress > span { grid-column:1/-1; overflow-wrap:anywhere; }
+.region-progress .progress-track { min-width:0; }
+.region-progress b { white-space:nowrap; font-size:12px; }
+.tutorial-resume { padding:7px 10px; border-radius:20px; background:#e2eee2; color:#38664d; font-size:12px; font-weight:900; }
+.tutorial-resume[hidden] { display:none; }
+.board-cell .level-mark { z-index:8; top:3px; right:3px; min-width:19px; height:19px; padding:0 4px; border:1px solid rgba(135,103,54,.22); border-radius:7px; background:#fff8df; color:#67451e; font-size:12px; font-weight:950; line-height:1; box-shadow:0 2px 5px rgba(0,0,0,.24); pointer-events:none; }
+.board-cell .item-emoji { position:relative; z-index:1; }
+.generator-card > b,.generator-card > small,.generator-chain { color:var(--ink) !important; font-weight:750 !important; line-height:1.7; overflow-wrap:anywhere; }
+.generator-card > small { color:var(--ink-soft) !important; }
+.generator-card .generator-chain { color:var(--ink-soft) !important; }
+.generator-card { min-width:0; overflow:hidden; }
+.generator-card > button { max-width:100%; white-space:normal; overflow-wrap:anywhere; }
+.build-step b,.build-step small,.section-heading h2,.shop-card,.tool-card { min-width:0; overflow-wrap:anywhere; }
+.modal { max-height: min(86dvh, 760px); }
+.modal-body { min-height:0; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; touch-action:pan-y; }
+#overlay-root { padding-top:calc(56px + env(safe-area-inset-top)); }
+@media (max-width:420px) { .banner-copy { width:66%; } .town-scene { width:43%; } .region-progress { font-size:12px; } .generator-list { gap:8px; } .generator-card { padding:10px 8px; } .build-step { grid-template-columns:22px minmax(0,1fr); } }
+:root[data-theme="dark"] .generator-card > b, :root[data-theme="dark"] .generator-card > small, :root[data-theme="dark"] .generator-card .generator-chain { color:#e4e9e1 !important; }
+:root[data-theme="dark"] .generator-card > small { color:#c2cbbf !important; }
+:root[data-theme="dark"] .build-step, :root[data-theme="dark"] .build-step b, :root[data-theme="dark"] .build-step small { color:#e0e7dc; }
+:root[data-theme="dark"] .region-progress-count, :root[data-theme="dark"] .region-progress b { color:#f0e2c4; }
+
+.help-intro { padding:12px; margin:0 0 10px; border-radius:12px; background:var(--paper-2); color:var(--ink); font-size:14px; font-weight:700; line-height:1.9; }
+.tutorial-focus { animation:none !important; box-shadow:0 0 0 5px rgba(224,173,78,.2) !important; }

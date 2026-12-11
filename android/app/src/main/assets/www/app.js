@@ -43,6 +43,7 @@ const TUTORIAL_STEPS = [
 function applyTheme() { if (document.documentElement) document.documentElement.dataset.theme = state.settings.theme === 'dark' ? 'dark' : 'light'; }
 function clearTutorialHighlight() { if (tutorialTarget) tutorialTarget.classList.remove('tutorial-focus'); tutorialTarget = null; }
 function renderTutorialStep() {
+  const resumeButton = $('#tutorial-resume'); if (resumeButton) resumeButton.hidden = true;
   const step = TUTORIAL_STEPS[state.tutorial.step];
   clearTutorialHighlight();
   if (!step) { state.tutorial.completed = true; state.tutorial.step = 0; saveState(); closeModal(); toast('آفرین! حالا می‌توانی شهرک را خودت بسازی.'); return; }
@@ -139,13 +140,13 @@ function startMusic() {
     if (musicPlayer.paused) musicPlayer.play().catch(() => {});
     return;
   }
-  const variant = musicRegionIndex === region ? (musicVariantIndex + 1) % 4 : 0;
-  const next = new Audio(`assets/audio/music/region-${region}-${variant}.ogg`);
+  const variant = 0;
+  const next = new Audio('assets/audio/music/dream-town-theme.ogg');
   next.loop = true; next.preload = 'auto'; next.volume = musicPlayer && !musicPlayer.paused ? 0 : targetVolume;
   const previous = musicPlayer;
   musicPlayer = next; musicRegionIndex = region; musicVariantIndex = variant;
   musicTrackIndex = region * 4 + variant; musicNextSwitch = now + 180_000;
-  next.play().catch(() => {});
+  next.play().catch(() => { musicNextSwitch = Date.now() + 1000; });
   if (musicFadeTimer) clearInterval(musicFadeTimer);
   fadingMusicPlayer = previous;
   if (previous && !previous.paused) {
@@ -276,11 +277,15 @@ function openModal(title, body, options = {}) {
     <div class="modal-body">${body}</div>
     ${options.footer ? `<footer class="modal-foot">${options.footer}</footer>` : ''}
   </section>`;
-  $('#overlay-root').onclick = (event) => { if (event.target === root) closeModal(); };
+  $('#overlay-root').onclick = (event) => { if (event.target === root && currentModal !== 'tutorial') closeModal(); };
+  if (options.action === 'tutorial') root.dataset.tutorialOpen = 'true'; else delete root.dataset.tutorialOpen;
 }
 function closeModal() {
+  const wasTutorial = currentModal === 'tutorial';
   $('#overlay-root').innerHTML = '';
+  delete $('#overlay-root').dataset.tutorialOpen;
   currentModal = null;
+  if (wasTutorial && !state.tutorial.completed) { const resume = $('#tutorial-resume'); if (resume) resume.hidden = false; }
   activeNav('home');
   if (selectedBoardIndex !== null) renderBoard();
 }
@@ -471,19 +476,19 @@ function renderSettings() {
     <button class="secondary-btn full-btn" data-action="support">پشتیبانی و تماس با ما</button>
     <button class="secondary-btn full-btn" data-action="rate">امتیاز دادن به بازی</button>
     <button class="secondary-btn full-btn" data-action="reset">شروع دوباره از ابتدا</button>
-    <div class="empty-state">بیلد آزمایشی آفلاین ۰.۶.۰<br>ذخیره‌سازی محلی و بدون نیاز به اینترنت</div>
+    <div class="empty-state">بیلد آزمایشی آفلاین ۰.۸.۰<br>ذخیره‌سازی محلی و بدون نیاز به اینترنت</div>
   </div>`;
   openModal('تنظیمات', body, { action: 'settings' });
 }
 function renderHelp() {
-  const body = `<div class="help-list">
-    <details open><summary>چطور ادغام کنم؟</summary><p>دو آیتم از یک زنجیره و در یک سطح را روی هم بکش؛ یا یکی را لمس کن و بعد همتای آن را انتخاب کن. آیتم سطح بالاتر ساخته می‌شود. ادغام دستی هرگز به توان نیاز ندارد.</p></details>
-    <details><summary>تولیدکننده‌ها چه می‌کنند؟</summary><p>کارگاه چوب، باغچه، گلخانه و چشمه سنگی به‌صورت خودکار آیتم پایه تولید می‌کنند. آیتم‌های آماده تا سقف چهار عدد در هر کارگاه ذخیره می‌شوند.</p></details>
-    <details><summary>چطور زمان تولید را سریع‌تر کنم؟</summary><p>وقتی هیچ آیتم آماده‌ای نیست، می‌توانی زمان باقی‌مانده را با سکه یا الماس کامل کنی. هزینه پیش از انجام نمایش داده می‌شود.</p></details>
-    <details><summary>چرا تخته پر شده؟</summary><p>آیتم‌های اضافی را به انبار منتقل کن، سفارش‌ها را تحویل بده، ادغام کن یا از مغازه کوچک، آیتم پایه بخر. تخته با سکه یا الماس گسترش پیدا می‌کند.</p></details>
+  const body = `<div class="help-list"><p class="help-intro">سلام! برای ساختن شهرک، آیتم‌ها را ترکیب کن، سفارش مشتری‌ها را انجام بده و با جایزه‌ها منطقه‌ها را بازسازی کن. از دکمه زیر می‌توانی آموزش نرگس را هر زمان ادامه بدهی.</p><button class="primary-btn full-btn" data-action="tutorial-restart">🎓 شروع آموزش قدم‌به‌قدم</button>
+    <details open><summary>۱) چطور آیتم‌ها را ترکیب کنم؟</summary><p>دو آیتم کاملاً یکسان را روی هم بکش. اگر کشیدن سخت بود، یک آیتم را لمس کن و بعد همتای آن را بزن. یک آیتم با سطح بالاتر می‌سازی. برای ادغام، انرژی لازم نیست.</p></details>
+    <details><summary>۲) کارگاه‌ها چطور کار می‌کنند؟</summary><p>کارگاه‌ها به‌مرور و خودکار محصول می‌سازند. وقتی عبارت «آیتم آماده» را دیدی، دکمه دریافت را بزن تا محصول وارد تخته شود. هر کارگاه تا چهار محصول نگه می‌دارد.</p></details>
+    <details><summary>۳) سفارش‌ها را از کجا انجام بدهم؟</summary><p>از نوار پایین، سفارش‌ها را باز کن. آیتم‌های خواسته‌شده را با کارگاه و ادغام بساز؛ سپس تحویل بده تا سکه و تجربه بگیری.</p></details>
+    <details><summary>۴) اگر تخته پر شد چه کنم؟</summary><p>آیتم‌های اضافه را به انبار بفرست، آیتم‌های همسان را ادغام کن یا سفارش‌ها را تحویل بده. در صورت نیاز می‌توانی از دکمه گسترش تخته، خانه‌های بیشتری بخری.</p></details>
     <details><summary>کلیدها چه فرقی دارند؟</summary><p>کلید برنزی برای صندوقچه چوبی، نقره‌ای برای صندوقچه سطح میانی و شیشه‌ای برای صندوقچه لوکس با آیتم سطح بالا استفاده می‌شود.</p></details>
-    <details><summary>توان کمکی چیست؟</summary><p>توان فقط برای مرتب‌سازی تخته و جمع‌آوری یک‌جای تولیدکننده‌هاست. تمام شدن آن، ادغام دستی یا دریافت تکی آیتم‌ها را متوقف نمی‌کند.</p></details>
-    <details><summary>پیشرفت من کجا ذخیره می‌شود؟</summary><p>در این بیلد، پیشرفت روی همین دستگاه ذخیره می‌شود. پاک کردن داده‌های برنامه ممکن است ذخیره را حذف کند. حساب کاربری و ذخیره ابری هنوز متصل نیست.</p></details>
+    <details><summary>۵) توان کمکی چیست؟</summary><p>توان فقط برای کارهای کمکی مثل مرتب‌سازی یا جمع‌آوری یک‌جای محصولات است. تمام شدن آن جلوی ادغام دستی یا دریافت تکی محصول را نمی‌گیرد.</p></details>
+    <details><summary>۶) بازی و پیشرفت من کجا ذخیره می‌شود؟</summary><p>در این بیلد، پیشرفت روی همین دستگاه ذخیره می‌شود. پاک کردن داده‌های برنامه ممکن است ذخیره را حذف کند. حساب کاربری و ذخیره ابری هنوز متصل نیست.</p></details>
   </div>`;
   openModal('راهنمای بازی', body, { action: 'help' });
 }
@@ -575,8 +580,9 @@ function runAction(action, target) {
     case 'settings': renderSettings(); break;
     case 'help': renderHelp(); break;
     case 'tutorial-next': clearTutorialHighlight(); state.tutorial.step += 1; saveState(); renderTutorialStep(); break;
-    case 'tutorial-skip': clearTutorialHighlight(); state.tutorial.completed = true; state.tutorial.step = 0; saveState(); closeModal(); toast('هر زمان خواستی از تنظیمات، آموزش را دوباره اجرا کن.'); break;
-    case 'tutorial-restart': closeModal(); state.tutorial.completed = false; startTutorial(true); break;
+    case 'tutorial-resume': { const resume = $('#tutorial-resume'); if (resume) resume.hidden = true; renderTutorialStep(); break; }
+    case 'tutorial-skip': clearTutorialHighlight(); state.tutorial.completed = true; state.tutorial.step = 0; saveState(); const resume = $('#tutorial-resume'); if (resume) resume.hidden = true; closeModal(); toast('هر زمان خواستی از تنظیمات، آموزش را دوباره اجرا کن.'); break;
+    case 'tutorial-restart': closeModal(); state.tutorial.completed = false; const resumeTutorial = $('#tutorial-resume'); if (resumeTutorial) resumeTutorial.hidden = true; startTutorial(true); break;
     case 'set-theme': state.settings.theme = target.dataset.theme === 'dark' ? 'dark' : 'light'; applyTheme(); saveState(); renderSettings(); break;
     case 'profile': renderProfile(); break;
     case 'chests': renderChests(); break;
@@ -740,6 +746,8 @@ function pointerDistance(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
 function pointerMidpoint(a, b) { return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; }
 
 document.addEventListener('pointerdown', (event) => {
+  ensureAudio();
+  if (!state.settings.silent && state.settings.music > 0) startMusic();
   const viewport = event.target.closest('.board-viewport');
   if (!viewport) return;
   activeBoardPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
@@ -831,7 +839,9 @@ window.addEventListener('keydown', (event) => { if (event.key === 'Escape' || ev
 window.addEventListener('gameback', handleBack);
 window.__dreamtownCanHandleBack = () => Boolean(currentModal) || selectedBoardIndex !== null;
 window.addEventListener('beforeunload', saveState);
-document.addEventListener('visibilitychange', () => { if (document.hidden) saveState(); else { syncGeneratorProduction(state); syncStamina(state); render(); } });
+window.addEventListener('pageshow', () => { if (!state.settings.silent) startMusic(); });
+window.addEventListener('focus', () => { if (!state.settings.silent) startMusic(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveState(); else { syncGeneratorProduction(state); syncStamina(state); render(); if (!state.settings.silent) startMusic(); } });
 window.addEventListener('offline', () => toast('اتصال اینترنت قطع شد؛ بازی آفلاین همچنان قابل اجراست.'));
 window.addEventListener('online', () => toast('اتصال اینترنت برقرار شد.'));
 
@@ -840,7 +850,7 @@ render();
 activeNav('home');
 const splashScreen = $('#splash-screen');
 if (splashScreen) setTimeout(() => { splashScreen.classList.add('hide'); setTimeout(() => splashScreen.remove(), 420); }, 520);
-if (!state.tutorial.completed) setTimeout(() => startTutorial(false), 1050);
+if (!state.tutorial.completed) setTimeout(() => startTutorial(false), 1050); else if ($('#tutorial-resume')) $('#tutorial-resume').hidden = true;
 startMusic();
 timerHandle = setInterval(tick, 1000);
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
