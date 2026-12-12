@@ -106,6 +106,17 @@ test('UI renders the board and all principal screens without missing selectors o
   assert.match(nodes.get('#toast-root').innerHTML, /رویداد فصلی/);
 });
 
+test('delivery screen explains the level-three unlock and shop separates game coins from toman prices', () => {
+  clickAction('delivery');
+  assert.match(nodes.get('#overlay-root').innerHTML, /از سطح ۳ به بعد/);
+  assert.match(nodes.get('#overlay-root').innerHTML, /تلفن سفارش‌های بیرون‌بر/);
+  clickAction('shop', { tab: 'coins' });
+  const shop = nodes.get('#overlay-root').innerHTML;
+  assert.match(shop, /۱٬۰۰۰٬۰۰۰ سکه/);
+  assert.match(shop, /تومان/);
+  assert.match(shop, /پرداخت.*غیرفعال/);
+});
+
 test('profile has ten matching character portraits and can switch between them', () => {
   clickAction('profile');
   const profileHtml = nodes.get('#overlay-root').innerHTML;
@@ -133,7 +144,7 @@ test('settings expose concise release-ready terms and privacy pages without publ
 test('غذامذا tutorial explains café orders and preparation stations', () => {
   const source = readFileSync(join(root, 'app.mjs'), 'utf8');
   const html = readFileSync(join(root, 'index.html'), 'utf8');
-  assert.match(source, /تومان و تجربه بگیر/);
+  assert.match(source, /سکه و تجربه بگیر/);
   assert.match(source, /آسیاب و دستگاه اسپرسو/);
   assert.match(source, /گریل کباب/);
   assert.match(source, /سفارش غذامذا/);
@@ -392,13 +403,16 @@ test('touching a board item immediately announces its Persian name and level', a
 });
 
 
-test('Ghazamaza keeps toman currency and prevents banner overlap with a two-column layout', () => {
+test('Ghazamaza separates in-game coins from toman prices and prevents banner overlap', () => {
   const html = readFileSync(join(root, 'index.html'), 'utf8');
   const app = readFileSync(join(root, 'app.mjs'), 'utf8');
   const css = readFileSync(join(root, 'styles.css'), 'utf8');
   assert.match(html, /wallet-icon.*🪙/);
-  assert.match(html, /<small>تومان<\/small>/);
-  assert.doesNotMatch(html + app, /سکه/);
+  assert.match(html, /<small>سکه<\/small>/);
+  assert.match(app, /&nbsp;سکه/);
+  assert.match(app, /&nbsp;تومان/);
+  assert.match(css, /button\[data-action\]:not\(\.board-cell\), \.nav-item \{ min-height:48px; \}/);
+  assert.match(css, /overflow-wrap:anywhere/);
   assert.match(css, /\.town-banner \{ display:grid !important; grid-template-columns:minmax\(0,1\.15fr\) minmax\(0,\.85fr\)/);
   assert.match(css, /speed-actions button:last-child \{ border-color:#9274b6/);
   assert.match(css, /\.topbar\.tutorial-focus\s*\{[^}]*position: fixed !important/s);
@@ -429,8 +443,8 @@ test('Android app uses immersive full-screen and PWA requests fullscreen display
   assert.match(androidManifest, /android:windowSoftInputMode="adjustResize"/);
   assert.match(java, /onWindowFocusChanged/);
   assert.equal(manifest.display, 'fullscreen');
-  assert.match(gradle, /versionCode 21/);
-  assert.match(gradle, /versionName '2\.3\.2'/);
+  assert.match(gradle, /versionCode 22/);
+  assert.match(gradle, /versionName '3\.0\.0'/);
   assert.match(gradle, /applicationId 'com\.dreamtown\.merge'/);
   assert.match(androidManifest, /android:label="غذامذا"/);
 });
@@ -448,8 +462,9 @@ test('cafe menu chains and price anchors are defined for sellable customer produ
 
 test('store presents the planned toman and premium-currency pricing while keeping real purchases disabled', () => {
   const app = readFileSync(join(root, 'app.mjs'), 'utf8');
-  assert.match(app, /۱٬۰۰۰٬۰۰۰ تومان بازی/);
-  assert.match(app, /۸۰٬۰۰۰٬۰۰۰ تومان/);
+  assert.match(app, /۱٬۰۰۰٬۰۰۰ سکه/);
+  assert.match(app, /۸۰٬۰۰۰٬۰۰۰ سکه/);
+  assert.match(app, /formatCashHud\(price\).*تومان/s);
   assert.match(app, /۶٬۰۰۰ الماس/);
   assert.match(app, /shop-price-row/);
   assert.match(app, /formatCashHud\(price\)/);
@@ -527,9 +542,9 @@ test('region cards and build view use separate Iranian scene artwork per region'
 });
 
 
-test('offline cache is versioned for 2.3.2 online adapter, product art and region artwork', () => {
+test('offline cache is versioned for 3.0.0 online adapter, product art and region artwork', () => {
   const sw = readFileSync(join(root, 'sw.js'), 'utf8');
-  assert.match(sw, /ghazamaza-full-v23/);
+  assert.match(sw, /ghazamaza-full-v300/);
   assert.match(sw, /iranian-cafe-home\.webp/);
   assert.match(sw, /\$\{x\}-scene\.webp/);
   assert.match(sw, /assets\/items\/custom/);

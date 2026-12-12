@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # Run as root on Ubuntu 22.04/24.04 or Debian 12 after DNS A/AAAA points to this VPS.
-# Usage: DOMAIN=game.example.com SOURCE_DIR=/path/to/Ghazamaza-2.3.2 bash install-static.sh
+# Usage: DOMAIN=game.example.com SOURCE_DIR=/path/to/Ghazamaza-3.0.0 bash install-static.sh
 DOMAIN="${DOMAIN:-}"
 SOURCE_DIR="${SOURCE_DIR:-$(cd "$(dirname "$0")/../.." && pwd)}"
 WEB_ROOT="/var/www/ghazamaza"

@@ -157,7 +157,7 @@ Deno.serve(async (req) => {
         totalCoinsEarned: safeInt(stats.totalCoinsEarned, 0, 2_000_000_000_000),
       };
       const keys = periodKeys();
-      const { data: result, error: syncError } = await admin.rpc('sync_player_progress', {
+      const { data: result, error: syncError } = await admin.rpc('sync_player_progress_atomic', {
         p_user_id: userId,
         p_level: current.level,
         p_orders: current.ordersDone,

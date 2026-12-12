@@ -9,9 +9,9 @@ test('online progress sync is serialized in the database and called by the Edge 
   assert.ok(existsSync(migration));
   const sql = readFileSync(migration, 'utf8');
   assert.match(sql, /for update/i);
-  assert.match(sql, /create or replace function public\.sync_player_progress\(/i);
+  assert.match(sql, /sync_player_progress_atomic/);
   assert.match(sql, /grant execute[\s\S]*to service_role/i);
-  assert.match(api, /rpc\('sync_player_progress'/);
+  assert.match(api, /rpc\('sync_player_progress_atomic'/);
   assert.doesNotMatch(api, /apply_leaderboard_delta/);
 });
 test('the daily Tehran countdown remains visible on the home screen and period timers use periodEndsAt', () => {

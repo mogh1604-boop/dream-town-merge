@@ -12,7 +12,7 @@
 از ریشه پروژه روی سرور اجرا شود:
 
 ```bash
-DOMAIN=game.example.com SOURCE_DIR=/path/to/Ghazamaza-2.3.2 bash deploy/vps/install-static.sh
+DOMAIN=game.example.com SOURCE_DIR=/path/to/Ghazamaza-3.0.0 bash deploy/vps/install-static.sh
 ```
 
 سپس گواهی TLS:

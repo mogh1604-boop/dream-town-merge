@@ -5,6 +5,7 @@ import {
   openChest, claimDailyReward, buyWithCurrency, purchaseBaseItem, upgradeBoard,
   claimAchievement, sortBoard, xpToNext, boardSpace, formatFa, formatDuration, baseItemPrice, getAutoDeliveryQuote, autoFulfillOrders,
   purchaseCosmetic, getSeasonProgress, claimSeasonReward, getSeasonalEvent, claimEventReward,
+  generatorUpgradeCost, upgradeGenerator, createCourierOrder,
 } from './game.js';
 import { isOnlineConfigured, cleanPlayerHandle, isValidPlayerHandle, checkPlayerHandle, claimPlayerHandle, changePlayerHandle, syncPlayerProgress, loadLeaderboard, acknowledgeLeaderboardRewards, deleteOnlinePlayerAccount } from './online.js';
 
@@ -167,12 +168,12 @@ async function savePlayerHandle() {
   if (!state.tutorial.completed && !state.tutorial.paused) setTimeout(() => startTutorial(false), 350);
 }
 const TUTORIAL_STEPS = [
-  { target: '.topbar', title: 'سطح، درآمد و دارایی‌های کافه', text: 'سلام {name} جان! من نرگسم. این نوار بالای صفحه همیشه همراهته؛ سطح کافه، تومان و الماس‌هات رو از همین‌جا می‌بینی. هر سفارش موفق هم به درآمد و پیشرفت غذامذا کمک می‌کنه.', hint: 'هرچه سفارش‌های بیشتری آماده کنی، بخش‌های تازه‌ای از کافه باز می‌شن.' },
+  { target: '.topbar', title: 'سطح، درآمد و دارایی‌های کافه', text: 'سلام {name} جان! من نرگسم. این نوار بالای صفحه همیشه همراهته؛ سطح کافه، سکه‌ها و الماس‌هات رو از همین‌جا می‌بینی. هر سفارش موفق هم به درآمد و پیشرفت غذامذا کمک می‌کنه.', hint: 'هرچه سفارش‌های بیشتری آماده کنی، بخش‌های تازه‌ای از کافه باز می‌شن.' },
   { target: '#board', title: 'تخته آماده‌سازی؛ قلب غذامذا', text: 'اینجا مواد اولیه و محصولات نیمه‌آماده رو می‌سازی. دو محصول دقیقاً هم‌نام و هم‌سطح رو روی هم بکش تا مرحله بعدی ساخته بشه. مثلاً دو دونه قهوه آسیاب‌شده با هم ترکیب می‌شن و یک محصول سطح بالاتر می‌دن. ادغام دستی همیشه رایگانه.', hint: 'قبل از ترکیب، اسم و تصویر هر دو محصول رو با هم مقایسه کن.' },
-  { target: '#generators', title: 'ایستگاه‌های آماده‌سازی', text: 'آسیاب و دستگاه اسپرسو، قنادی، گریل کباب، کتری چای، آشپزخونه ایرانی و بار شیک هرکدوم مواد اولیه مخصوص خودشون رو تولید می‌کنن. با گذشت زمان محصول آماده می‌شه؛ روی دریافت بزن تا وارد تخته بشه.', hint: 'هر ایستگاه تا چهار محصول رو نگه می‌داره؛ پس به‌موقع سر بزن.' },
-  { target: '.nav-item[data-action="orders"]', title: 'مشتری‌ها و سفارش‌های واقعی‌نما', text: 'مشتری‌ها با سلیقه‌های مختلف میان؛ یکی لاته و کیک می‌خواد، یکی چلوکباب یا قورمه‌سبزی. روی سفارش بزن تا مواد لازم و راه ساخت هر کدوم رو ببینی. وقتی همه آماده شدن، سفارش رو تحویل بده و تومان و تجربه بگیر.', hint: 'سفارش‌های چندبخشی پاداش بیشتری دارن؛ موادشون رو یکی‌یکی آماده کن.' },
+  { target: '#generators', title: 'ایستگاه‌های آماده‌سازی', text: 'آسیاب و دستگاه اسپرسو، قنادی، گریل کباب، کتری چای، آشپزخونه ایرانی و بار شیک هرکدوم مواد اولیه مخصوص خودشون رو تولید می‌کنن. با گذشت زمان محصول آماده می‌شه؛ روی دریافت بزن تا وارد تخته بشه. با ارتقای هر دستگاه، تولیدش سریع‌تر می‌شه و محصول بیشتری نگه می‌داره.', hint: 'هر ایستگاه رو می‌تونی تا سطح ۵ ارتقا بدی؛ سرعت و ظرفیتش هم بیشتر می‌شه.' },
+  { target: '.nav-item[data-action="orders"]', title: 'مشتری‌ها و سفارش‌های واقعی‌نما', text: 'مشتری‌ها با سلیقه‌های مختلف میان؛ یکی لاته و کیک می‌خواد، یکی چلوکباب یا قورمه‌سبزی. روی سفارش بزن تا مواد لازم و راه ساخت هر کدوم رو ببینی. وقتی همه آماده شدن، سفارش رو تحویل بده و سکه و تجربه بگیر.', hint: 'سفارش‌های چندبخشی پاداش بیشتری دارن؛ موادشون رو یکی‌یکی آماده کن.' },
   { target: '.nav-item[data-action="warehouse"]', title: 'انبار برای مواد و محصولات اضافه', text: 'اگه تخته شلوغ شد، محصول‌هایی رو که فعلاً لازم نداری به انبار بفرست. هر وقت یک سفارش بهشون نیاز داشت، می‌تونی دوباره برشون گردونی.', hint: 'محصول‌های سطح بالا رو نگه دار؛ ممکنه سفارش بعدی دقیقاً همون رو بخواد.' },
-  { target: '.nav-item[data-action="regions"]', title: 'توسعه غذامذا؛ از کافه کوچک تا رستوران کامل', text: 'با تحویل سفارش‌ها، بخش‌های تازه‌ای از کسب‌وکارت رو راه می‌اندازی؛ اول پیشخوان و دستگاه قهوه، بعد ویترین شیرینی، آشپزخونه ایرانی، بار نوشیدنی سرد و در نهایت سالن پذیرایی.', hint: 'هر سفارش تحویل‌شده یک قدم کافه رو به افتتاح بخش بعدی نزدیک‌تر می‌کنه.' },
+  { target: '.nav-item[data-action="regions"]', title: 'توسعه غذامذا؛ از کافه کوچک تا رستوران کامل', text: 'با تحویل سفارش‌ها، سکه و تجربه می‌گیری و بخش‌های تازه‌ای از کسب‌وکارت رو راه می‌اندازی؛ اول پیشخوان و دستگاه قهوه، بعد ویترین شیرینی، آشپزخونه ایرانی، بار نوشیدنی سرد و در نهایت سالن پذیرایی.', hint: 'هر سفارش تحویل‌شده یک قدم کافه رو به افتتاح بخش بعدی نزدیک‌تر می‌کنه.' },
   { target: '.stamina-count', title: 'توان کمکی؛ برای کارهای یک‌جایی', text: 'توان کمکی فقط برای مرتب‌کردن تخته و جمع‌آوری یک‌جای محصول ایستگاه‌ها مصرف می‌شه. پنج واحد ظرفیت داری و هر پنج دقیقه یک واحد برمی‌گرده. ادغام دستی و دریافت محصول از هر ایستگاه به‌صورت تکی رایگانه.', hint: 'توان رو برای وقت‌هایی نگه دار که تخته شلوغ شده یا چند محصول با هم آماده‌ان.' },
   { target: '.nav-item[data-action="shop"]', title: 'فروشگاه و خرید مواد اولیه', text: 'از بازار مواد اولیه می‌تونی یک محصول پایه بخری و زنجیره ساختش رو سریع‌تر شروع کنی. فروشگاه هم بسته‌های پیشنهادی و امکانات جانبی رو نشون می‌ده؛ قیمت‌ها قبل از هر خرید مشخصه و خرید واقعی هنوز غیرفعاله.', hint: 'بهترین راه درآمد، آماده‌کردن سفارش‌های مشتری‌هاست؛ خرید محصول فقط یک میان‌بُره.' },
   { target: '.encyclopedia-tool', title: 'منوی ساخت و دانشنامه محصول‌ها', text: 'در دانشنامه می‌بینی هر ایستگاه چه محصولی می‌سازه، هر زنجیره چه مراحلی داره و برای رسیدن به محصول نهایی باید کدوم دو محصول رو ترکیب کنی.', hint: 'وقتی محصول تازه‌ای کشف کنی، اینجا ثبت می‌شه تا دستور ساختش یادت بمونه.' },
@@ -345,18 +346,9 @@ function formatCashHud(value) {
   if (amount >= 1_000) return `${fa(Math.floor(amount / 1_000))} هزار`;
   return fa(Math.round(amount));
 }
-function compactTomanText(value) {
-  return String(value).replace(/([۰-۹0-9٬,٫/]+)\s*تومان/g, (match, raw) => {
-    const normalized = raw.replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٬,]/g, '').replace('/', '.').replace('٫','.');
-    const amount = Number(normalized);
-    return Number.isFinite(amount)
-      ? `<span class="money-phrase" dir="rtl">${formatCashHud(amount)}&nbsp;تومان</span>`
-      : match;
-  });
-}
 
 function moneyPhrase(value, icon = '') {
-  return `<span class="money-phrase" dir="rtl">${icon ? `${icon} ` : ''}${formatCashHud(value)}&nbsp;تومان</span>`;
+  return `<span class="money-phrase" dir="rtl">${icon ? `${icon} ` : ''}${formatCashHud(value)}&nbsp;سکه</span>`;
 }
 
 function renderHud() {
@@ -371,7 +363,7 @@ function renderHud() {
   const modalWallet = $('.modal-wallet');
   if (modalWallet) modalWallet.innerHTML = `<span>${moneyPhrase(state.coins, '🪙')}</span><span>💎 ${formatFa(state.gems)}</span>`;
   $('#stamina-count').innerHTML = `توان کمکی ${formatFa(state.stamina.value)}/${formatFa(state.stamina.max)} <span class=\"helper-info\" aria-hidden=\"true\">!</span>`;
-  $('#order-dot')?.classList.toggle('show', state.orders.some((o) => canFulfillOrder(state, o)));
+  $('#order-dot')?.classList.toggle('show', state.orders.some((o) => canFulfillOrder(state, o)) || Boolean(state.courierOrder && canFulfillOrder(state, state.courierOrder)));
 }
 function currentRegion() { return REGIONS[Math.min(state.regionIndex, REGIONS.length - 1)]; }
 function renderTown() {
@@ -427,7 +419,7 @@ function renderBoard() {
     autoButton.disabled = !state.settings.autoDelivery || !quote.ok || !quote.affordable;
     const status = $('#auto-delivery-status');
     if (status) status.textContent = !state.settings.autoDelivery ? 'از تنظیمات غیرفعال است' : quote.ok ? `${formatFa(quote.orderCount)} سفارش آماده · کارمزد ${formatCashHud(quote.feeCoins)}` : quote.reason === 'orders' ? 'سفارش آماده‌ای نیست' : 'مواد لازم کامل نیست';
-    autoButton.title = !state.settings.autoDelivery ? 'این امکان از تنظیمات غیرفعال است.' : !quote.ok ? 'فقط سفارش‌های کامل با مواد موجود تحویل می‌شوند.' : !quote.affordable ? `برای پرداخت ${formatCashHud(quote.feeCoins)} تومان کارمزد، موجودی کافی نیست.` : `${formatFa(quote.orderCount)} سفارش آماده تحویل است؛ هزینه خدمت ${formatCashHud(quote.feeCoins)} تومان.`;
+    autoButton.title = !state.settings.autoDelivery ? 'این امکان از تنظیمات غیرفعال است.' : !quote.ok ? 'فقط سفارش‌های کامل با مواد موجود تحویل می‌شوند.' : !quote.affordable ? `برای پرداخت ${formatCashHud(quote.feeCoins)} سکه کارمزد، موجودی کافی نیست.` : `${formatFa(quote.orderCount)} سفارش آماده تحویل است؛ هزینه خدمت ${formatCashHud(quote.feeCoins)} سکه.`;
   }
 }
 function renderGenerators() {
@@ -441,12 +433,15 @@ function renderGenerators() {
     const full = boardSpace(state) <= 0;
     const speedCoin = Math.max(10_000, Math.ceil(remaining / 60_000) * 10_000);
     const speedGem = Math.max(1, Math.ceil(remaining / 120_000));
+    const upgradeCost = generatorUpgradeCost(state, chain);
     return `<div class="generator-card ${ready && !full ? 'ready' : ''}">
       <span class="generator-emoji">${itemPicture({chain, level:1}, 'generator-art')}</span><b>${generator.label}</b>
-      <small>${ready ? `${formatFa(stored)} محصول آماده` : formatDuration(remaining)}</small>
+      <span class="generator-level">سطح دستگاه ${formatFa(generator.level || 1)} از ۵</span>
+      <small>${ready ? `${formatFa(stored)} محصول آماده` : `تولید بعدی: ${formatDuration(remaining)}`}</small>
       <div class="generator-stock"><i style="width:${stored / (generator.maxStored || 4) * 100}%"></i></div>
       <button data-action="spawn" data-chain="${chain}" ${!ready || full ? 'disabled' : ''}>${ready ? 'دریافت محصول' : 'در حال تولید'}</button>
-      ${!ready ? `<div class="speed-actions"><button data-action="speed-generator" data-chain="${chain}" data-currency="coins">🪙 ${formatCashHud(speedCoin)}</button><button data-action="speed-generator" data-chain="${chain}" data-currency="gems">💎 ${formatFa(speedGem)}</button></div>` : ''}
+      ${!ready ? `<div class="speed-actions"><button data-action="speed-generator" data-chain="${chain}" data-currency="coins">🪙 ${formatCashHud(speedCoin)} سکه</button><button data-action="speed-generator" data-chain="${chain}" data-currency="gems">💎 ${formatFa(speedGem)}</button></div>` : ''}
+      <button class="generator-upgrade" data-action="upgrade-generator" data-chain="${chain}" ${upgradeCost === null ? 'disabled' : ''}>${upgradeCost === null ? 'بالاترین سطح ✓' : `⬆ ارتقا · ${formatCashHud(upgradeCost)} سکه`}</button>
       <small class="generator-chain"><span class="generator-chain-name">${info.name}</span><span class="generator-storage">ذخیره ${formatFa(stored)}/${formatFa(generator.maxStored || 4)}</span></small>
     </div>`;
   }).join('');
@@ -512,7 +507,29 @@ function renderOrders() {
     </article>`;
   }).join('');
   const intro = '<p class="shop-note order-intro">مشتری‌ها سفارش می‌دن؛ تو از ایستگاه‌ها محصول می‌گیری، توی تخته ادغام می‌کنی و آماده تحویلشون می‌کنی.</p>';
-  openModal('سفارش‌های مشتری‌ها', `${intro}<div class="order-list">${cards || '<div class="empty-state">فعلاً سفارشی نیست؛ کمی بعد دوباره سر بزن.</div>'}</div>`, { action: 'orders' }); activeNav('orders');
+  const phoneShortcut = `<button class="delivery-shortcut" data-action="delivery"><span>🛵</span><span><b>سفارش تلفنی و ارسال با پیک</b><small>یه سفارش بیرون‌بر بگیر و برای مشتری بفرست.</small></span><span>‹</span></button>`;
+  openModal('سفارش‌های مشتری‌ها', `${intro}<div class="order-list">${cards || '<div class="empty-state">فعلاً سفارشی نیست؛ کمی بعد دوباره سر بزن.</div>'}</div>${phoneShortcut}`, { action: 'orders' }); activeNav('orders');
+}
+
+function renderDelivery() {
+  const order = state.courierOrder;
+  if (state.level < 3) {
+    openModal('تلفن سفارش‌های بیرون‌بر', `<div class="delivery-empty"><span>☎️</span><h3>به‌زودی تلفن کافه زنگ می‌خوره!</h3><p>از سطح ۳ به بعد، سفارش‌های تلفنی هم می‌گیری. فعلاً روی سفارش‌های داخل کافه کار کن تا بخش ارسال غذامذا باز بشه.</p><div class="delivery-unlock">باز شدن در سطح ۳ · سطح فعلی ${formatFa(state.level)}</div></div>`, { action: 'delivery', footer: '<button class="primary-btn full-btn" data-action="close">متوجه شدم</button>' });
+    return;
+  }
+  if (!order) {
+    openModal('تلفن سفارش‌های بیرون‌بر', `<div class="delivery-hero"><span>📞</span><div><b>تلفن کافه آماده‌ست!</b><p>یه سفارش تلفنی تازه بگیر. مشتری محصولش رو می‌خواد و ما هم با پیک می‌فرستیمش.</p></div></div><div class="delivery-benefits"><span>📦 بسته‌بندی سفارش</span><span>🛵 هماهنگی با پیک</span><span>🪙 پاداش بیشتر از سفارش عادی</span></div><div class="delivery-policy">سفارش تلفنی هم مثل سفارش‌های داخل کافه با سکه و تجربه پاداش می‌ده؛ برای تحویلش باید محصول رو روی تخته آماده کنی.</div>`, { action: 'delivery', footer: '<button class="primary-btn full-btn" data-action="call-courier">📞 دریافت سفارش تلفنی</button>' });
+    return;
+  }
+  const requirements = order.requires.map((req) => {
+    const info = itemInfo(req);
+    const have = countItems(state, req.chain, req.level);
+    return `<div class="delivery-requirement"><span>${itemPicture(req, 'delivery-item-art')}</span><div><b>${escapeHtml(info?.name || 'محصول سفارش')}</b><small>${recipeHint(req.chain, req.level)}</small></div><strong>${formatFa(Math.min(have, req.qty))} از ${formatFa(req.qty)}</strong></div>`;
+  }).join('');
+  const ready = canFulfillOrder(state, order);
+  const courier = order.courier || { name: 'امیر پیک', etaMinutes: 5, bonusCoins: 0, packingNote: 'سفارش رو مرتب و محکم بسته‌بندی کن.' };
+  const body = `<div class="phone-order-card"><div class="phone-order-top"><span>☎️ سفارش تلفنی جدید</span><b>بیرون‌بر</b></div><div class="phone-customer"><span class="npc-face"><img src="${npcPortrait(order.npc, ready ? 'happy' : 'neutral')}" alt="${escapeHtml(order.npc.name)}"></span><div><b>${escapeHtml(order.npc.name)}</b><p>${escapeHtml(order.npc.line)}</p></div></div><div class="delivery-route"><span>📦 بسته‌بندی</span><i></i><span>🛵 ${escapeHtml(courier.name)}</span><i></i><span>🏠 تحویل</span></div><div class="delivery-requirements">${requirements}</div><div class="delivery-packing-note">نکته نرگس: ${escapeHtml(courier.packingNote)}</div><div class="delivery-reward-row"><span>پاداش سفارش با اضافه‌درآمد پیک</span><b>${moneyPhrase(order.reward.coins, '🪙')}</b></div><small class="delivery-eta">زمان تقریبی مسیر پیک: ${formatFa(courier.etaMinutes)} دقیقه</small><button class="order-deliver delivery-dispatch" data-action="deliver" data-id="${escapeHtml(order.id)}" ${ready ? '' : 'disabled'}>${ready ? '📦 بسته‌بندی و تحویل به پیک' : 'در انتظار آماده‌شدن محصول‌ها'}</button></div>`;
+  openModal('تلفن سفارش‌های بیرون‌بر', body, { action: 'delivery', footer: '<button class="secondary-btn full-btn" data-action="close">بستن</button>' });
 }
 function renderMission() {
   const order = state.orders.find((candidate) => !canFulfillOrder(state, candidate)) || state.orders[0];
@@ -533,7 +550,7 @@ function renderMission() {
 }
 
 function shopTabs(tab) {
-  const tabs = [['welcome','پیشنهاد شروع'],['gems','الماس'],['coins','تومان'],['keys','کلیدها'],['pass','پاس فصلی'],['decor','زینت‌آلات']];
+  const tabs = [['welcome','پیشنهاد شروع'],['gems','الماس'],['coins','سکه'],['keys','کلیدها'],['pass','پاس فصلی'],['decor','زینت‌آلات']];
   return `<div class="tab-row store-tabs">${tabs.map(([id,label]) => `<button class="tab-btn ${tab === id ? 'active' : ''}" data-action="shop-tab" data-tab="${id}">${label}</button>`).join('')}</div>`;
 }
 function paymentCard(asset, title, description, quantity, price, pack, badge = '', available = true) {
@@ -557,7 +574,7 @@ function renderShop(tab = shopTab) {
   if (tab === 'welcome') {
     const age = Date.now() - state.createdAt;
     const eligible = age <= 48 * 60 * 60 * 1000 && !state.testShop?.starter;
-    cards = paymentCard('starter', 'بسته شروع کافه', 'برای شروع راحت‌تر و بازکردن چند امکان اولیه.', '۳۰۰ هزار تومان بازی · ۴۰ الماس · ۲ کلید شیشه‌ای', 19_000, 'starter', 'پیشنهاد شروع', eligible);
+    cards = paymentCard('starter', 'بسته شروع کافه', 'برای شروع راحت‌تر و بازکردن چند امکان اولیه.', '۳۰۰ هزار سکه · ۴۰ الماس · ۲ کلید شیشه‌ای', 19_000, 'starter', 'پیشنهاد شروع', eligible);
     note = 'این پیشنهاد فقط برای ۴۸ ساعت اول حساب در نظر گرفته شده است.';
   } else if (tab === 'gems') {
     const packs = [
@@ -572,15 +589,15 @@ function renderShop(tab = shopTab) {
     note = 'الماس برای تزئینات و میان‌بُرهای اختیاری استفاده می‌شود؛ پیشرفت اصلی بازی بدون پرداخت هم در دسترس است.';
   } else if (tab === 'coins') {
     const packs = [
-      ['بسته تومان','۱٬۰۰۰٬۰۰۰ تومان بازی','برای خرید مواد اولیه و ارتقای کافه.',19_000,'coin-0',''],
-      ['بسته اقتصادی','۲٬۵۰۰٬۰۰۰ تومان بازی','۵٪ تخفیف نسبت به بسته پایه.',45_000,'coin-1','۵٪ صرفه بیشتر'],
-      ['صندوق تومان','۶٬۰۰۰٬۰۰۰ تومان بازی','۱۴٪ تخفیف نسبت به بسته پایه.',100_000,'coin-2','پرفروش‌ترین'],
-      ['گنجینه تومان','۱۵٬۰۰۰٬۰۰۰ تومان بازی','۲۰٪ تخفیف نسبت به بسته پایه.',230_000,'coin-3','۲۰٪ صرفه بیشتر'],
-      ['خزانه غذامذا','۳۵٬۰۰۰٬۰۰۰ تومان بازی','۲۷٪ تخفیف نسبت به بسته پایه.',500_000,'coin-4','بهترین ارزش'],
-      ['ثروت افسانه‌ای','۸۰٬۰۰۰٬۰۰۰ تومان بازی','۳۲٪ تخفیف نسبت به بسته پایه.',1_000_000,'coin-5','۳۲٪ صرفه بیشتر'],
+      ['بسته سکه','۱٬۰۰۰٬۰۰۰ سکه','برای خرید مواد اولیه و ارتقای کافه.',19_000,'coin-0',''],
+      ['بسته اقتصادی','۲٬۵۰۰٬۰۰۰ سکه','۵٪ تخفیف نسبت به بسته پایه.',45_000,'coin-1','۵٪ صرفه بیشتر'],
+      ['صندوق سکه','۶٬۰۰۰٬۰۰۰ سکه','۱۴٪ تخفیف نسبت به بسته پایه.',100_000,'coin-2','پرفروش‌ترین'],
+      ['گنجینه سکه','۱۵٬۰۰۰٬۰۰۰ سکه','۲۰٪ تخفیف نسبت به بسته پایه.',230_000,'coin-3','۲۰٪ صرفه بیشتر'],
+      ['خزانه غذامذا','۳۵٬۰۰۰٬۰۰۰ سکه','۲۷٪ تخفیف نسبت به بسته پایه.',500_000,'coin-4','بهترین ارزش'],
+      ['ثروت افسانه‌ای','۸۰٬۰۰۰٬۰۰۰ سکه','۳۲٪ تخفیف نسبت به بسته پایه.',1_000_000,'coin-5','۳۲٪ صرفه بیشتر'],
     ];
     cards = packs.map(([title,quantity,description,price,sku,badge]) => paymentCard('coins',title,description,quantity,price,sku,badge)).join('');
-    note = 'مبنای تبدیل پیشنهادی: حدود یک ساعت درآمد فعال بازی برابر با بسته پایه ۱٬۰۰۰٬۰۰۰ تومانی است. خرید واقعی هنوز غیرفعال است.';
+    note = 'مقدار سکهٔ دریافتی با قیمت پرداخت واقعی فرق دارد؛ قیمت هر بسته به تومان نمایش داده شده است. پرداخت تا زمان اتصال و آزمایش درگاه غیرفعال می‌ماند.';
   } else if (tab === 'keys') {
     const keyPacks = [
       ['یک کلید','۱ کلید شیشه‌ای','برای بازکردن یک صندوقچه ویژه.',10_000,'key-0',''],
@@ -591,21 +608,21 @@ function renderShop(tab = shopTab) {
       ['گنجینه ویژه','۲۰ کلید شیشه‌ای','بیشترین تعداد کلید در یک بسته.',130_000,'key-5','۳۵٪ صرفه بیشتر'],
     ];
     cards = keyPacks.map(([title,quantity,description,price,sku,badge]) => paymentCard('key',title,description,quantity,price,sku,badge)).join('');
-    cards += `<div class="key-currency-section"><b>کلیدهای پایه با ارز داخل بازی</b><div class="shop-grid">${shopCard(['🗝️','کلید برنزی','صندوقچه چوبی؛ محصول‌های سطح پایین و میانی','۱۲۰٬۰۰۰ تومان','bronze_key'])}${shopCard(['🔑','کلید نقره‌ای','صندوقچه نقره‌ای؛ محصول‌های سطح میانی تا بالا','۵ الماس','silver_key'])}${shopCard(['💠','کلید شیشه‌ای','یک کلید برای صندوقچه لوکس','۱۸ الماس','glass_key'])}</div></div>`;
+    cards += `<div class="key-currency-section"><b>کلیدهای پایه با ارز داخل بازی</b><div class="shop-grid">${shopCard(['🗝️','کلید برنزی','صندوقچه چوبی؛ محصول‌های سطح پایین و میانی','۱۲۰٬۰۰۰ سکه','bronze_key'])}${shopCard(['🔑','کلید نقره‌ای','صندوقچه نقره‌ای؛ محصول‌های سطح میانی تا بالا','۵ الماس','silver_key'])}${shopCard(['💠','کلید شیشه‌ای','یک کلید برای صندوقچه لوکس','۱۸ الماس','glass_key'])}</div></div>`;
     note = 'کلیدهای پایه با ارز داخل بازی هم قابل دریافت‌اند.';
   } else if (tab === 'pass') {
     cards = `<article class="shop-card paid-product"><div class="shop-art"><img src="${shopArt('season')}" alt="گذر فصل" loading="lazy" decoding="async"></div><b>گذر فصل ۲۸ روزه</b><small class="shop-description">پاداش‌های تزئینی و الماس در طول فصل.</small><div class="shop-quantity">مسیر رایگان برای همه فعال است.</div><div class="shop-price-row"><span>قیمت مسیر ویژه</span><strong class="money-phrase" dir="rtl">${formatCashHud(80_000)}&nbsp;تومان</strong></div><button type="button" disabled>${state.season.premium ? 'مسیر ویژه فعال است' : 'به‌زودی'}</button></article><button class="secondary-btn full-btn" data-action="season">مشاهده مسیر و جوایز فصل</button>`;
     note = 'مسیر ویژه اختیاری است؛ خرید آن هنوز فعال نشده است.';
   } else if (tab === 'decor') {
     const cosmetics = [
-      ['lantern','فانوس زرین','',8,3,'۳٪ تومان بیشتر از هر سفارش'],
+      ['lantern','فانوس زرین','',8,3,'۳٪ سکه بیشتر از هر سفارش'],
       ['turquoise','نشان فیروزه‌ای','',12,6,'۵٪ تجربه بیشتر از هر سفارش'],
-      ['seasonal','تاج گل بهاری','',16,10,'۲٪ تومان و ۱ تجربه بیشتر در هر سفارش'],
+      ['seasonal','تاج گل بهاری','',16,10,'۲٪ سکه و ۱ تجربه بیشتر در هر سفارش'],
     ];
     cards = cosmetics.map(([asset,title,symbol,cost,unlockLevel,perk]) => { const owned = state.cosmetics.unlocked.includes(asset); const active = state.cosmetics.active === asset; const unlocked = owned || state.level >= unlockLevel; return `<article class="shop-card jewelry-card ${active ? 'jewelry-active' : ''} ${!unlocked ? 'jewelry-locked' : ''}"><div class="jewelry-emblem jewelry-${asset}"><img src="${shopArt(asset === 'lantern' ? 'lantern' : asset === 'turquoise' ? 'crystal' : 'season')}" alt="${title}" loading="lazy" decoding="async"></div><b>${title}</b><small class="shop-description">${perk}</small><div class="shop-price-row"><span>هزینه دریافت</span><strong class="money-phrase" dir="rtl">💎 ${formatFa(cost)}&nbsp;الماس</strong></div><button data-action="${owned ? 'activate-cosmetic' : 'buy-cosmetic'}" data-cosmetic="${asset}" ${active || !unlocked ? 'disabled' : ''}>${active ? 'فعال است ✓' : owned ? 'فعال‌سازی' : unlocked ? 'دریافت و فعال‌سازی' : `باز می‌شود در سطح ${formatFa(unlockLevel)}`}</button></article>`; }).join('');
     note = 'زینت‌ها با الماس داخل بازی باز می‌شوند و هر زمان بخواهی می‌توانی آن‌ها را عوض کنی.';
   }
-  openModal('فروشگاه غذامذا', `<div class="store-intro"><b>یک انتخاب برای پیشرفت راحت‌تر</b><span>بسته‌ها و امکانات را با نیاز کافه‌ات مقایسه کن.</span></div>${shopTabs(tab)}<div class="shop-grid">${cards}</div><div class="shop-note store-note">${note} خرید واقعی هنوز فعال نیست؛ هیچ پرداختی انجام نمی‌شود و همه زنجیره‌های اصلی بدون پرداخت هم قابل تکمیل‌اند.</div>`, { action: 'shop' });
+  openModal('فروشگاه غذامذا', `<div class="store-intro"><b>یک انتخاب برای پیشرفت راحت‌تر</b><span>سکه خرج بازیه؛ تومان فقط قیمت پیشنهادی پرداخت واقعی رو نشون می‌ده.</span></div>${shopTabs(tab)}<div class="shop-grid">${cards}</div><div class="shop-note store-note">${note} خرید واقعی هنوز فعال نیست؛ هیچ پرداختی انجام نمی‌شود و همه زنجیره‌های اصلی بدون پرداخت هم قابل تکمیل‌اند.</div>`, { action: 'shop' });
   activeNav('shop');
 }
 function grantDemoShopPack(pack) {
@@ -629,7 +646,7 @@ function grantDemoShopPack(pack) {
   else if (keyMatch) state.keys.glass += keyPacks[Number(keyMatch[1])];
   else return { ok:false, reason:'invalid' };
   state.testShop.purchases.push(pack);
-  return { ok:true, label:gemMatch?'بسته الماس':coinMatch?'بسته تومان':'بسته کلید شیشه‌ای' };
+  return { ok:true, label:gemMatch?'بسته الماس':coinMatch?'بسته سکه':'بسته کلید شیشه‌ای' };
 }
 function shopCard([art,title,description,price,sku]) {
   const safePrice = escapeHtml(price).replace(/\s+/g, '&nbsp;');
@@ -660,7 +677,7 @@ function renderEncyclopedia() {
       const recipe = previous ? `۲ × ${previous[1]} → ${name}` : `دریافت از ${chain.name}`;
       const status = chainLocked ? `باز می‌شود در سطح ${formatFa(chain.unlockLevel)}` : discovered ? 'کشف‌شده' : 'قابل ساخت';
       const menuPrice = menuPriceToman(key, index + 1);
-      const valueLabel = !chainLocked ? `<small class="item-value">${menuPrice ? `قیمت تقریبی منو: ${moneyPhrase(menuPrice)}` : `ارزش مواد اولیه: ${moneyPhrase(itemMarketValue(key, index + 1, state.level))}`}</small>` : '';
+      const valueLabel = !chainLocked ? `<small class="item-value">${menuPrice ? `قیمت تقریبی منو: <span class="money-phrase" dir="rtl">${formatCashHud(menuPrice)}&nbsp;تومان</span>` : `ارزش مواد اولیه: ${moneyPhrase(itemMarketValue(key, index + 1, state.level))}`}</small>` : '';
       return `<article class="encyclopedia-item ${discovered ? 'discovered' : 'undiscovered'} ${chainLocked ? 'locked' : ''}">
         <span class="encyclopedia-emoji" aria-hidden="true">${itemPicture({chain:key, level:index + 1}, 'encyclopedia-art')}</span>
         <span class="encyclopedia-copy"><b>${name}</b><small>سطح ${formatFa(index + 1)} · ${recipe}</small>${valueLabel}</span>
@@ -750,11 +767,11 @@ function renderMarket() {
     return `<article class="shop-card market-card ${recommended ? 'market-recommended' : ''}">
       ${recommended ? '<span class="market-recommend-label">برای سفارش فعلی</span>' : ''}
       <div class="shop-art">${itemPicture({chain, level:1}, 'market-item-art')}</div><b>${info.name}</b><small>شروع زنجیره تولید · سطح ${formatFa(info.unlockLevel)} به بعد</small>
-      <div class="price"><span class="money-phrase">🪙 ${formatCashHud(price)}&nbsp;تومان</span></div>
+      <div class="price"><span class="money-phrase">🪙 ${formatCashHud(price)}&nbsp;سکه</span></div>
       <button data-action="buy-base" data-chain="${chain}" ${state.coins < price || boardSpace(state) <= 0 ? 'disabled' : ''}>خرید ماده اولیه</button>
     </article>`;
   }).join('');
-  const body = `<p class="shop-note market-intro">مواد اولیه فقط برای ایستگاه‌های بازشده نمایش داده می‌شن. محصول پایه رو بخر یا رایگان از ایستگاه بگیر و روی تخته ادغام کن.</p><div class="shop-grid market-grid">${cards}</div>`;
+  const body = `<p class="shop-note market-intro">مواد اولیه فقط برای ایستگاه‌های بازشده نمایش داده می‌شن. محصول پایه رو با سکه بخر یا رایگان از ایستگاه بگیر و روی تخته ادغام کن.</p><div class="shop-grid market-grid">${cards}</div>`;
   openModal('بازار مواد اولیه', body, { action: 'market' });
 }
 function renderAutoDeliveryPreview() {
@@ -774,7 +791,7 @@ function confirmAutoDelivery() {
   pendingAutoDeliveryOrderIds = [];
   if (!result.ok) {
     closeModal(); render();
-    toast(result.reason === 'funds' ? 'برای پرداخت هزینه خدمت، تومان کافی نیست.' : 'موجودی یا سفارش‌ها تغییر کرده‌اند؛ دوباره بررسی کن.');
+    toast(result.reason === 'funds' ? 'برای پرداخت هزینه خدمت، سکه کافی نیست.' : 'موجودی یا سفارش‌ها تغییر کرده‌اند؛ دوباره بررسی کن.');
     return;
   }
   const count = result.deliveries.length;
@@ -782,7 +799,7 @@ function confirmAutoDelivery() {
   const totalGross = result.quote.grossCoins;
   closeModal(); render(); renderOrders();
   playTone('order');
-  toast(`${formatFa(count)} سفارش خودکار تحویل شد؛ هزینه ${formatCashHud(result.feePaid)} تومان و دریافتی خالص ${formatCashHud(result.quote.netCoins)} تومان بود.`, 'gold');
+  toast(`${formatFa(count)} سفارش خودکار تحویل شد؛ هزینه ${formatCashHud(result.feePaid)} سکه و دریافتی خالص ${formatCashHud(result.quote.netCoins)} سکه بود.`, 'gold');
   if (levelUps.length) showLevelUps(levelUps);
 }
 
@@ -791,25 +808,25 @@ function leaderboardPrizePreview(period) {
   // period finalizer and idempotent claim flow are deployed and verified.
   const prizes = {
     daily: [
-      ['🥇','۳ الماس · ۶۰ هزار تومان · ۱ کلید برنزی'],
-      ['🥈','۲ الماس · ۴۵ هزار تومان'],
-      ['🥉','۲ الماس · ۳۰ هزار تومان'],
-      ['۴','۱ الماس · ۲۰ هزار تومان'],
-      ['۵','۱ الماس · ۱۰ هزار تومان'],
+      ['🥇','۳ الماس · ۶۰ هزار سکه · ۱ کلید برنزی'],
+      ['🥈','۲ الماس · ۴۵ هزار سکه'],
+      ['🥉','۲ الماس · ۳۰ هزار سکه'],
+      ['۴','۱ الماس · ۲۰ هزار سکه'],
+      ['۵','۱ الماس · ۱۰ هزار سکه'],
     ],
     weekly: [
-      ['🥇','۱۲ الماس · ۱۸۰ هزار تومان · ۱ کلید نقره‌ای'],
-      ['🥈','۹ الماس · ۱۴۰ هزار تومان'],
-      ['🥉','۶ الماس · ۱۰۰ هزار تومان'],
-      ['۴','۴ الماس · ۷۰ هزار تومان'],
-      ['۵','۲ الماس · ۵۰ هزار تومان'],
+      ['🥇','۱۲ الماس · ۱۸۰ هزار سکه · ۱ کلید نقره‌ای'],
+      ['🥈','۹ الماس · ۱۴۰ هزار سکه'],
+      ['🥉','۶ الماس · ۱۰۰ هزار سکه'],
+      ['۴','۴ الماس · ۷۰ هزار سکه'],
+      ['۵','۲ الماس · ۵۰ هزار سکه'],
     ],
     monthly: [
-      ['🥇','۳۰ الماس · ۵۰۰ هزار تومان · ۱ کلید شیشه‌ای'],
-      ['🥈','۲۲ الماس · ۳۵۰ هزار تومان · ۱ کلید نقره‌ای'],
-      ['🥉','۱۵ الماس · ۲۵۰ هزار تومان'],
-      ['۴','۱۰ الماس · ۱۷۵ هزار تومان'],
-      ['۵','۶ الماس · ۱۰۰ هزار تومان'],
+      ['🥇','۳۰ الماس · ۵۰۰ هزار سکه · ۱ کلید شیشه‌ای'],
+      ['🥈','۲۲ الماس · ۳۵۰ هزار سکه · ۱ کلید نقره‌ای'],
+      ['🥉','۱۵ الماس · ۲۵۰ هزار سکه'],
+      ['۴','۱۰ الماس · ۱۷۵ هزار سکه'],
+      ['۵','۶ الماس · ۱۰۰ هزار سکه'],
     ],
   };
   return prizes[period] || prizes.daily;
@@ -912,7 +929,7 @@ async function applyLeaderboardRewardClaims(rewardClaims = []) {
   if (newlyApplied.length) {
     renderHud();
     const keyText = Object.entries(keysAdded).filter(([,count]) => count > 0).map(([key,count]) => `${formatFa(count)} کلید ${key === 'bronze' ? 'برنزی' : key === 'silver' ? 'نقره‌ای' : 'شیشه‌ای'}`).join('، ');
-    const detail = [totalCoins ? `${formatCashHud(totalCoins)} تومان` : '', totalGems ? `${formatFa(totalGems)} الماس` : '', keyText].filter(Boolean).join(' · ');
+    const detail = [totalCoins ? `${formatCashHud(totalCoins)} سکه` : '', totalGems ? `${formatFa(totalGems)} الماس` : '', keyText].filter(Boolean).join(' · ');
     toast(`جوایز دوره‌های قبلی به موجودی‌ات اضافه شد${detail ? `: ${detail}` : ''}.`, 'gold');
   }
   try { await acknowledgeLeaderboardRewards(claims.map((row) => String(row.id))); }
@@ -1019,10 +1036,10 @@ function renderHelp() {
   const body = `<div class="help-list"><p class="help-intro">به غذامذا خوش اومدی! اینجا مدیر یه کافه‌رستوران ایرانی هستی. مواد اولیه رو از ایستگاه‌ها بگیر، محصول‌های هم‌نوع رو ادغام کن، سفارش مشتری‌ها رو آماده کن و کم‌کم بخش‌های تازه‌ای به کافه اضافه کن.</p>
     <details open><summary>۱) چطور مواد و محصولات رو ترکیب کنم؟</summary><p>دو محصول کاملاً یکسان و هم‌سطح رو روی هم بکش. مثلاً دو دونه قهوه آسیاب‌شده با هم ترکیب می‌شن و محصول مرحله بعد رو می‌سازن. اگه کشیدن سخت بود، اول یک محصول رو لمس کن و بعد همتاش رو انتخاب کن. ادغام دستی رایگانه.</p></details>
     <details><summary>۲) ایستگاه‌های آماده‌سازی چه کار می‌کنن؟</summary><p>هر ایستگاه محصول زنجیره خودش رو به‌مرور تولید می‌کنه: آسیاب و اسپرسو، قنادی، گریل کباب، چای و دمنوش، آشپزخونه غذای ایرانی و بار شیک. وقتی محصول آماده شد، دکمه دریافت رو بزن؛ هر ایستگاه تا چهار محصول نگه می‌داره.</p></details>
-    <details><summary>۳) چطور سفارش مشتری رو آماده کنم؟</summary><p>از نوار پایین وارد «مشتری‌ها» شو. هر سفارش، نام محصول و تعداد لازم رو نشون می‌ده. راه ساخت هم زیر هر محصول نوشته شده؛ دو محصول هم‌سطح رو ادغام کن تا به مرحله نهایی برسی. بعد سفارش رو تحویل بده و تومان و تجربه بگیر.</p></details>
+    <details><summary>۳) چطور سفارش مشتری رو آماده کنم؟</summary><p>از نوار پایین وارد «مشتری‌ها» شو. هر سفارش، نام محصول و تعداد لازم رو نشون می‌ده. راه ساخت هم زیر هر محصول نوشته شده؛ دو محصول هم‌سطح رو ادغام کن تا به مرحله نهایی برسی. بعد سفارش رو تحویل بده و سکه و تجربه بگیر.</p></details>
     <details><summary>۴) هر زنجیره چه محصولاتی داره؟</summary><p>قهوه از دانه و آسیاب تا اسپرسو و لاته پیش می‌ره؛ قنادی از آرد و مایه کیک تا شیرینی و چیزکیک؛ زنجیره کباب به چلوکباب می‌رسه؛ چای و دمنوش، سبزی و قورمه‌سبزی و انواع شیک هم هرکدوم دستور و ایستگاه مخصوص خودشون رو دارن. جزئیات کامل توی دانشنامه محصول‌هاست.</p></details>
     <details><summary>۵) اگر تخته پر شد چه کنم؟</summary><p>محصول‌های اضافه رو به انبار منتقل کن، محصول‌های همسان رو ادغام کن یا سفارش‌های آماده رو تحویل بده. می‌تونی از گزینه گسترش تخته هم خانه‌های بیشتری باز کنی.</p></details>
-    <details><summary>۶) تومان‌های بازی چطور به دست میان؟</summary><p>درآمد اصلی از تحویل سفارش‌هاست. قیمت و پاداش‌ها برای حال‌وهوای منوهای امروز کافه‌رستوران‌های ایران تنظیم شده؛ سفارش‌های بزرگ‌تر و چندبخشی معمولاً پاداش بیشتری دارن. خرید ماده اولیه فقط یک راه میان‌بُره.</p></details>
+    <details><summary>۶) سکه‌های بازی چطور به دست میان؟</summary><p>درآمد اصلی از تحویل سفارش‌هاست. قیمت و پاداش‌ها برای حال‌وهوای منوهای امروز کافه‌رستوران‌های ایران تنظیم شده؛ سفارش‌های بزرگ‌تر و چندبخشی معمولاً پاداش بیشتری دارن. خرید ماده اولیه فقط یک راه میان‌بُره.</p></details>
     <details><summary>۷) توان کمکی چیه؟</summary><p>توان فقط برای مرتب‌سازی تخته و جمع‌آوری یک‌جای محصولات آماده مصرف می‌شه. تموم شدنش جلوی ادغام دستی یا دریافت تکی محصول رو نمی‌گیره و هر پنج دقیقه یک واحدش خودکار برمی‌گرده.</p></details>
     <details><summary>۸) پیشرفت بازی کجا ذخیره می‌شه؟</summary><p>پیشرفت، سفارش‌ها و محصول‌ها روی همین دستگاه ذخیره می‌شن. پاک‌کردن داده‌های برنامه ممکنه ذخیره رو حذف کنه؛ حساب کاربری و پشتیبان ابری هنوز فعال نیست.</p></details>
   </div>`;
@@ -1049,7 +1066,7 @@ function renderProfile() {
       <div class="profile-photo-actions"><button type="button" class="secondary-btn" data-action="choose-avatar-photo">🖼️ انتخاب از گالری</button><button type="button" class="secondary-btn" data-action="reset-avatar">بازگشت به آواتار</button></div>
       <small class="profile-storage-note">تصویر انتخابی پس از کوچک‌سازی، فقط روی همین دستگاه ذخیره می‌شود و به سرور ارسال نمی‌شود.</small>
     </section>
-    <button class="secondary-btn full-btn" data-action="player-handle-edit">تغییر شناسه بازیکن</button><div class="stat-grid"><div class="stat-card"><small>ادغام موفق</small><b>${formatFa(state.merges)}</b></div><div class="stat-card"><small>سفارش تکمیل‌شده</small><b>${formatFa(state.ordersDone)}</b></div><div class="stat-card"><small>صندوقچه بازشده</small><b>${formatFa(state.chestsOpened)}</b></div><div class="stat-card"><small>بخش‌های راه‌اندازی‌شده</small><b>${formatFa(state.regionsCompleted)}</b></div><div class="stat-card"><small>پول به‌دست‌آمده</small><b><span class="money-phrase">${formatCashHud(state.stats.totalCoinsEarned)}&nbsp;تومان</span></b></div><div class="stat-card"><small>محصول ساخته‌شده</small><b>${formatFa(state.stats.totalItemsMade)}</b></div></div>`;
+    <button class="secondary-btn full-btn" data-action="player-handle-edit">تغییر شناسه بازیکن</button><div class="stat-grid"><div class="stat-card"><small>ادغام موفق</small><b>${formatFa(state.merges)}</b></div><div class="stat-card"><small>سفارش تکمیل‌شده</small><b>${formatFa(state.ordersDone)}</b></div><div class="stat-card"><small>صندوقچه بازشده</small><b>${formatFa(state.chestsOpened)}</b></div><div class="stat-card"><small>بخش‌های راه‌اندازی‌شده</small><b>${formatFa(state.regionsCompleted)}</b></div><div class="stat-card"><small>سکه به‌دست‌آمده</small><b><span class="money-phrase">${formatCashHud(state.stats.totalCoinsEarned)}&nbsp;سکه</span></b></div><div class="stat-card"><small>محصول ساخته‌شده</small><b>${formatFa(state.stats.totalItemsMade)}</b></div></div>`;
   openModal('پروفایل بازیکن', body, { action: 'profile' });
 }
 function showLevelUps(levelUps) {
@@ -1109,6 +1126,7 @@ function handleBoardDrop(from, to) {
 function rerenderCurrentModal() {
   switch (currentModal) {
     case 'orders': renderOrders(); break;
+    case 'delivery': renderDelivery(); break;
     case 'leaderboard': renderLeaderboard(leaderboardPeriod); break;
     case 'online-setup': renderOnlineSetup(); break;
     case 'mission': renderMission(); break;
@@ -1132,7 +1150,7 @@ function suggestStore(currency, context) {
   const premium = currency === 'gems';
   const body = premium
     ? `<p>برای این میان‌بُر به الماس بیشتری نیاز داری. می‌تونی فعلاً با سفارش‌ها و جایزه‌ها الماس جمع کنی یا بسته‌های فروشگاه رو ببینی.</p><div class="mission-tip">خرید واقعی هنوز فعال نشده؛ هیچ مبلغی از حسابت کم نمی‌شه.</div>`
-    : `<p>برای ${context || 'این کار'} کمی تومان کم داری. سفارش‌های مشتری‌ها و فروش محصول‌های اضافه، راه اصلی و منصفانه‌ی جمع‌کردن پوله.</p><div class="mission-tip">اگر دوست داشتی، بسته‌های فروشگاه رو هم ببین؛ خرید واقعی هنوز فعال نیست.</div>`;
+    : `<p>برای ${context || 'این کار'} کمی سکه کم داری. سفارش‌های مشتری‌ها و فروش محصول‌های اضافه، راه اصلی و منصفانه‌ی جمع‌کردن پوله.</p><div class="mission-tip">اگر دوست داشتی، بسته‌های فروشگاه رو هم ببین؛ خرید واقعی هنوز فعال نیست.</div>`;
   openModal('یه میان‌بُر کوچولو؟ ✨', body, { action: 'shop-nudge', footer: '<button class="secondary-btn" data-action="close">ادامه بازی</button><button class="primary-btn" data-action="shop">دیدن فروشگاه</button>' });
 }
 
@@ -1157,6 +1175,7 @@ function runAction(action, target) {
     case 'close': if (currentModal === 'player-name') break; if (currentModal === 'tutorial') { clearTutorialHighlight(); saveState(); closeModal(); } else closeModal(); break;
     case 'home': closeModal(); activeNav('home'); break;
     case 'orders': renderOrders(); break;
+    case 'delivery': renderDelivery(); break;
     case 'leaderboard': renderLeaderboard(); break;
     case 'leaderboard-period': renderLeaderboard(target.dataset.period); break;
     case 'auto-delivery-preview': renderAutoDeliveryPreview(); break;
@@ -1233,10 +1252,23 @@ function runAction(action, target) {
       else { playTone('coin'); toast('یک محصول تازه به تخته اضافه شد.'); }
       render(); rerenderCurrentModal(); break;
     }
+    case 'upgrade-generator': {
+      const chain = target.dataset.chain;
+      const result = upgradeGenerator(state, chain);
+      if (!result.ok) toast(result.reason === 'funds' ? `برای ارتقای دستگاه به ${formatCashHud(result.cost)} سکه نیاز داری.` : result.reason === 'max' ? 'این دستگاه به بالاترین سطح رسیده.' : 'این دستگاه فعلاً در دسترس نیست.');
+      else { playTone('reward'); toast(`دستگاه ${CHAINS[chain]?.name || ''} به سطح ${formatFa(result.level)} ارتقا پیدا کرد!`, 'gold'); }
+      render(); rerenderCurrentModal(); break;
+    }
+    case 'call-courier': {
+      const result = createCourierOrder(state);
+      if (!result.ok) toast(result.reason === 'locked' ? 'سفارش تلفنی از سطح ۳ باز می‌شه.' : 'اول سفارش تلفنی فعلی رو آماده و تحویل پیک بده.');
+      else { playTone('notification'); render(); renderDelivery(); toast('تلفن کافه زنگ خورد؛ یه سفارش تازه داریم! ☎️', 'gold'); }
+      break;
+    }
     case 'speed-generator': {
       const result = speedUpGenerator(state, target.dataset.chain, Date.now(), target.dataset.currency);
-      if (!result.ok) { toast(result.reason === 'funds' ? `موجودی کافی نیست؛ ${result.currency === 'gems' ? formatFa(result.cost) + ' الماس' : formatCashHud(result.cost) + ' تومان'} نیاز داری.` : 'تولیدکننده آماده است.'); if (result.reason === 'funds') suggestStore(result.currency, 'تسریع تولید'); }
-      else { playTone('reward'); toast(`زمان تولید با ${result.currency === 'gems' ? formatFa(result.cost) + ' الماس' : formatCashHud(result.cost) + ' تومان'} کامل شد.`, 'gold'); }
+      if (!result.ok) { toast(result.reason === 'funds' ? `موجودی کافی نیست؛ ${result.currency === 'gems' ? formatFa(result.cost) + ' الماس' : formatCashHud(result.cost) + ' سکه'} نیاز داری.` : 'تولیدکننده آماده است.'); if (result.reason === 'funds') suggestStore(result.currency, 'تسریع تولید'); }
+      else { playTone('reward'); toast(`زمان تولید با ${result.currency === 'gems' ? formatFa(result.cost) + ' الماس' : formatCashHud(result.cost) + ' سکه'} کامل شد.`, 'gold'); }
       render(); rerenderCurrentModal(); break;
     }
     case 'collect-all': {
@@ -1249,8 +1281,8 @@ function runAction(action, target) {
       const result = fulfillOrder(state, target.dataset.id);
       if (!result.ok) toast('همه محصولات سفارش هنوز آماده نیستن.');
       else {
-        animateCoinFlight(target); playTone('order'); render(); renderOrders();
-        toast(`سفارش با موفقیت تحویل شد؛ ${formatCashHud(result.reward.coins)} تومان به دخل غذامذا اضافه شد.`, 'gold');
+        animateCoinFlight(target); playTone('order'); render(); if (result.channel === 'phone') renderDelivery(); else renderOrders();
+        toast(result.channel === 'phone' ? `پیک ${result.courier?.name || ''} راه افتاد؛ ${formatCashHud(result.reward.coins)} سکه به دخل غذامذا اضافه شد! 🛵` : `سفارش با موفقیت تحویل شد؛ ${formatCashHud(result.reward.coins)} سکه به دخل غذامذا اضافه شد.`, 'gold');
         if (result.levelUps.length) showLevelUps(result.levelUps);
         if (result.completedRegion) {
           if (result.completedGame) toast('تبریک! همه بخش‌های غذامذا راه‌اندازی شد؛ حالا صاحب یه کافه‌رستوران حسابی هستی! 🏆');
@@ -1269,8 +1301,8 @@ function runAction(action, target) {
     case 'upgrade-board': {
       const currency = target.dataset.currency || 'coins';
       const result = upgradeBoard(state, currency);
-      if (!result.ok) { toast(result.reason === 'funds' ? `برای گسترش به ${result.currency === 'gems' ? formatFa(result.cost) + ' الماس' : formatCashHud(result.cost) + ' تومان'} نیاز داری.` : 'تخته به بیشترین اندازه رسیده است.'); if (result.reason === 'funds') suggestStore(result.currency, 'گسترش تخته'); }
-      else { toast(`۷ خانه تازه با ${result.currency === 'gems' ? formatFa(result.cost) + ' الماس' : formatCashHud(result.cost) + ' تومان'} باز شد.`, 'gold'); playTone('reward'); }
+      if (!result.ok) { toast(result.reason === 'funds' ? `برای گسترش به ${result.currency === 'gems' ? formatFa(result.cost) + ' الماس' : formatCashHud(result.cost) + ' سکه'} نیاز داری.` : 'تخته به بیشترین اندازه رسیده است.'); if (result.reason === 'funds') suggestStore(result.currency, 'گسترش تخته'); }
+      else { toast(`۷ خانه تازه با ${result.currency === 'gems' ? formatFa(result.cost) + ' الماس' : formatCashHud(result.cost) + ' سکه'} باز شد.`, 'gold'); playTone('reward'); }
       render(); rerenderCurrentModal(); break;
     }
     case 'move-to-warehouse': {
@@ -1305,7 +1337,7 @@ function runAction(action, target) {
     }
     case 'buy-base': {
       const result = purchaseBaseItem(state, target.dataset.chain);
-      if (!result.ok) toast(result.reason === 'full' ? 'تخته پر است.' : result.reason === 'funds' ? `به ${formatCashHud(result.cost)} تومان نیاز داری.` : 'این زنجیره هنوز باز نشده است.');
+      if (!result.ok) toast(result.reason === 'full' ? 'تخته پر است.' : result.reason === 'funds' ? `به ${formatCashHud(result.cost)} سکه نیاز داری.` : 'این زنجیره هنوز باز نشده است.');
       else { playTone('reward'); render(); renderMarket(); toast('محصول پایه به تخته اضافه شد.'); }
       break;
     }

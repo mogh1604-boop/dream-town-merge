@@ -4,7 +4,7 @@ export const MAX_BOARD = 70;
 export const START_COINS = 320_000;
 export const START_GEMS = 12;
 export const GENERATOR_COOLDOWN_MS = 180_000;
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 
 export const CHAINS = {
   wood: {
@@ -181,7 +181,7 @@ function put(board, item, preferred = -1) {
 }
 
 function makeGenerator(label, emoji, cooldown, now, stored = 0) {
-  return { label, emoji, readyAt: now, cooldown, count: 0, stored, maxStored: 4 };
+  return { label, emoji, readyAt: now, cooldown, baseCooldown: cooldown, level: 1, count: 0, stored, maxStored: 4 };
 }
 
 export function createInitialState(now = Date.now()) {
@@ -218,6 +218,8 @@ export function createInitialState(now = Date.now()) {
     },
     stamina: { value: 5, max: 5, regenMs: 5 * 60_000, readyAt: now + 5 * 60_000 },
     orders: [],
+    courierOrder: null,
+    deliveryOrdersDone: 0,
     regionIndex: 0,
     regionProgress: 0,
     renovationCycle: 0,
@@ -354,6 +356,59 @@ export function speedUpGenerator(state, chain, now = Date.now(), currency = 'coi
   generator.readyAt = now + generator.cooldown;
   generator.stored = Math.min(generator.maxStored || 4, (generator.stored || 0) + 1);
   return { ok: true, cost, currency: wallet };
+}
+
+const GENERATOR_UPGRADE_COSTS = [0, 120_000, 260_000, 520_000, 950_000];
+export function generatorUpgradeCost(state, chain) {
+  const generator = state.generators?.[chain];
+  if (!generator || (CHAINS[chain]?.generatorUnlockLevel || 1) > state.level) return null;
+  const level = Math.max(1, Math.min(5, Number(generator.level) || 1));
+  return level >= 5 ? null : GENERATOR_UPGRADE_COSTS[level];
+}
+
+export function upgradeGenerator(state, chain, now = Date.now()) {
+  const generator = state.generators?.[chain];
+  if (!generator) return { ok: false, reason: 'missing' };
+  if ((CHAINS[chain]?.generatorUnlockLevel || 1) > state.level) return { ok: false, reason: 'locked' };
+  const cost = generatorUpgradeCost(state, chain);
+  if (cost === null) return { ok: false, reason: 'max' };
+  if (state.coins < cost) return { ok: false, reason: 'funds', cost };
+  const remaining = Math.max(0, generator.readyAt - now);
+  state.coins -= cost;
+  generator.level = Math.min(5, (Number(generator.level) || 1) + 1);
+  const baseCooldown = Number(generator.baseCooldown) || generator.cooldown || GENERATOR_COOLDOWN_MS;
+  generator.baseCooldown = baseCooldown;
+  generator.cooldown = Math.max(75_000, Math.round(baseCooldown * Math.pow(0.88, generator.level - 1)));
+  generator.maxStored = Math.min(8, 4 + generator.level - 1);
+  if ((generator.stored || 0) < generator.maxStored && remaining > 0) {
+    generator.readyAt = now + Math.min(remaining, generator.cooldown);
+  }
+  return { ok: true, cost, level: generator.level, cooldown: generator.cooldown, maxStored: generator.maxStored };
+}
+
+const COURIER_NAMES = ['امیر پیک', 'سارا پیک', 'علی پیک', 'مهدی پیک'];
+export function createCourierOrder(state, now = Date.now()) {
+  if (state.level < 3) return { ok: false, reason: 'locked', level: 3 };
+  if (state.courierOrder) return { ok: false, reason: 'active' };
+  const id = `phone-${state.serial++}`;
+  const order = createOrder(state, id);
+  const seed = (state.deliveryOrdersDone + state.ordersDone + state.serial) >>> 0;
+  const requested = itemInfo(order.requires[0]);
+  order.kind = 'delivery';
+  order.channel = 'phone';
+  order.npc.line = `الو، سلام! یه سفارش ${requested?.name || 'خوشمزه'} دارم؛ با پیک می‌فرستین؟`;
+  const bonus = Math.ceil(order.reward.coins * 0.12 / 1_000) * 1_000;
+  order.reward.coins += bonus;
+  order.reward.xp += 4;
+  order.courier = {
+    name: COURIER_NAMES[seed % COURIER_NAMES.length],
+    etaMinutes: 4 + (seed % 4),
+    bonusCoins: bonus,
+    packingNote: ['بسته‌بندی محکم و تمیز یادت نره.', 'سفارش گرم رو جدا از نوشیدنی سرد بذار.', 'یه دستمال و قاشق هم داخل بسته بگذار.'][seed % 3],
+    createdAt: now,
+  };
+  state.courierOrder = order;
+  return { ok: true, order };
 }
 
 function boardSignature(board) {
@@ -567,7 +622,8 @@ export function autoFulfillOrders(state, expectedOrderIds = null) {
 }
 
 export function fulfillOrder(state, orderId) {
-  const order = state.orders.find((x) => x.id === orderId);
+  const isCourierOrder = state.courierOrder?.id === orderId;
+  const order = isCourierOrder ? state.courierOrder : state.orders.find((x) => x.id === orderId);
   if (!order) return { ok: false, reason: 'missing' };
   if (!canFulfillOrder(state, order)) return { ok: false, reason: 'items' };
   for (const req of order.requires) for (let i = 0; i < req.qty; i++) removeRequiredItem(state, req.chain, req.level);
@@ -583,7 +639,12 @@ export function fulfillOrder(state, orderId) {
   for (const [key, count] of Object.entries(order.reward.keys || {})) state.keys[key] = (state.keys[key] || 0) + count;
   const levelUps = addXp(state, paidReward.xp);
   state.ordersDone += 1;
-  state.orders = state.orders.filter((x) => x.id !== orderId);
+  if (isCourierOrder) {
+    state.courierOrder = null;
+    state.deliveryOrdersDone = (state.deliveryOrdersDone || 0) + 1;
+  } else {
+    state.orders = state.orders.filter((x) => x.id !== orderId);
+  }
   const activeGoal = REGIONS[state.regionIndex].goal;
   const reachedRegionGoal = state.regionProgress < activeGoal && state.regionProgress + 1 >= activeGoal;
   state.regionProgress = Math.min(activeGoal, state.regionProgress + 1);
@@ -618,7 +679,7 @@ export function fulfillOrder(state, orderId) {
   while (state.orders.length < 3) state.orders.push(createOrder(state));
   if (state.ordersDone % 3 === 0) state.keys.bronze += 1;
   if (state.ordersDone % 7 === 0) state.keys.silver += 1;
-  return { ok: true, reward: paidReward, levelUps, completedRegion: reachedRegionGoal, completedGame: state.allRegionsCompleted && state.renovationCycle === 0, completedCycle };
+  return { ok: true, reward: paidReward, levelUps, channel: isCourierOrder ? 'phone' : 'counter', courier: isCourierOrder ? clone(order.courier || null) : null, completedRegion: reachedRegionGoal, completedGame: state.allRegionsCompleted && state.renovationCycle === 0, completedCycle };
 }
 
 export function moveToWarehouse(state, index) {
@@ -864,6 +925,11 @@ export function normalizeState(raw) {
     migrated.version = 6;
     migrated.profile = { ...(migrated.profile || {}), handle: typeof migrated.profile?.handle === 'string' ? migrated.profile.handle : '', handleVerified: Boolean(migrated.profile?.handleVerified) };
   }
+  if (migrated.version === 6) {
+    migrated.version = 7;
+    migrated.courierOrder ??= null;
+    migrated.deliveryOrdersDone ??= 0;
+  }
   if (migrated.version !== SAVE_VERSION) return base;
 
   const merged = { ...base, ...migrated };
@@ -940,13 +1006,17 @@ export function normalizeState(raw) {
   merged.generators = {};
   for (const [chain, defaultGenerator] of Object.entries(base.generators)) {
     const saved = migrated.generators?.[chain] || {};
+    const level = safeNumber(saved.level, 1, 1, 5);
+    const baseCooldown = safeNumber(saved.baseCooldown, safeNumber(saved.cooldown, defaultGenerator.cooldown, 60_000, 3_600_000), 60_000, 3_600_000);
     merged.generators[chain] = {
       ...defaultGenerator,
+      level,
+      baseCooldown,
       readyAt: safeNumber(saved.readyAt, defaultGenerator.readyAt, 0, 9_999_999_999_999),
-      cooldown: safeNumber(saved.cooldown, defaultGenerator.cooldown, 60_000, 3_600_000),
+      cooldown: Math.max(75_000, Math.round(baseCooldown * Math.pow(0.88, level - 1))),
       count: safeNumber(saved.count, 0, 0, 2_000_000_000),
       stored: safeNumber(saved.stored, 0, 0, safeNumber(saved.maxStored, 4, 1, 20)),
-      maxStored: safeNumber(saved.maxStored, 4, 1, 20),
+      maxStored: safeNumber(saved.maxStored, 4 + level - 1, 1, 8),
     };
   }
   merged.orders = Array.isArray(migrated.orders) ? migrated.orders.filter((order) => {
@@ -978,6 +1048,37 @@ export function normalizeState(raw) {
   }
   while (merged.orders.length < 2) merged.orders.push(createOrder(merged));
   merged.orders = merged.orders.slice(0, 3);
+  merged.courierOrder = null;
+  const rawCourier = migrated.courierOrder;
+  if (rawCourier && typeof rawCourier.id === 'string' && Array.isArray(rawCourier.requires) && rawCourier.requires.length > 0 && rawCourier.requires.every((req) => CHAINS[req?.chain] && Number.isInteger(req.level) && req.level >= 1 && req.level <= 6 && Number.isInteger(req.qty) && req.qty >= 1 && req.qty <= 10)) {
+    const firstReq = rawCourier.requires[0];
+    const compatible = compatibleOrderNpcIndices(firstReq.chain, firstReq.level);
+    const rawNpcIndex = NPCS.findIndex((npc) => npc.name === rawCourier.npc?.name);
+    const npc = compatible.includes(rawNpcIndex) ? NPCS[rawNpcIndex] : orderNpc(firstReq.chain, firstReq.level, merged.deliveryOrdersDone || 0);
+    const safeCourierName = ['امیر پیک', 'سارا پیک', 'علی پیک', 'مهدی پیک'].includes(rawCourier.courier?.name) ? rawCourier.courier.name : 'امیر پیک';
+    merged.courierOrder = {
+      id: rawCourier.id.slice(0, 80),
+      npc: { ...clone(npc), line: typeof rawCourier.npc?.line === 'string' ? rawCourier.npc.line.replace(/[<>\u0000-\u001F]/g, '').slice(0, 180) : 'الو، سلام! یه سفارش دارم؛ با پیک می‌فرستین؟' },
+      requires: rawCourier.requires.map((req) => ({ chain: req.chain, level: req.level, qty: req.qty })),
+      reward: {
+        coins: safeNumber(rawCourier.reward?.coins, 90_000, 0, 2_000_000_000_000),
+        xp: safeNumber(rawCourier.reward?.xp, 15, 0, 1_000_000),
+        gems: safeNumber(rawCourier.reward?.gems, 0, 0, 10_000),
+        keys: { bronze: safeNumber(rawCourier.reward?.keys?.bronze, 0, 0, 100), silver: safeNumber(rawCourier.reward?.keys?.silver, 0, 0, 100), glass: safeNumber(rawCourier.reward?.keys?.glass, 0, 0, 100) },
+      },
+      delivered: false,
+      kind: 'delivery',
+      channel: 'phone',
+      courier: {
+        name: safeCourierName,
+        etaMinutes: safeNumber(rawCourier.courier?.etaMinutes, 5, 2, 20),
+        bonusCoins: safeNumber(rawCourier.courier?.bonusCoins, 0, 0, 100_000_000),
+        packingNote: typeof rawCourier.courier?.packingNote === 'string' ? rawCourier.courier.packingNote.slice(0, 120) : 'سفارش رو مرتب و محکم بسته‌بندی کن.',
+        createdAt: safeNumber(rawCourier.courier?.createdAt, Date.now(), 0, 9_999_999_999_999),
+      },
+    };
+  }
+  merged.deliveryOrdersDone = safeNumber(migrated.deliveryOrdersDone, 0, 0, 2_000_000_000);
   merged.cosmetics = { unlocked: Array.isArray(migrated.cosmetics?.unlocked) ? ['default', ...migrated.cosmetics.unlocked.filter((x) => ['lantern', 'turquoise', 'seasonal', 'seasonal-gold'].includes(x))] : ['default'], active: typeof migrated.cosmetics?.active === 'string' ? migrated.cosmetics.active : 'default' };
   if (!merged.cosmetics.unlocked.includes(merged.cosmetics.active)) merged.cosmetics.active = 'default';
   merged.season = {
