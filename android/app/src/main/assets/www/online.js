@@ -115,6 +115,12 @@ export async function loadLeaderboard(period = 'daily') {
   return invoke('leaderboard', { period: safePeriod });
 }
 
+export async function acknowledgeLeaderboardRewards(rewardIds = []) {
+  const safeIds = [...new Set((Array.isArray(rewardIds) ? rewardIds : []).filter((id) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(id))))].slice(0, 20);
+  if (!safeIds.length) return { ok: true, acknowledged: 0 };
+  return invoke('ack-leaderboard-rewards', { rewardIds: safeIds });
+}
+
 export async function deleteOnlinePlayerAccount() {
   const result = await invoke('delete-account');
   try { globalThis.localStorage?.removeItem(SESSION_KEY); } catch { /* Continue local play if session storage is locked. */ }

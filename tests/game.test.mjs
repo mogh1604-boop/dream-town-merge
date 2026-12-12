@@ -399,6 +399,13 @@ test('old version-one saves migrate and malformed saves reset safely', () => {
   assert.equal(bad.board.length, 42);
 });
 
+test('leaderboard reward receipt IDs survive saves and reject malformed IDs', () => {
+  const state = createInitialState();
+  state.claimedLeaderboardRewardIds = ['123e4567-e89b-12d3-a456-426614174000', 'not-an-id'];
+  const restored = normalizeState(state);
+  assert.deepEqual(restored.claimedLeaderboardRewardIds, ['123e4567-e89b-12d3-a456-426614174000']);
+});
+
 test('board capacity helper and helper sorting are consistent and never double-charge unchanged boards', () => {
   const state = createInitialState(now);
   assert.equal(boardSpace(state), 30);

@@ -429,8 +429,8 @@ test('Android app uses immersive full-screen and PWA requests fullscreen display
   assert.match(androidManifest, /android:windowSoftInputMode="adjustResize"/);
   assert.match(java, /onWindowFocusChanged/);
   assert.equal(manifest.display, 'fullscreen');
-  assert.match(gradle, /versionCode 20/);
-  assert.match(gradle, /versionName '2\.3\.1'/);
+  assert.match(gradle, /versionCode 21/);
+  assert.match(gradle, /versionName '2\.3\.2'/);
   assert.match(gradle, /applicationId 'com\.dreamtown\.merge'/);
   assert.match(androidManifest, /android:label="غذامذا"/);
 });
@@ -527,7 +527,7 @@ test('region cards and build view use separate Iranian scene artwork per region'
 });
 
 
-test('offline cache is versioned for 2.3.1 online adapter, product art and region artwork', () => {
+test('offline cache is versioned for 2.3.2 online adapter, product art and region artwork', () => {
   const sw = readFileSync(join(root, 'sw.js'), 'utf8');
   assert.match(sw, /ghazamaza-full-v23/);
   assert.match(sw, /iranian-cafe-home\.webp/);
@@ -586,7 +586,7 @@ test('leaderboard has honest offline state when no backend configuration is pres
   assert.match(panel, /روزانه/);
   assert.match(panel, /هفتگی/);
   assert.match(panel, /ماهانه/);
-  assert.match(panel, /شمارش‌معکوس دقیق پس از اتصال به سرور فعال می‌شود/);
+  assert.match(panel, /تا پایان روز تهران · برآورد ساعت دستگاه/);
 });
 
 

@@ -228,6 +228,7 @@ export function createInitialState(now = Date.now()) {
     allRegionsCompleted: false,
     daily: { nextDay: 1, lastClaim: null, eventClaims: [] },
     achievementsClaimed: [],
+    claimedLeaderboardRewardIds: [],
     cosmetics: { unlocked: ['default'], active: 'default' },
     profile: { avatarId: 'boy-child', photoData: '', handle: '', handleVerified: false },
     season: { anchorAt: now, startedAt: now, index: 0, xp: 0, claimedFree: [], claimedPremium: [], premium: false },
@@ -885,6 +886,9 @@ export function normalizeState(raw) {
     handleVerified: safeBoolean(savedProfile.handleVerified),
   };
   merged.lastSortSignature = typeof migrated.lastSortSignature === 'string' ? migrated.lastSortSignature : null;
+  merged.claimedLeaderboardRewardIds = Array.isArray(migrated.claimedLeaderboardRewardIds)
+    ? [...new Set(migrated.claimedLeaderboardRewardIds.filter((id) => typeof id === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)))].slice(-200)
+    : [];
   merged.board = Array.isArray(migrated.board) && migrated.board.length >= COLS * START_ROWS && migrated.board.length <= MAX_BOARD && migrated.board.length % COLS === 0
     ? migrated.board.map((item, index) => item && itemInfo(item) ? { id: String(item.id || `restored-${index}`), chain: item.chain, level: item.level } : null)
     : base.board;

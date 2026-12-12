@@ -6,7 +6,7 @@ import {
   claimAchievement, sortBoard, xpToNext, boardSpace, formatFa, formatDuration, baseItemPrice, getAutoDeliveryQuote, autoFulfillOrders,
   purchaseCosmetic, getSeasonProgress, claimSeasonReward, getSeasonalEvent, claimEventReward,
 } from './game.js';
-import { isOnlineConfigured, cleanPlayerHandle, isValidPlayerHandle, checkPlayerHandle, claimPlayerHandle, changePlayerHandle, syncPlayerProgress, loadLeaderboard, deleteOnlinePlayerAccount } from './online.js';
+import { isOnlineConfigured, cleanPlayerHandle, isValidPlayerHandle, checkPlayerHandle, claimPlayerHandle, changePlayerHandle, syncPlayerProgress, loadLeaderboard, acknowledgeLeaderboardRewards, deleteOnlinePlayerAccount } from './online.js';
 
 const SAVE_KEY = 'dreamtown-merge-save-v2';
 const LEGACY_SAVE_KEY = 'dreamtown-merge-save-v1';
@@ -38,6 +38,7 @@ let onlineSyncBusy = false;
 let leaderboardPeriod = 'daily';
 let leaderboardCountdownTimer = null;
 let leaderboardServerOffsetMs = 0;
+let leaderboardDailyEndsAt = '';
 let pendingAutoDeliveryOrderIds = [];
 
 function escapeHtml(value = '') {
@@ -307,7 +308,7 @@ function resumeGameAudio() {
 }
 window.__ghazamazaPauseAudio = pauseGameAudio;
 window.__ghazamazaResumeAudio = resumeGameAudio;
-const CUSTOM_ITEM_ASSETS = Object.freeze({ wood_2:'assets/items/wood_2.webp', wood_5:'assets/items/wood_5.webp', wood_6:'assets/items/wood_6.webp', farm_3:'assets/items/farm_3.webp', farm_5:'assets/items/farm_5.webp', nature_3:'assets/items/nature_3.webp', nature_5:'assets/items/custom/nature_5.svg', nature_6:'assets/items/nature_6.webp', decor_1:'assets/items/decor_1.webp', decor_2:'assets/items/custom/decor_2.svg', decor_3:'assets/items/decor_3.webp', decor_4:'assets/items/decor_4.webp', decor_5:'assets/items/decor_5.webp', decor_6:'assets/items/custom/decor_6.svg', kitchen_3:'assets/items/custom/kitchen_3.svg', kitchen_4:'assets/items/custom/kitchen_4.svg', kitchen_5:'assets/items/kitchen_5.webp', kitchen_6:'assets/items/kitchen_6.webp' });
+const CUSTOM_ITEM_ASSETS = Object.freeze({ wood_2:'assets/items/wood_2.webp', wood_5:'assets/items/wood_5.webp', wood_6:'assets/items/wood_6.webp', farm_3:'assets/items/farm_3.webp', farm_5:'assets/items/farm_5.webp', nature_3:'assets/items/nature_3.webp', nature_5:'assets/items/nature_5.webp', nature_6:'assets/items/nature_6.webp', decor_1:'assets/items/decor_1.webp', decor_2:'assets/items/custom/decor_2.svg', decor_3:'assets/items/decor_3.webp', decor_4:'assets/items/decor_4.webp', decor_5:'assets/items/decor_5.webp', decor_6:'assets/items/decor_6.webp', kitchen_3:'assets/items/kitchen_3.webp', kitchen_4:'assets/items/kitchen_4.webp', kitchen_5:'assets/items/kitchen_5.webp', kitchen_6:'assets/items/kitchen_6.webp' });
 function itemAsset(chain, level) { const key = `${chain}_${level}`; return CUSTOM_ITEM_ASSETS[key] || `assets/items/${key}.webp`; }
 const NPC_ASSETS = { 'نرگس خانم': 'narges', 'آرمان': 'arman', 'عمو رحیم': 'rahim', 'رها': 'raha', 'خانم مهتاب': 'mahtab', 'استاد بهرام': 'bahram' };
 function npcPortrait(npc, mood = 'neutral') {
@@ -367,6 +368,8 @@ function renderHud() {
   $('#bronze-keys').textContent = formatFa(state.keys.bronze);
   $('#silver-keys').textContent = formatFa(state.keys.silver);
   $('#glass-keys').textContent = formatFa(state.keys.glass);
+  const modalWallet = $('.modal-wallet');
+  if (modalWallet) modalWallet.innerHTML = `<span>${moneyPhrase(state.coins, '🪙')}</span><span>💎 ${formatFa(state.gems)}</span>`;
   $('#stamina-count').innerHTML = `توان کمکی ${formatFa(state.stamina.value)}/${formatFa(state.stamina.max)} <span class=\"helper-info\" aria-hidden=\"true\">!</span>`;
   $('#order-dot')?.classList.toggle('show', state.orders.some((o) => canFulfillOrder(state, o)));
 }
@@ -420,9 +423,11 @@ function renderBoard() {
   selectedActions.innerHTML = selectedBoardIndex !== null && state.board[selectedBoardIndex] ? `<button data-action="move-to-warehouse" data-index="${selectedBoardIndex}">📦 انتقال محصول انتخاب‌شده به انبار</button>` : '';
   const autoButton = document.querySelector('[data-action="auto-delivery-preview"]');
   if (autoButton) {
-    const quote = state.settings.autoDelivery ? getAutoDeliveryQuote(state) : { ok: false };
+    const quote = state.settings.autoDelivery ? getAutoDeliveryQuote(state) : { ok: false, reason: 'disabled' };
     autoButton.disabled = !state.settings.autoDelivery || !quote.ok || !quote.affordable;
-    autoButton.title = !state.settings.autoDelivery ? 'این امکان از تنظیمات غیرفعال است.' : !quote.ok ? 'فعلاً سفارش کاملی با موجودی فعلی قابل تحویل نیست.' : !quote.affordable ? 'برای پرداخت هزینه خدمت، تومان کافی نیست.' : `${formatFa(quote.orderCount)} سفارش آماده تحویل است.`;
+    const status = $('#auto-delivery-status');
+    if (status) status.textContent = !state.settings.autoDelivery ? 'از تنظیمات غیرفعال است' : quote.ok ? `${formatFa(quote.orderCount)} سفارش آماده · کارمزد ${formatCashHud(quote.feeCoins)}` : quote.reason === 'orders' ? 'سفارش آماده‌ای نیست' : 'مواد لازم کامل نیست';
+    autoButton.title = !state.settings.autoDelivery ? 'این امکان از تنظیمات غیرفعال است.' : !quote.ok ? 'فقط سفارش‌های کامل با مواد موجود تحویل می‌شوند.' : !quote.affordable ? `برای پرداخت ${formatCashHud(quote.feeCoins)} تومان کارمزد، موجودی کافی نیست.` : `${formatFa(quote.orderCount)} سفارش آماده تحویل است؛ هزینه خدمت ${formatCashHud(quote.feeCoins)} تومان.`;
   }
 }
 function renderGenerators() {
@@ -782,39 +787,43 @@ function confirmAutoDelivery() {
 }
 
 function leaderboardPrizePreview(period) {
+  // In-game rewards only. Actual distribution stays disabled until the server-side
+  // period finalizer and idempotent claim flow are deployed and verified.
   const prizes = {
     daily: [
-      ['🥇','۱۲ الماس · ۶۰ هزار تومان · ۱ کلید برنزی'],
-      ['🥈','۸ الماس · ۴۵ هزار تومان'],
-      ['🥉','۵ الماس · ۳۰ هزار تومان'],
-      ['۴','۳ الماس · ۲۰ هزار تومان'],
-      ['۵','۲ الماس · ۱۰ هزار تومان'],
+      ['🥇','۳ الماس · ۶۰ هزار تومان · ۱ کلید برنزی'],
+      ['🥈','۲ الماس · ۴۵ هزار تومان'],
+      ['🥉','۲ الماس · ۳۰ هزار تومان'],
+      ['۴','۱ الماس · ۲۰ هزار تومان'],
+      ['۵','۱ الماس · ۱۰ هزار تومان'],
     ],
     weekly: [
-      ['🥇','۴۰ الماس · ۱۸۰ هزار تومان · ۱ کلید نقره‌ای'],
-      ['🥈','۲۸ الماس · ۱۴۰ هزار تومان'],
-      ['🥉','۱۸ الماس · ۱۰۰ هزار تومان'],
-      ['۴','۱۲ الماس · ۷۰ هزار تومان'],
-      ['۵','۸ الماس · ۵۰ هزار تومان'],
+      ['🥇','۱۲ الماس · ۱۸۰ هزار تومان · ۱ کلید نقره‌ای'],
+      ['🥈','۹ الماس · ۱۴۰ هزار تومان'],
+      ['🥉','۶ الماس · ۱۰۰ هزار تومان'],
+      ['۴','۴ الماس · ۷۰ هزار تومان'],
+      ['۵','۲ الماس · ۵۰ هزار تومان'],
     ],
     monthly: [
-      ['🥇','۱۰۰ الماس · ۵۰۰ هزار تومان · ۱ کلید شیشه‌ای'],
-      ['🥈','۷۰ الماس · ۳۵۰ هزار تومان · ۱ کلید نقره‌ای'],
-      ['🥉','۴۵ الماس · ۲۵۰ هزار تومان'],
-      ['۴','۳۰ الماس · ۱۷۵ هزار تومان'],
-      ['۵','۲۰ الماس · ۱۰۰ هزار تومان'],
+      ['🥇','۳۰ الماس · ۵۰۰ هزار تومان · ۱ کلید شیشه‌ای'],
+      ['🥈','۲۲ الماس · ۳۵۰ هزار تومان · ۱ کلید نقره‌ای'],
+      ['🥉','۱۵ الماس · ۲۵۰ هزار تومان'],
+      ['۴','۱۰ الماس · ۱۷۵ هزار تومان'],
+      ['۵','۶ الماس · ۱۰۰ هزار تومان'],
     ],
   };
   return prizes[period] || prizes.daily;
 }
+
 function startLeaderboardCountdown(endsAt) {
   if (leaderboardCountdownTimer) clearInterval(leaderboardCountdownTimer);
-  const node = $('#leaderboard-countdown-value');
-  const label = $('#leaderboard-countdown-label');
   const end = Date.parse(endsAt || '');
-  if (!node || !Number.isFinite(end)) return;
+  if (!Number.isFinite(end)) return;
   const update = () => {
     if (currentModal !== 'leaderboard') { clearInterval(leaderboardCountdownTimer); leaderboardCountdownTimer = null; return; }
+    const node = $('#leaderboard-countdown-value');
+    const label = $('#leaderboard-countdown-label');
+    if (!node) return;
     const remaining = Math.max(0, end - (Date.now() + leaderboardServerOffsetMs));
     const total = Math.floor(remaining / 1000);
     const days = Math.floor(total / 86400);
@@ -822,20 +831,103 @@ function startLeaderboardCountdown(endsAt) {
     const minutes = Math.floor((total % 3600) / 60);
     const seconds = total % 60;
     node.textContent = days > 0 ? `${formatFa(days)} روز · ${formatFa(hours)}:${formatFa(String(minutes).padStart(2,'0'))}:${formatFa(String(seconds).padStart(2,'0'))}` : `${formatFa(String(hours).padStart(2,'0'))}:${formatFa(String(minutes).padStart(2,'0'))}:${formatFa(String(seconds).padStart(2,'0'))}`;
-    if (label) label.textContent = remaining > 0 ? 'زمان باقی‌مانده تا پایان این دوره' : 'این دوره به پایان رسیده؛ جدول دوره بعد به‌زودی به‌روز می‌شود.';
+    if (label) label.textContent = remaining > 0 ? `زمان باقی‌مانده تا پایان دوره ${({daily:'روزانه',weekly:'هفتگی',monthly:'ماهانه'})[leaderboardPeriod]}` : 'این دوره به پایان رسیده؛ جدول دوره بعد به‌زودی به‌روز می‌شود.';
   };
   update();
   leaderboardCountdownTimer = setInterval(update, 1000);
 }
+function tehranDateParts(timestamp) {
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tehran', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(timestamp));
+  const out = {};
+  for (const part of parts) if (part.type !== 'literal') out[part.type] = Number(part.value);
+  return out;
+}
+function tehranMidnightUtc(year, month, day) {
+  const target = Date.UTC(year, month - 1, day);
+  let guess = target;
+  for (let i = 0; i < 4; i++) {
+    const local = tehranDateParts(guess);
+    guess += target - Date.UTC(local.year, local.month - 1, local.day, local.hour, local.minute, local.second);
+  }
+  return guess;
+}
+function nextTehranMidnight(timestamp = Date.now()) {
+  const local = tehranDateParts(timestamp);
+  const next = new Date(Date.UTC(local.year, local.month - 1, local.day + 1));
+  return tehranMidnightUtc(next.getUTCFullYear(), next.getUTCMonth() + 1, next.getUTCDate());
+}
+function updateHomeDailyCountdown() {
+  const node = $('#home-leaderboard-countdown');
+  if (!node) return;
+  const serverEnd = Date.parse(leaderboardDailyEndsAt || '');
+  const hasFreshServerEnd = Number.isFinite(serverEnd) && serverEnd > Date.now() + leaderboardServerOffsetMs;
+  const end = hasFreshServerEnd ? serverEnd : nextTehranMidnight(Date.now());
+  const effectiveOffset = hasFreshServerEnd ? leaderboardServerOffsetMs : 0;
+  const remaining = Math.max(0, end - (Date.now() + effectiveOffset));
+  const total = Math.floor(remaining / 1000);
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const seconds = total % 60;
+  node.textContent = `${formatFa(String(hours).padStart(2,'0'))}:${formatFa(String(minutes).padStart(2,'0'))}:${formatFa(String(seconds).padStart(2,'0'))}`;
+  const label = $('#home-leaderboard-label');
+  if (label) label.textContent = hasFreshServerEnd ? 'زمان رسمی سرور تا پایان روز مسابقه' : 'تا پایان روز تهران · برآورد ساعت دستگاه';
+  if (currentModal === 'leaderboard' && leaderboardPeriod === 'daily') {
+    const modalNode = $('#leaderboard-countdown-value');
+    const modalLabel = $('#leaderboard-countdown-label');
+    if (modalNode) modalNode.textContent = node.textContent;
+    if (modalLabel) modalLabel.textContent = hasFreshServerEnd ? 'زمان رسمی سرور تا پایان رقابت روزانه' : 'تا پایان روز تهران · برآورد ساعت دستگاه';
+  }
+}
+
+async function applyLeaderboardRewardClaims(rewardClaims = []) {
+  const claims = Array.isArray(rewardClaims) ? rewardClaims.filter((row) => row && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(row.id || ''))).slice(0, 20) : [];
+  if (!claims.length) return;
+  state.claimedLeaderboardRewardIds ||= [];
+  const known = new Set(state.claimedLeaderboardRewardIds);
+  let totalCoins = 0;
+  let totalGems = 0;
+  const keysAdded = { bronze: 0, silver: 0, glass: 0 };
+  const newlyApplied = [];
+  for (const reward of claims) {
+    const id = String(reward.id);
+    if (known.has(id)) continue;
+    const coins = Math.max(0, Math.min(2_000_000_000, Math.floor(Number(reward.coins) || 0)));
+    const gems = Math.max(0, Math.min(100_000, Math.floor(Number(reward.gems) || 0)));
+    const key = ['bronze','silver','glass'].includes(reward.key) ? reward.key : null;
+    const keyCount = key ? Math.max(0, Math.min(10, Math.floor(Number(reward.keyCount) || 0))) : 0;
+    state.coins = Math.min(2_000_000_000_000, state.coins + coins);
+    state.gems = Math.min(2_000_000_000, state.gems + gems);
+    if (key && keyCount) state.keys[key] = Math.min(99_999, (state.keys[key] || 0) + keyCount);
+    totalCoins += coins;
+    totalGems += gems;
+    if (key && keyCount) keysAdded[key] += keyCount;
+    newlyApplied.push(id);
+    known.add(id);
+  }
+  if (newlyApplied.length) state.claimedLeaderboardRewardIds = [...known].slice(-200);
+  // Persist applied claim IDs before acknowledging them to the server.
+  // If acknowledgement fails, the same claims are retried without duplicate credit.
+  const saved = newlyApplied.length ? saveState() : true;
+  if (!saved) return;
+  if (newlyApplied.length) {
+    renderHud();
+    const keyText = Object.entries(keysAdded).filter(([,count]) => count > 0).map(([key,count]) => `${formatFa(count)} کلید ${key === 'bronze' ? 'برنزی' : key === 'silver' ? 'نقره‌ای' : 'شیشه‌ای'}`).join('، ');
+    const detail = [totalCoins ? `${formatCashHud(totalCoins)} تومان` : '', totalGems ? `${formatFa(totalGems)} الماس` : '', keyText].filter(Boolean).join(' · ');
+    toast(`جوایز دوره‌های قبلی به موجودی‌ات اضافه شد${detail ? `: ${detail}` : ''}.`, 'gold');
+  }
+  try { await acknowledgeLeaderboardRewards(claims.map((row) => String(row.id))); }
+  catch (error) { console.warn('Leaderboard reward acknowledgement deferred:', error?.code || error?.message); }
+}
+
 function renderLeaderboard(period = leaderboardPeriod) {
   leaderboardPeriod = ['daily', 'weekly', 'monthly'].includes(period) ? period : 'daily';
   const periodLabels = { daily: 'روزانه', weekly: 'هفتگی', monthly: 'ماهانه' };
   const tabs = `<div class="leaderboard-tabs">${Object.entries(periodLabels).map(([key, label]) => `<button class="tab-btn ${leaderboardPeriod === key ? 'active' : ''}" data-action="leaderboard-period" data-period="${key}">${label}</button>`).join('')}</div>`;
   const identity = state.profile?.handle ? `<div class="leaderboard-identity"><span>شناسه تو</span><b>@${escapeHtml(state.profile.handle)}</b><small>${state.profile.handleVerified ? 'به سرور متصل است' : 'شناسه محلی؛ هنوز در جدول آنلاین ثبت نشده'}</small></div>` : '';
   const onlineReady = isOnlineConfigured() && Boolean(state.profile?.handleVerified);
-  const clock = `<div class="leaderboard-countdown"><span>⏱</span><div><small id="leaderboard-countdown-label">${onlineReady ? 'زمان باقی‌مانده تا پایان این دوره' : 'شمارش‌معکوس دقیق پس از اتصال به سرور فعال می‌شود.'}</small><b id="leaderboard-countdown-value">${onlineReady ? 'در حال دریافت…' : '—'}</b></div></div>`;
+  const clock = `<div class="leaderboard-countdown"><span>⏱</span><div><small id="leaderboard-countdown-label">${onlineReady ? `تا پایان رقابت ${periodLabels[leaderboardPeriod]}` : leaderboardPeriod === 'daily' ? 'تا پایان روز تهران · برآورد ساعت دستگاه' : 'زمان دقیق این دوره پس از اتصال به سرور نمایش داده می‌شود.'}</small><b id="leaderboard-countdown-value">${leaderboardPeriod === 'daily' ? 'در حال محاسبه…' : '—'}</b></div></div>`;
   const prizeRows = leaderboardPrizePreview(leaderboardPeriod).map(([rank,prize]) => `<div class="leaderboard-prize-row"><b>${rank}</b><span>${prize}</span></div>`).join('');
-  const prizes = `<section class="leaderboard-prizes"><b>جوایز پنج رتبه اول ${periodLabels[leaderboardPeriod]}</b>${prizeRows}<small>جوایز پیشنهادی‌اند؛ پرداخت خودکار آن‌ها پس از راه‌اندازی کامل سرور و اعتبارسنجی امتیازها فعال می‌شود.</small></section>`;
+  const prizes = `<section class="leaderboard-prizes"><b>جوایز پنج رتبه اول ${periodLabels[leaderboardPeriod]}</b>${prizeRows}<small>پس از اجرای migration چهارم و انتشار API، جوایز دوره‌های بسته‌شده هنگام ورود بعدی به برترین‌ها به موجودی برندگان اضافه می‌شوند.</small></section>`;
   const initial = onlineReady
     ? '<div id="leaderboard-content" class="leaderboard-content"><div class="leaderboard-loading">در حال دریافت رتبه‌های غذامذا…</div></div>'
     : `<div class="leaderboard-empty"><span class="leaderboard-empty-icon">🏆</span><b>${isOnlineConfigured() ? 'اول شناسه‌ات رو ثبت کن' : 'جدول آنلاین هنوز فعال نشده'}</b><p>${isOnlineConfigured() ? 'برای ورود به جدول برترین‌ها، یک شناسه یکتا از تنظیمات انتخاب و ثبت کن.' : 'رابط و کد اتصال آماده‌اند؛ برای رتبه‌های زنده باید پروژه سرور ساخته، تنظیم و منتشر شود.'}</p><button class="primary-btn full-btn" data-action="${isOnlineConfigured() ? 'player-handle-edit' : 'online-setup'}">${isOnlineConfigured() ? 'ثبت شناسه بازیکن' : 'راهنمای اتصال سرور'}</button></div>`;
@@ -852,14 +944,24 @@ function renderLeaderboard(period = leaderboardPeriod) {
         }
         throw error;
       })
-      .then((result) => {
+      .then(async (result) => {
         if (!result || currentModal !== 'leaderboard' || leaderboardPeriod !== period) return;
+        if (Array.isArray(result.rewardClaims) && result.rewardClaims.length) await applyLeaderboardRewardClaims(result.rewardClaims);
         const content = $('#leaderboard-content');
         if (!content) return;
         if (result.serverNow) leaderboardServerOffsetMs = Date.parse(result.serverNow) - Date.now();
-        if (result.dailyEndsAt || result.periodEndsAt) startLeaderboardCountdown(result.periodEndsAt);
+        if (result.dailyEndsAt) leaderboardDailyEndsAt = result.dailyEndsAt;
+        updateHomeDailyCountdown();
+        if (result.periodEndsAt) startLeaderboardCountdown(result.periodEndsAt);
         const rows = Array.isArray(result.rows) ? result.rows : [];
-        content.innerHTML = rows.length ? `<div class="leaderboard-list">${rows.map((row) => `<article class="leaderboard-row ${row.rank <= 3 ? `rank-${row.rank}` : ''}"><span class="leaderboard-rank">${row.rank === 1 ? '🥇' : row.rank === 2 ? '🥈' : row.rank === 3 ? '🥉' : formatFa(row.rank)}</span><span class="leaderboard-player"><b>${escapeHtml(row.displayName || 'بازیکن غذامذا')}</b><small>@${escapeHtml(row.handle)} · سطح ${formatFa(row.level || 1)}</small></span><span class="leaderboard-score"><b>${formatFa(row.points || 0)}</b><small>امتیاز</small><small>${formatFa(row.orders || 0)} سفارش</small></span></article>`).join('')}</div>` : `<div class="leaderboard-empty"><span class="leaderboard-empty-icon">🌱</span><b>هنوز رتبه‌ای ثبت نشده</b><p>با تکمیل سفارش‌ها و ادغام مواد، اولین امتیاز این دوره رو ثبت کن.</p></div>`;
+        const personal = result.personal && typeof result.personal === 'object' ? result.personal : null;
+        const personalMessage = !personal ? 'برای نمایش فاصله تا پنج نفر اول، اطلاعات جدول را دوباره دریافت کن.'
+          : personal.inTopFive ? 'تبریک! الان در جمع پنج نفر برتر این دوره هستی؛ برای حفظ رتبه ادامه بده.'
+          : personal.targetPoints === null ? 'هنوز پنج رتبه کامل نشده؛ با تکمیل سفارش‌ها و ادغام‌ها امتیاز جمع کن.'
+          : Number(personal.pointsNeeded) > 0 ? `برای رسیدن به امتیاز نفر پنجم، حدود ${formatFa(personal.pointsNeeded)} امتیاز دیگر لازم داری.`
+          : 'امتیازت به مرز نفر پنجم رسیده؛ با سفارش‌های بیشتر جایگاهت را تثبیت کن.';
+        const personalCard = `<section class="leaderboard-personal-progress"><div><small>امتیاز تو در این دوره</small><b>${formatFa(personal?.points || 0)} امتیاز</b></div><p>${personalMessage}</p></section>`;
+        content.innerHTML = `${personalCard}${rows.length ? `<div class="leaderboard-list">${rows.map((row) => `<article class="leaderboard-row ${row.rank <= 3 ? `rank-${row.rank}` : ''}"><span class="leaderboard-rank">${row.rank === 1 ? '🥇' : row.rank === 2 ? '🥈' : row.rank === 3 ? '🥉' : formatFa(row.rank)}</span><span class="leaderboard-player"><b>${escapeHtml(row.displayName || 'بازیکن غذامذا')}</b><small>@${escapeHtml(row.handle)} · سطح ${formatFa(row.level || 1)}</small></span><span class="leaderboard-score"><b>${formatFa(row.points || 0)}</b><small>امتیاز</small><small>${formatFa(row.orders || 0)} سفارش</small></span></article>`).join('')}</div>` : `<div class="leaderboard-empty"><span class="leaderboard-empty-icon">🌱</span><b>هنوز رتبه‌ای ثبت نشده</b><p>با تکمیل سفارش‌ها و ادغام مواد، اولین امتیاز این دوره رو ثبت کن.</p></div>`}`;
       })
       .catch((error) => {
         const content = $('#leaderboard-content');
@@ -1437,6 +1539,7 @@ function tick() {
   const staminaGain = syncStamina(state, now);
   const generated = syncGeneratorProduction(state, now);
   renderHud();
+  updateHomeDailyCountdown();
   renderGenerators();
   // The selected main theme loops continuously; no region-based track switching.
   if (staminaGain || generated.some((x) => x.count > 0)) saveState();
@@ -1468,6 +1571,7 @@ window.addEventListener('online', () => { toast('اتصال اینترنت بر�
 
 applyTheme();
 render();
+updateHomeDailyCountdown();
 activeNav('home');
 queueOnlineSync();
 

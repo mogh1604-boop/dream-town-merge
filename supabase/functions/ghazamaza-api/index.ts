@@ -82,8 +82,11 @@ function periodKeys(date = new Date()) {
   if (!persianMonthEndsAt) throw new Error('Unable to calculate the next Persian calendar month boundary.');
   return {
     day: keyDate(localDate),
+    previousDay: keyDate(new Date(localDayOrdinal - DAY_MS)),
     week: keyDate(weekStart),
+    previousWeek: keyDate(new Date(weekStart.getTime() - 7 * DAY_MS)),
     month: `${persian.year}-${String(persian.month).padStart(2,'0')}`,
+    previousMonth: `${persian.month === 1 ? persian.year - 1 : persian.year}-${String(persian.month === 1 ? 12 : persian.month - 1).padStart(2,'0')}`,
     dayEndsAt: new Date(tehranLocalMidnightUtc(nextDay.getUTCFullYear(), nextDay.getUTCMonth()+1, nextDay.getUTCDate())).toISOString(),
     weekEndsAt: new Date(tehranLocalMidnightUtc(weekEnd.getUTCFullYear(), weekEnd.getUTCMonth()+1, weekEnd.getUTCDate())).toISOString(),
     monthEndsAt: new Date(persianMonthEndsAt).toISOString(),
@@ -150,41 +153,40 @@ Deno.serve(async (req) => {
       const displayName = String(body.displayName || 'بازیکن غذامذا').trim().slice(0, 18) || 'بازیکن غذامذا';
       const stats = body.stats || {};
       const current = {
-        level: safeInt(stats.level, 1, 999),
-        ordersDone: safeInt(stats.ordersDone),
-        merges: safeInt(stats.merges),
+        level: safeInt(stats.level, 1, 999), ordersDone: safeInt(stats.ordersDone), merges: safeInt(stats.merges),
         totalCoinsEarned: safeInt(stats.totalCoinsEarned, 0, 2_000_000_000_000),
       };
-
       const keys = periodKeys();
       const { data: result, error: syncError } = await admin.rpc('sync_player_progress', {
         p_user_id: userId,
-        p_display_name: displayName,
         p_level: current.level,
-        p_orders_done: current.ordersDone,
+        p_orders: current.ordersDone,
         p_merges: current.merges,
-        p_total_coins_earned: current.totalCoinsEarned,
+        p_coins: current.totalCoinsEarned,
+        p_display_name: displayName,
         p_day_key: keys.day,
         p_week_key: keys.week,
         p_month_key: keys.month,
       });
-
       if (syncError) throw syncError;
       if (!result?.ok) {
-        if (result?.code === 'not-registered') {
-          return json({ error: 'ابتدا شناسه بازیکن را ثبت کن.', code: 'not-registered' }, 409);
-        }
-        if (result?.code === 'activity-limit') {
-          return json({ error: 'افزایش آمار در این بازه غیرعادی است؛ بازی را همگام کن و دوباره تلاش کن.', code: 'activity-limit' }, 429);
-        }
-        return json({ error: 'اطلاعات پیشرفت بازیکن معتبر نیست.', code: 'invalid-progress' }, 400);
+        if (result?.code === 'not-registered') return json({ error: 'ابتدا شناسه بازیکن را ثبت کن.', code: 'not-registered' }, 409);
+        if (result?.code === 'activity-limit') return json({ error: 'افزایش آمار در این بازه غیرعادی است؛ بازی را همگام کن و دوباره تلاش کن.', code: 'activity-limit' }, 429);
+        return json({ error: 'همگام‌سازی پیشرفت انجام نشد.', code: 'progress-sync-failed' }, 409);
       }
+      return json(result);
+    }
 
-      return json({
-        ok: true,
-        pointsAdded: Number(result.pointsAdded || 0),
-        baselineCreated: Boolean(result.baselineCreated),
+    if (action === 'ack-leaderboard-rewards') {
+      const rewardIds = Array.isArray(body.rewardIds)
+        ? [...new Set(body.rewardIds.filter((value: unknown) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(value))))].slice(0, 20)
+        : [];
+      if (!rewardIds.length) return json({ ok: true, acknowledged: 0 });
+      const { data: acknowledged, error: ackError } = await admin.rpc('ack_leaderboard_rewards', {
+        p_user_id: userId, p_reward_ids: rewardIds,
       });
+      if (ackError) throw ackError;
+      return json({ ok: true, acknowledged: Number(acknowledged || 0) });
     }
 
     if (action === 'delete-account') {
@@ -196,17 +198,43 @@ Deno.serve(async (req) => {
     if (action === 'leaderboard') {
       const period = ['daily','weekly','monthly'].includes(body.period) ? body.period : 'daily';
       const keys = periodKeys();
+      // Finalize all completed periods since rewards were enabled. The database
+      // records each period once, so repeated leaderboard requests do not duplicate prizes.
+      const currentKeys: Record<'daily' | 'weekly' | 'monthly', string> = { daily: keys.day, weekly: keys.week, monthly: keys.month };
+      for (const closedPeriod of ['daily','weekly','monthly'] as const) {
+        const { error: finalizeError } = await admin.rpc('finalize_expired_leaderboard_rewards', {
+          p_period_type: closedPeriod, p_current_period_key: currentKeys[closedPeriod],
+        });
+        if (finalizeError) throw finalizeError;
+      }
       const periodKey = period === 'daily' ? keys.day : period === 'weekly' ? keys.week : keys.month;
       const periodEndsAt = period === 'daily' ? keys.dayEndsAt : period === 'weekly' ? keys.weekEndsAt : keys.monthEndsAt;
+      const { data: pendingRewards, error: pendingRewardsError } = await admin.from('leaderboard_reward_claims')
+        .select('reward_id,period_type,period_key,rank,prize_coins,prize_gems,prize_key,prize_key_count')
+        .eq('user_id', userId).is('claimed_at', null).order('created_at', { ascending: true }).limit(20);
+      if (pendingRewardsError) throw pendingRewardsError;
       const { data, error } = await admin.from('leaderboard_scores')
         .select('points,total_coins_earned,orders_done,merges,user_id,player_profiles!inner(handle,display_name,level)')
         .eq('period_type', period).eq('period_key', periodKey)
-        .order('points', { ascending: false }).order('orders_done', { ascending: false }).order('total_coins_earned', { ascending: false }).limit(5);
+        .order('points', { ascending: false }).order('orders_done', { ascending: false }).order('total_coins_earned', { ascending: false }).order('user_id', { ascending: true }).limit(period === 'daily' ? 5 : 50);
       if (error) throw error;
-      return json({ period, periodKey, serverNow: new Date().toISOString(), periodEndsAt, dailyEndsAt: keys.dayEndsAt, timeZone: LEADERBOARD_TIME_ZONE, weekStartsOn: 'saturday', calendar: period === 'monthly' ? 'persian' : 'gregorian', rows: (data || []).map((row: any, index: number) => ({
-        rank: index + 1, handle: row.player_profiles.handle, displayName: row.player_profiles.display_name,
-        level: row.player_profiles.level, points: row.points, coins: row.total_coins_earned, orders: row.orders_done,
-      })) });
+      const rankedRows = data || [];
+      const topFive = rankedRows.slice(0, 5);
+      const { data: ownScore, error: ownScoreError } = await admin.from('leaderboard_scores')
+        .select('points,orders_done,total_coins_earned')
+        .eq('period_type', period).eq('period_key', periodKey).eq('user_id', userId).maybeSingle();
+      if (ownScoreError) throw ownScoreError;
+      const ownPoints = Number(ownScore?.points || 0);
+      const targetPoints = topFive.length === 5 ? Number(topFive[4].points || 0) : null;
+      const inTopFive = topFive.some((row: any) => row.user_id === userId);
+      const pointsNeeded = targetPoints === null || inTopFive ? 0 : Math.max(0, targetPoints - ownPoints + 1);
+      return json({ period, periodKey, serverNow: new Date().toISOString(), periodEndsAt, dailyEndsAt: keys.dayEndsAt, timeZone: LEADERBOARD_TIME_ZONE, weekStartsOn: 'saturday', calendar: period === 'monthly' ? 'persian' : 'gregorian',
+        personal: { points: ownPoints, inTopFive, targetPoints, pointsNeeded },
+        rewardClaims: (pendingRewards || []).map((reward: any) => ({ id: reward.reward_id, period: reward.period_type, periodKey: reward.period_key, rank: reward.rank, coins: reward.prize_coins, gems: reward.prize_gems, key: reward.prize_key, keyCount: reward.prize_key_count })),
+        rows: rankedRows.map((row: any, index: number) => ({
+          rank: index + 1, handle: row.player_profiles.handle, displayName: row.player_profiles.display_name,
+          level: row.player_profiles.level, points: row.points, coins: row.total_coins_earned, orders: row.orders_done,
+        })) });
     }
 
     return json({ error: 'درخواست ناشناخته است.' }, 400);
