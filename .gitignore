@@ -14,3 +14,13 @@ build/
 android/.gradle/
 android/app/build/
 android/build/
+
+# Local source archive and original artwork backups
+Ghazamaza-2.3.1-source.zip
+assets/items/original-icons-v230/
+android/app/src/main/assets/www/assets/items/original-icons-v230/
+
+# Local archives and artwork backups
+Ghazamaza-2.3.1-source.zip
+assets/items/original-icons-v230/
+android/app/src/main/assets/www/assets/items/original-icons-v230/

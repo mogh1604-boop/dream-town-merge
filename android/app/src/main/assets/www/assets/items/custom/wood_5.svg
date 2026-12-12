@@ -1,15 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="موکا">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff5df"/><stop offset="1" stop-color="#ead8b8"/></linearGradient>
-    <linearGradient id="ceramic" x1="0" y1="0" x2="0.9" y2="1"><stop stop-color="#fffefa"/><stop offset="1" stop-color="#d9e7dc"/></linearGradient>
-    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f9d77c"/><stop offset="1" stop-color="#b97525"/></linearGradient>
-    <linearGradient id="meat" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e77e70"/><stop offset="1" stop-color="#9c3e36"/></linearGradient>
-    <linearGradient id="green" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#91b96c"/><stop offset="1" stop-color="#326b3d"/></linearGradient>
-    <linearGradient id="coffee" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8d4c2b"/><stop offset="1" stop-color="#3d241b"/></linearGradient>
-    <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur stdDeviation="9"/></filter>
-  </defs>
-  <rect x="12" y="12" width="488" height="488" rx="64" fill="url(#bg)" stroke="#d5b77b" stroke-width="8"/>
-  <circle cx="405" cy="95" r="42" fill="#fff" opacity=".28"/>
-  <ellipse cx="256" cy="410" rx="160" ry="28" fill="#6b4c2c" opacity=".16" filter="url(#shadow)"/>
-  <ellipse cx="256" cy="397" rx="143" ry="20" fill="#70432e" opacity=".15"/><path d="M155 190h206l-18 171q-87 58 -170 0Z" fill="url(#ceramic)" stroke="#b79b70" stroke-width="12"/><ellipse cx="258" cy="191" rx="103" ry="25" fill="#fffdf5" stroke="#b79b70" stroke-width="10"/><ellipse cx="258" cy="198" rx="86" ry="17" fill="url(#coffee)"/><path d="M353 230q92 -6 67 86q-12 42 -76 28" fill="none" stroke="#d4ba91" stroke-width="24"/><path d="M353 231q70 0 47 67q-10 26 -57 20" fill="none" stroke="#fff8e9" stroke-width="12"/><path d="M200 195q55 -28 101 0q-50 24 -101 0" fill="none" stroke="#f2d5a2" stroke-width="8"/><path d="M219 155q-10 -25 6 -44m25 46q-9 -32 13 -54m19 51q-1 -22 18 -34" fill="none" stroke="#805033" stroke-width="8" stroke-linecap="round"/><circle cx="250" cy="148" r="9" fill="#e2b14e"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 100 100" width="100" height="100"><image href="../wood_5.webp" xlink:href="../wood_5.webp" x="0" y="0" width="100" height="100" preserveAspectRatio="xMidYMid meet"/></svg>

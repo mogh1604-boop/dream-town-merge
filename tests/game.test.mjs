@@ -6,7 +6,7 @@ import {
   fulfillOrder, canFulfillOrder, moveToWarehouse, returnFromWarehouse, openChest,
   claimDailyReward, boardSpace, upgradeBoard, buyWithCurrency, collectAllGenerators,
   sortBoard, createOrder, purchaseBaseItem, purchaseCosmetic, getSeasonProgress, claimSeasonReward,
-  getSeasonalEvent, claimEventReward, claimAchievement, syncSeason, itemMarketValue, menuPriceToman, baseItemPrice,
+  getSeasonalEvent, claimEventReward, claimAchievement, syncSeason, itemMarketValue, menuPriceToman, baseItemPrice, getAutoDeliveryQuote, autoFulfillOrders,
 } from '../game.mjs';
 
 const now = 1_800_000_000_000;
@@ -176,6 +176,69 @@ test('order is not consumed when requirements are missing', () => {
   assert.equal(fulfillOrder(state, 'welcome-1').reason, 'items');
   assert.equal(state.coins, before);
   assert.equal(state.ordersDone, 0);
+});
+
+test('automatic delivery quotes the largest complete batch from board and warehouse without consuming items', () => {
+  const state = emptyState();
+  state.coins = 200_000;
+  state.board[0] = { id: 'coffee-a', chain: 'wood', level: 1 };
+  state.board[1] = { id: 'coffee-b', chain: 'wood', level: 1 };
+  state.inventory = [{ id: 'pastry-a', chain: 'farm', level: 2 }];
+  state.orders = [
+    { id: 'order-coffee', npc: { name: 'مشتری اول', line: 'قهوه' }, requires: [{ chain: 'wood', level: 1, qty: 2 }], reward: { coins: 120_000, xp: 20, gems: 0, keys: {} }, delivered: false },
+    { id: 'order-pastry', npc: { name: 'مشتری دوم', line: 'خامه' }, requires: [{ chain: 'farm', level: 2, qty: 1 }], reward: { coins: 80_000, xp: 15, gems: 0, keys: {} }, delivered: false },
+    { id: 'order-missing', npc: { name: 'مشتری سوم', line: 'غذا' }, requires: [{ chain: 'kitchen', level: 5, qty: 1 }], reward: { coins: 500_000, xp: 40, gems: 0, keys: {} }, delivered: false },
+  ];
+  const before = JSON.stringify({ board: state.board, inventory: state.inventory, coins: state.coins, orders: state.orders });
+  const quote = getAutoDeliveryQuote(state);
+  assert.equal(quote.ok, true);
+  assert.equal(quote.orderCount, 2);
+  assert.deepEqual(quote.orderIds, ['order-coffee', 'order-pastry']);
+  assert.ok(quote.feeCoins > 0);
+  assert.ok(quote.netCoins > 0);
+  assert.equal(JSON.stringify({ board: state.board, inventory: state.inventory, coins: state.coins, orders: state.orders }), before, 'a quote must not mutate the live save');
+});
+
+test('automatic delivery charges once and atomically consumes exact requested items', () => {
+  const state = emptyState();
+  state.coins = 200_000;
+  state.board[0] = { id: 'coffee-a', chain: 'wood', level: 1 };
+  state.board[1] = { id: 'coffee-b', chain: 'wood', level: 1 };
+  state.inventory = [{ id: 'pastry-a', chain: 'farm', level: 2 }];
+  state.orders = [
+    { id: 'order-coffee', npc: { name: 'مشتری اول', line: 'قهوه' }, requires: [{ chain: 'wood', level: 1, qty: 2 }], reward: { coins: 120_000, xp: 20, gems: 0, keys: {} }, delivered: false },
+    { id: 'order-pastry', npc: { name: 'مشتری دوم', line: 'خامه' }, requires: [{ chain: 'farm', level: 2, qty: 1 }], reward: { coins: 80_000, xp: 15, gems: 0, keys: {} }, delivered: false },
+    { id: 'order-missing', npc: { name: 'مشتری سوم', line: 'غذا' }, requires: [{ chain: 'kitchen', level: 5, qty: 1 }], reward: { coins: 500_000, xp: 40, gems: 0, keys: {} }, delivered: false },
+  ];
+  const quote = getAutoDeliveryQuote(state);
+  const beforeCoins = state.coins;
+  const result = autoFulfillOrders(state, quote.orderIds);
+  assert.equal(result.ok, true);
+  assert.equal(result.deliveries.length, 2);
+  assert.equal(result.feePaid, quote.feeCoins);
+  assert.equal(state.coins, beforeCoins + quote.grossCoins - quote.feeCoins);
+  assert.equal(state.board[0], null);
+  assert.equal(state.board[1], null);
+  assert.equal(state.inventory.length, 0);
+  assert.ok(state.orders.some((order) => order.id === 'order-missing' && !order.delivered));
+});
+
+test('automatic delivery refuses stale previews and insufficient funds without partial changes', () => {
+  const state = emptyState();
+  state.coins = 1;
+  state.board[0] = { id: 'coffee-a', chain: 'wood', level: 1 };
+  state.board[1] = { id: 'coffee-b', chain: 'wood', level: 1 };
+  state.orders = [{ id: 'order-coffee', npc: { name: 'مشتری', line: 'قهوه' }, requires: [{ chain: 'wood', level: 1, qty: 2 }], reward: { coins: 120_000, xp: 20, gems: 0, keys: {} }, delivered: false }];
+  const quote = getAutoDeliveryQuote(state);
+  assert.equal(quote.affordable, false);
+  const before = JSON.stringify(state);
+  assert.equal(autoFulfillOrders(state, quote.orderIds).reason, 'funds');
+  assert.equal(JSON.stringify(state), before);
+  state.coins = 200_000;
+  state.board[0] = null;
+  const beforeStale = JSON.stringify(state);
+  assert.equal(autoFulfillOrders(state, quote.orderIds).reason, 'items');
+  assert.equal(JSON.stringify(state), beforeStale);
 });
 
 test('repeated order deliveries complete all six regions in sequence', () => {
@@ -567,6 +630,14 @@ test('toman economy values products by chain and merge level and keeps the early
   assert.ok(average >= 145_000 && average <= 220_000, `expected early cafe orders to average near 180k toman, got ${average}`);
 });
 
+
+test('automatic delivery setting defaults on for old saves and preserves an explicit opt-out', () => {
+  const state = createInitialState(now);
+  const oldSave = normalizeState({ ...state, version: 5, settings: { ...state.settings, autoDelivery: undefined } });
+  assert.equal(oldSave.settings.autoDelivery, true);
+  const optedOut = normalizeState({ ...state, version: 6, settings: { ...state.settings, autoDelivery: false } });
+  assert.equal(optedOut.settings.autoDelivery, false);
+});
 
 test('profile defaults are added to existing v5 saves without resetting progress', () => {
   const prior = createInitialState(now);

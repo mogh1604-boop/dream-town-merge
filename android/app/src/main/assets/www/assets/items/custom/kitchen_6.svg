@@ -1,15 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="چلوخورش قورمه‌سبزی">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff5df"/><stop offset="1" stop-color="#ead8b8"/></linearGradient>
-    <linearGradient id="ceramic" x1="0" y1="0" x2="0.9" y2="1"><stop stop-color="#fffefa"/><stop offset="1" stop-color="#d9e7dc"/></linearGradient>
-    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f9d77c"/><stop offset="1" stop-color="#b97525"/></linearGradient>
-    <linearGradient id="meat" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e77e70"/><stop offset="1" stop-color="#9c3e36"/></linearGradient>
-    <linearGradient id="green" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#91b96c"/><stop offset="1" stop-color="#326b3d"/></linearGradient>
-    <linearGradient id="coffee" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8d4c2b"/><stop offset="1" stop-color="#3d241b"/></linearGradient>
-    <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur stdDeviation="9"/></filter>
-  </defs>
-  <rect x="12" y="12" width="488" height="488" rx="64" fill="url(#bg)" stroke="#d5b77b" stroke-width="8"/>
-  <circle cx="405" cy="95" r="42" fill="#fff" opacity=".28"/>
-  <ellipse cx="256" cy="410" rx="160" ry="28" fill="#6b4c2c" opacity=".16" filter="url(#shadow)"/>
-  <ellipse cx="258" cy="352" rx="190" ry="70" fill="#fffdf6" stroke="#c4a06a" stroke-width="14"/><ellipse cx="256" cy="344" rx="157" ry="48" fill="#eee1c4"/><path d="M108 337q-4 -72 87 -78q97 9 92 81q-90 37 -179 -3Z" fill="#fff9df"/><g stroke="#d4a84e" stroke-width="6"><path d="M126 300q72 -40 143 -1M128 320q68 -34 139 0"/></g><ellipse cx="330" cy="321" rx="74" ry="58" fill="#f5e9d2" stroke="#b99160" stroke-width="10"/><ellipse cx="330" cy="312" rx="57" ry="38" fill="#304b2c"/><g fill="#547740"><circle cx="307" cy="302" r="12"/><circle cx="336" cy="320" r="14"/><circle cx="356" cy="300" r="12"/></g><circle cx="346" cy="277" r="16" fill="#a7a04d"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 100 100" width="100" height="100"><image href="../kitchen_6.webp" xlink:href="../kitchen_6.webp" x="0" y="0" width="100" height="100" preserveAspectRatio="xMidYMid meet"/></svg>

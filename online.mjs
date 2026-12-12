@@ -111,7 +111,7 @@ export async function syncPlayerProgress({ displayName, stats }) {
 }
 
 export async function loadLeaderboard(period = 'daily') {
-  const safePeriod = ['daily', 'weekly', 'yearly'].includes(period) ? period : 'daily';
+  const safePeriod = ['daily', 'weekly', 'monthly'].includes(period) ? period : 'daily';
   return invoke('leaderboard', { period: safePeriod });
 }
 

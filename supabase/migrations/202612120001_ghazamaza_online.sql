@@ -23,7 +23,7 @@ create table if not exists public.player_progress_snapshots (
 
 create table if not exists public.leaderboard_scores (
   user_id uuid not null references public.player_profiles(user_id) on delete cascade,
-  period_type text not null check (period_type in ('daily','weekly','yearly')),
+  period_type text not null check (period_type in ('daily','weekly','monthly')),
   period_key text not null,
   points bigint not null default 0 check (points >= 0),
   total_coins_earned bigint not null default 0,
@@ -62,7 +62,7 @@ create or replace function public.apply_leaderboard_delta(
   p_user_id uuid,
   p_day_key text,
   p_week_key text,
-  p_year_key text,
+  p_month_key text,
   p_points bigint,
   p_coins bigint,
   p_orders bigint,
@@ -77,8 +77,8 @@ declare
   v_period text;
   v_key text;
 begin
-  foreach v_period in array array['daily','weekly','yearly'] loop
-    v_key := case v_period when 'daily' then p_day_key when 'weekly' then p_week_key else p_year_key end;
+  foreach v_period in array array['daily','weekly','monthly'] loop
+    v_key := case v_period when 'daily' then p_day_key when 'weekly' then p_week_key else p_month_key end;
     insert into public.leaderboard_scores (user_id, period_type, period_key, points, total_coins_earned, orders_done, merges, updated_at)
     values (p_user_id, v_period, v_key, greatest(0,p_points), greatest(0,p_coins), greatest(0,p_orders), greatest(0,p_merges), now())
     on conflict (user_id, period_type, period_key) do update set

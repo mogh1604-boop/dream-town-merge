@@ -429,8 +429,8 @@ test('Android app uses immersive full-screen and PWA requests fullscreen display
   assert.match(androidManifest, /android:windowSoftInputMode="adjustResize"/);
   assert.match(java, /onWindowFocusChanged/);
   assert.equal(manifest.display, 'fullscreen');
-  assert.match(gradle, /versionCode 19/);
-  assert.match(gradle, /versionName '2\.3\.0'/);
+  assert.match(gradle, /versionCode 20/);
+  assert.match(gradle, /versionName '2\.3\.1'/);
   assert.match(gradle, /applicationId 'com\.dreamtown\.merge'/);
   assert.match(androidManifest, /android:label="غذامذا"/);
 });
@@ -448,10 +448,12 @@ test('cafe menu chains and price anchors are defined for sellable customer produ
 
 test('store presents the planned toman and premium-currency pricing while keeping real purchases disabled', () => {
   const app = readFileSync(join(root, 'app.mjs'), 'utf8');
-  assert.match(app, /۱٬۰۰۰٬۰۰۰ تومان · قیمت ۱۹٬۰۰۰ تومان/);
+  assert.match(app, /۱٬۰۰۰٬۰۰۰ تومان بازی/);
   assert.match(app, /۸۰٬۰۰۰٬۰۰۰ تومان/);
   assert.match(app, /۶٬۰۰۰ الماس/);
-  assert.match(app, /قیمت پیشنهادی ۸۰٬۰۰۰ تومان/);
+  assert.match(app, /shop-price-row/);
+  assert.match(app, /formatCashHud\(price\)/);
+  assert.match(app, /قیمت مسیر ویژه/);
   assert.match(app, /<button type="button" disabled>/);
 });
 
@@ -525,7 +527,7 @@ test('region cards and build view use separate Iranian scene artwork per region'
 });
 
 
-test('offline cache is versioned for 2.3.0 online adapter, product art and region artwork', () => {
+test('offline cache is versioned for 2.3.1 online adapter, product art and region artwork', () => {
   const sw = readFileSync(join(root, 'sw.js'), 'utf8');
   assert.match(sw, /ghazamaza-full-v23/);
   assert.match(sw, /iranian-cafe-home\.webp/);
@@ -555,7 +557,8 @@ test('leaderboard UI and optional Supabase backend are wired without pretending 
   const sw = readFileSync(join(root, 'sw.js'), 'utf8');
   assert.match(html, /data-action=\"leaderboard\"/);
   assert.match(html, /GHAZAMAZA_ONLINE_CONFIG/);
-  assert.match(app, /daily: 'امروز', weekly: 'این هفته', yearly: 'امسال'/);
+  assert.match(app, /daily: 'روزانه', weekly: 'هفتگی', monthly: 'ماهانه'/);
+  assert.doesNotMatch(app, /yearly|امسال|سالانه/);
   assert.match(app, /شناسه محلی؛ هنوز در جدول آنلاین ثبت نشده/);
   assert.match(app, /ضدتقلب قطعی محسوب نمی‌شود/);
   assert.match(sw, /'\.\/online\.mjs'/);
@@ -580,11 +583,53 @@ test('leaderboard has honest offline state when no backend configuration is pres
   assert.match(panel, /برترین‌های غذامذا/);
   assert.match(panel, /جدول آنلاین هنوز فعال نشده/);
   assert.match(panel, /راهنمای اتصال سرور/);
-  assert.match(panel, /امروز/);
-  assert.match(panel, /این هفته/);
-  assert.match(panel, /امسال/);
+  assert.match(panel, /روزانه/);
+  assert.match(panel, /هفتگی/);
+  assert.match(panel, /ماهانه/);
+  assert.match(panel, /شمارش‌معکوس دقیق پس از اتصال به سرور فعال می‌شود/);
 });
 
+
+test('shop prices have a separate final line and all card labels are kept in distinct rows', () => {
+  const app = readFileSync(join(root, 'app.mjs'), 'utf8');
+  const css = readFileSync(join(root, 'styles.css'), 'utf8');
+  assert.match(app, /class=\"shop-quantity\">\$\{quantity\}/);
+  assert.match(app, /class=\"shop-price-row\"/);
+  assert.match(css, /white-space:nowrap !important/);
+  assert.match(css, /\.shop-price-row > strong[^}]*white-space:nowrap/s);
+  assert.match(css, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+});
+
+test('cafe development cards use full-width mobile-safe layouts without offset margins', () => {
+  const css = readFileSync(join(root, 'styles.css'), 'utf8');
+  assert.match(css, /\.region-card, \.region-card:nth-child\(even\), \.region-card:nth-child\(odd\)[^{]*\{[^}]*margin:0 !important/s);
+  assert.match(css, /\.build-steps[^}]*minmax\(0,1fr\)/s);
+  assert.match(css, /@media \(max-width:420px\)[\s\S]*?\.build-steps\s*\{[^}]*grid-template-columns:minmax\(0,1fr\)/);
+});
+
+test('auto-delivery is placed on the preparation board, can be disabled, and previews before confirmation', () => {
+  const app = readFileSync(join(root, 'app.mjs'), 'utf8');
+  const html = readFileSync(join(root, 'index.html'), 'utf8');
+  assert.match(html, /data-action=\"auto-delivery-preview\"/);
+  assert.match(app, /فعال‌بودن تحویل خودکار سفارش‌ها/);
+  assert.match(app, /function renderAutoDeliveryPreview/);
+  assert.match(app, /هزینه خدمت/);
+  assert.match(app, /دریافتی خالص پس از هزینه/);
+  assert.match(app, /autoFulfillOrders\(state, pendingAutoDeliveryOrderIds\)/);
+});
+
+test('monthly leaderboard exposes a server-based period countdown in Tehran time', () => {
+  const edge = readFileSync(join(root, 'supabase/functions/ghazamaza-api/index.ts'), 'utf8');
+  const api = readFileSync(join(root, 'online.mjs'), 'utf8');
+  assert.match(api, /daily', 'weekly', 'monthly/);
+  assert.match(edge, /Asia\/Tehran/);
+  assert.match(edge, /periodEndsAt/);
+  assert.match(edge, /dailyEndsAt/);
+  assert.match(edge, /calendar: period === 'monthly' \? 'persian'/);
+  assert.match(edge, /serverNow/);
+  assert.match(edge, /p_month_key: keys.month/);
+  assert.match(edge, /weekStartsOn: 'saturday'/);
+});
 
 test('Android asset sync ships the online module beside app.js', () => {
   const script = readFileSync(join(root, 'scripts/sync-android-assets.sh'), 'utf8');

@@ -231,7 +231,7 @@ export function createInitialState(now = Date.now()) {
     cosmetics: { unlocked: ['default'], active: 'default' },
     profile: { avatarId: 'boy-child', photoData: '', handle: '', handleVerified: false },
     season: { anchorAt: now, startedAt: now, index: 0, xp: 0, claimedFree: [], claimedPremium: [], premium: false },
-    settings: { music: 32, sfx: 65, silent: false, silentModeSet: false, notifications: false, notificationAsked: false, theme: 'light' },
+    settings: { music: 32, sfx: 65, silent: false, silentModeSet: false, notifications: false, notificationAsked: false, autoDelivery: true, theme: 'light' },
     testShop: { starter: false, purchases: [] },
     stats: { totalCoinsEarned: 0, totalItemsMade: 0, totalGemsEarned: 0, totalPlayMs: 0, lastActiveAt: now },
     tutorial: { completed: false, step: 0, paused: false },
@@ -480,6 +480,89 @@ export function createOrder(state, id = `order-${state.serial++}`) {
   const reward = { coins, xp: 16 + level * 7 + (requires.length > 1 ? 8 : 0) + (vip ? 10 : 0) + (state.renovationCycle || 0) * 2, gems: state.ordersDone % 6 === 5 ? 1 : 0, keys: {} };
   if (state.ordersDone > 0 && state.ordersDone % 5 === 4) reward.keys.bronze = 1;
   return { id, npc: npcData, requires, reward, delivered: false, kind: vip ? 'vip' : (requires.length > 1 ? 'combo' : 'standard') };
+}
+
+/**
+ * Builds a deterministic best-effort batch using the inventory currently on the
+ * board and in storage. The queue is intentionally small (three active orders),
+ * so subset search gives the maximum number of complete orders without consuming
+ * an item twice. A cloned state is simulated to quote exact game rewards.
+ */
+export function getAutoDeliveryQuote(state) {
+  const pending = (state.orders || []).filter((order) => order && !order.delivered && Array.isArray(order.requires) && order.requires.length > 0 && order.requires.every((req) => CHAINS[req.chain] && Number.isInteger(req.level) && req.level >= 1 && req.level <= 6 && Number.isInteger(req.qty) && req.qty > 0)).slice(0, 12);
+  if (!pending.length) return { ok: false, reason: 'orders', orderIds: [], orderCount: 0, grossCoins: 0, feeCoins: 0, netCoins: 0, itemCount: 0 };
+
+  const available = new Map();
+  for (const item of [...(state.board || []), ...(state.inventory || [])]) {
+    if (!item) continue;
+    const key = `${item.chain}:${item.level}`;
+    available.set(key, (available.get(key) || 0) + 1);
+  }
+
+  let best = null;
+  const masks = 1 << pending.length;
+  for (let mask = 1; mask < masks; mask++) {
+    const selected = [];
+    const needed = new Map();
+    let itemCount = 0;
+    for (let index = 0; index < pending.length; index++) {
+      if (!(mask & (1 << index))) continue;
+      const order = pending[index];
+      selected.push(order);
+      for (const req of order.requires || []) {
+        const key = `${req.chain}:${req.level}`;
+        needed.set(key, (needed.get(key) || 0) + req.qty);
+        itemCount += req.qty;
+      }
+    }
+    if ([...needed].some(([key, qty]) => (available.get(key) || 0) < qty)) continue;
+
+    const simulation = clone(state);
+    let valid = true;
+    const orderRewards = [];
+    for (const order of selected) {
+      const beforeCoins = simulation.coins;
+      if (!fulfillOrder(simulation, order.id).ok) { valid = false; break; }
+      orderRewards.push({ id: order.id, coins: Math.max(0, simulation.coins - beforeCoins) });
+    }
+    if (!valid) continue;
+    const grossCoins = Math.max(0, simulation.coins - state.coins);
+    const candidate = { orderIds: selected.map((order) => order.id), orderRewards, orderCount: selected.length, grossCoins, itemCount };
+    if (!best || candidate.orderCount > best.orderCount ||
+      (candidate.orderCount === best.orderCount && candidate.grossCoins > best.grossCoins) ||
+      (candidate.orderCount === best.orderCount && candidate.grossCoins === best.grossCoins && candidate.itemCount < best.itemCount)) best = candidate;
+  }
+
+  if (!best) return { ok: false, reason: 'items', orderIds: [], orderCount: 0, grossCoins: 0, feeCoins: 0, netCoins: 0, itemCount: 0 };
+  // 12% convenience fee, rounded to the nearest 1,000 toman; capped at 20%.
+  const calculatedFee = Math.ceil(best.grossCoins * 0.12 / 1_000) * 1_000;
+  const feeCoins = Math.min(Math.max(5_000, calculatedFee), Math.max(1_000, Math.floor(best.grossCoins * 0.20 / 1_000) * 1_000));
+  return { ...best, ok: true, feeCoins, netCoins: Math.max(0, best.grossCoins - feeCoins), affordable: state.coins >= feeCoins };
+}
+
+/**
+ * Confirms a previously previewed automatic-delivery batch atomically. The quote
+ * is recalculated immediately before applying it, preventing stale previews or
+ * partial item deductions if inventory changed between preview and confirmation.
+ */
+export function autoFulfillOrders(state, expectedOrderIds = null) {
+  const quote = getAutoDeliveryQuote(state);
+  if (!quote.ok) return { ok: false, reason: quote.reason, quote };
+  if (Array.isArray(expectedOrderIds) && (expectedOrderIds.length !== quote.orderIds.length || expectedOrderIds.some((id, i) => id !== quote.orderIds[i]))) {
+    return { ok: false, reason: 'stale', quote };
+  }
+  if (state.coins < quote.feeCoins) return { ok: false, reason: 'funds', quote };
+
+  const simulation = clone(state);
+  simulation.coins -= quote.feeCoins;
+  const deliveries = [];
+  for (const orderId of quote.orderIds) {
+    const result = fulfillOrder(simulation, orderId);
+    if (!result.ok) return { ok: false, reason: 'stale', quote };
+    deliveries.push({ orderId, reward: result.reward, levelUps: result.levelUps, completedRegion: result.completedRegion, completedCycle: result.completedCycle });
+  }
+  Object.assign(state, simulation);
+  return { ok: true, quote, deliveries, feePaid: quote.feeCoins };
 }
 
 export function fulfillOrder(state, orderId) {
@@ -832,6 +915,7 @@ export function normalizeState(raw) {
     silentModeSet: safeBoolean(migrated.settings?.silentModeSet),
     notifications: safeBoolean(migrated.settings?.notifications),
     notificationAsked: safeBoolean(migrated.settings?.notificationAsked),
+    autoDelivery: safeBoolean(migrated.settings?.autoDelivery, true),
     theme: migrated.settings?.theme === 'dark' ? 'dark' : 'light',
   };
   if (!merged.settings.silentModeSet) merged.settings.silent = false;

@@ -3,7 +3,7 @@ import {
   mergeAt, spawnFromGenerator, speedUpGenerator, syncGeneratorProduction, syncStamina,
   collectAllGenerators, fulfillOrder, canFulfillOrder, moveToWarehouse, returnFromWarehouse,
   openChest, claimDailyReward, buyWithCurrency, purchaseBaseItem, upgradeBoard,
-  claimAchievement, sortBoard, xpToNext, boardSpace, formatFa, formatDuration, baseItemPrice,
+  claimAchievement, sortBoard, xpToNext, boardSpace, formatFa, formatDuration, baseItemPrice, getAutoDeliveryQuote, autoFulfillOrders,
   purchaseCosmetic, getSeasonProgress, claimSeasonReward, getSeasonalEvent, claimEventReward,
 } from './game.mjs';
 import { isOnlineConfigured, cleanPlayerHandle, isValidPlayerHandle, checkPlayerHandle, claimPlayerHandle, changePlayerHandle, syncPlayerProgress, loadLeaderboard, deleteOnlinePlayerAccount } from './online.mjs';
@@ -36,6 +36,9 @@ let tutorialCollapsed = false;
 let onlineSyncTimer = null;
 let onlineSyncBusy = false;
 let leaderboardPeriod = 'daily';
+let leaderboardCountdownTimer = null;
+let leaderboardServerOffsetMs = 0;
+let pendingAutoDeliveryOrderIds = [];
 
 function escapeHtml(value = '') {
   return String(value).replace(/[&<>"']/g, (char) => ({
@@ -304,7 +307,7 @@ function resumeGameAudio() {
 }
 window.__ghazamazaPauseAudio = pauseGameAudio;
 window.__ghazamazaResumeAudio = resumeGameAudio;
-const CUSTOM_ITEM_ASSETS = Object.freeze({ wood_2:'assets/items/custom/wood_2.svg', wood_5:'assets/items/custom/wood_5.svg', wood_6:'assets/items/custom/wood_6.svg', nature_5:'assets/items/custom/nature_5.svg', decor_1:'assets/items/custom/decor_1.svg', decor_2:'assets/items/custom/decor_2.svg', decor_5:'assets/items/custom/decor_5.svg', decor_6:'assets/items/custom/decor_6.svg', kitchen_3:'assets/items/custom/kitchen_3.svg', kitchen_4:'assets/items/custom/kitchen_4.svg', kitchen_5:'assets/items/custom/kitchen_5.svg', kitchen_6:'assets/items/custom/kitchen_6.svg' });
+const CUSTOM_ITEM_ASSETS = Object.freeze({ wood_2:'assets/items/wood_2.webp', wood_5:'assets/items/wood_5.webp', wood_6:'assets/items/wood_6.webp', farm_3:'assets/items/farm_3.webp', farm_5:'assets/items/farm_5.webp', nature_3:'assets/items/nature_3.webp', nature_5:'assets/items/custom/nature_5.svg', nature_6:'assets/items/nature_6.webp', decor_1:'assets/items/decor_1.webp', decor_2:'assets/items/custom/decor_2.svg', decor_3:'assets/items/decor_3.webp', decor_4:'assets/items/decor_4.webp', decor_5:'assets/items/decor_5.webp', decor_6:'assets/items/custom/decor_6.svg', kitchen_3:'assets/items/custom/kitchen_3.svg', kitchen_4:'assets/items/custom/kitchen_4.svg', kitchen_5:'assets/items/kitchen_5.webp', kitchen_6:'assets/items/kitchen_6.webp' });
 function itemAsset(chain, level) { const key = `${chain}_${level}`; return CUSTOM_ITEM_ASSETS[key] || `assets/items/${key}.webp`; }
 const NPC_ASSETS = { 'نرگس خانم': 'narges', 'آرمان': 'arman', 'عمو رحیم': 'rahim', 'رها': 'raha', 'خانم مهتاب': 'mahtab', 'استاد بهرام': 'bahram' };
 function npcPortrait(npc, mood = 'neutral') {
@@ -398,7 +401,7 @@ function renderRegionBuild() {
   const panel = $('#region-build-panel');
   if (!panel) return;
   const built = Math.min(state.regionProgress, region.builds.length);
-  const items = region.builds.map((name, index) => `<div class="build-step ${index < built ? 'done' : index === built ? 'current' : ''}"><span>${index < built ? '✓' : formatFa(index + 1)}</span><b>${name}</b><small>${index < built ? 'آماده شد' : index === built ? 'قدم بعدی' : 'به‌زودی'}</small></div>`).join('');
+  const items = region.builds.map((name, index) => `<div class="build-step ${index < built ? 'done' : index === built ? 'current' : ''}"><span>${index < built ? '✓' : formatFa(index + 1)}</span><div class="build-step-copy"><b>${name}</b><small>${index < built ? 'آماده بهره‌برداری' : index === built ? 'مرحله بعدی' : 'در مراحل بعدی'}</small></div></div>`).join('');
   const stage = Math.min(4, Math.floor((built / region.goal) * 4));
   const building = `<div class="build-visual stage-${stage}" aria-label="نمای پیشرفت کافه غذامذا"><img src="assets/regions/${region.id}-scene.webp" alt="نمای توسعه‌یافته ${region.name} غذامذا" loading="lazy" decoding="async"><div class="build-visual-shade"></div><span class="build-stage-pill">${stage===4?'بخش آماده بهره‌برداری ✓':stage===0?'شروع راه‌اندازی':`مرحله ${formatFa(stage)} از ۴`}</span><div class="build-visual-sparkles" aria-hidden="true">✦ ✧ ✦</div></div>`
   panel.innerHTML = `<div class="section-heading"><div><span class="eyebrow">توسعه کسب‌وکار</span><h3>راه‌اندازی ${region.name}</h3></div><span class="build-count">${formatFa(built)} / ${formatFa(region.goal)}</span></div>${building}<div class="build-steps">${items}</div>`;
@@ -415,6 +418,12 @@ function renderBoard() {
   $('#board-occupancy').textContent = `${formatFa(state.board.length - boardSpace(state))} از ${formatFa(state.board.length)} خانه پر`;
   const selectedActions = $('#board-selected-actions');
   selectedActions.innerHTML = selectedBoardIndex !== null && state.board[selectedBoardIndex] ? `<button data-action="move-to-warehouse" data-index="${selectedBoardIndex}">📦 انتقال محصول انتخاب‌شده به انبار</button>` : '';
+  const autoButton = document.querySelector('[data-action="auto-delivery-preview"]');
+  if (autoButton) {
+    const quote = state.settings.autoDelivery ? getAutoDeliveryQuote(state) : { ok: false };
+    autoButton.disabled = !state.settings.autoDelivery || !quote.ok || !quote.affordable;
+    autoButton.title = !state.settings.autoDelivery ? 'این امکان از تنظیمات غیرفعال است.' : !quote.ok ? 'فعلاً سفارش کاملی با موجودی فعلی قابل تحویل نیست.' : !quote.affordable ? 'برای پرداخت هزینه خدمت، تومان کافی نیست.' : `${formatFa(quote.orderCount)} سفارش آماده تحویل است.`;
+  }
 }
 function renderGenerators() {
   syncGeneratorProduction(state);
@@ -456,6 +465,7 @@ function openModal(title, body, options = {}) {
 }
 function closeModal() {
   const wasTutorial = currentModal === 'tutorial';
+  if (leaderboardCountdownTimer) { clearInterval(leaderboardCountdownTimer); leaderboardCountdownTimer = null; }
   $('#overlay-root').innerHTML = '';
   delete $('#overlay-root').dataset.tutorialOpen;
   delete $('#overlay-root').dataset.tutorialCollapsed;
@@ -521,11 +531,19 @@ function shopTabs(tab) {
   const tabs = [['welcome','پیشنهاد شروع'],['gems','الماس'],['coins','تومان'],['keys','کلیدها'],['pass','پاس فصلی'],['decor','زینت‌آلات']];
   return `<div class="tab-row store-tabs">${tabs.map(([id,label]) => `<button class="tab-btn ${tab === id ? 'active' : ''}" data-action="shop-tab" data-tab="${id}">${label}</button>`).join('')}</div>`;
 }
-function paymentCard(asset, title, description, amount, pack, badge = '', available = true) {
+function paymentCard(asset, title, description, quantity, price, pack, badge = '', available = true) {
   const claimed = pack === 'starter' && state.testShop?.starter;
-  const disabled = claimed || !available;
-  const buttonLabel = claimed ? 'دریافت شده' : 'به‌زودی';
-  return `<article class="shop-card paid-product ${badge ? 'featured-product' : ''}"><div class="shop-art"><img src="${shopArt(asset)}" alt=""></div>${badge ? `<span class="product-ribbon">${badge}</span>` : ''}<b>${title}</b><small>${description}</small><div class="price">${compactTomanText(amount)}</div><button type="button" disabled>${buttonLabel}</button></article>`;
+  const disabled = true; // Real billing is intentionally unavailable until a verified payment provider is integrated.
+  const buttonLabel = claimed ? 'دریافت شده' : available ? 'به‌زودی' : 'مهلت پیشنهاد تمام شده';
+  const tier = String(pack).replace(/[^a-z0-9-]/gi, '');
+  return `<article class="shop-card paid-product ${badge ? 'featured-product' : ''} shop-tier-${tier}">
+    <div class="shop-art"><img src="${shopArt(asset)}" alt="${escapeHtml(title)}" loading="lazy" decoding="async"></div>
+    ${badge ? `<span class="product-ribbon">${badge}</span>` : ''}
+    <b>${title}</b><small class="shop-description">${description}</small>
+    <div class="shop-quantity">${quantity}</div>
+    <div class="shop-price-row"><span>قیمت نهایی</span><strong class="money-phrase" dir="rtl">${formatCashHud(price)}&nbsp;تومان</strong></div>
+    <button type="button" ${disabled ? 'disabled' : ''}>${buttonLabel}</button>
+  </article>`;
 }
 function renderShop(tab = shopTab) {
   shopTab = tab;
@@ -534,40 +552,56 @@ function renderShop(tab = shopTab) {
   if (tab === 'welcome') {
     const age = Date.now() - state.createdAt;
     const eligible = age <= 48 * 60 * 60 * 1000 && !state.testShop?.starter;
-    cards = paymentCard('starter','بسته شروع کافه','۳۰۰ هزار تومان بازی، ۴۰ الماس و ۲ کلید شیشه‌ای برای شروع راحت‌تر.','۱۹٬۰۰۰ تومان','starter','پیشنهاد شروع', eligible);
-    note = '';
+    cards = paymentCard('starter', 'بسته شروع کافه', 'برای شروع راحت‌تر و بازکردن چند امکان اولیه.', '۳۰۰ هزار تومان بازی · ۴۰ الماس · ۲ کلید شیشه‌ای', 19_000, 'starter', 'پیشنهاد شروع', eligible);
+    note = 'این پیشنهاد فقط برای ۴۸ ساعت اول حساب در نظر گرفته شده است.';
   } else if (tab === 'gems') {
     const packs = [
-      ['کیسه الماس','۸۰ الماس · قیمت ۱۹٬۰۰۰ تومان','gem-0',''],['صندوق الماس','۲۲۰ الماس · ۴٪ تخفیف · قیمت ۵۰٬۰۰۰ تومان','gem-1',''],['گنجینه الماس','۵۰۰ الماس · ۱۶٪ تخفیف · قیمت ۱۰۰٬۰۰۰ تومان','gem-2','پرفروش‌ترین'],
-      ['خزانه الماس','۱٬۱۰۰ الماس · ۲۳٪ تخفیف · قیمت ۲۰۰٬۰۰۰ تومان','gem-3',''],['گنجینه بزرگ','۲٬۸۰۰ الماس · ۲۵٪ تخفیف · قیمت ۵۰۰٬۰۰۰ تومان','gem-4','بهترین ارزش'],['گنجینه افسانه‌ای','۶٬۰۰۰ الماس · ۳۰٪ تخفیف · قیمت ۱٬۰۰۰٬۰۰۰ تومان','gem-5','']
+      ['کیسه الماس','۸۰ الماس','برای میان‌بُرهای اختیاری و تزئین کافه.',19_000,'gem-0',''],
+      ['صندوق الماس','۲۲۰ الماس','۴٪ تخفیف نسبت به بسته پایه.',50_000,'gem-1','۴٪ صرفه بیشتر'],
+      ['گنجینه الماس','۵۰۰ الماس','۱۶٪ تخفیف نسبت به بسته پایه.',100_000,'gem-2','پرفروش‌ترین'],
+      ['خزانه الماس','۱٬۱۰۰ الماس','۲۳٪ تخفیف نسبت به بسته پایه.',200_000,'gem-3','۲۳٪ صرفه بیشتر'],
+      ['گنجینه بزرگ','۲٬۸۰۰ الماس','۲۵٪ تخفیف نسبت به بسته پایه.',500_000,'gem-4','بهترین ارزش'],
+      ['گنجینه افسانه‌ای','۶٬۰۰۰ الماس','۳۰٪ تخفیف نسبت به بسته پایه.',1_000_000,'gem-5','۳۰٪ صرفه بیشتر'],
     ];
-    cards = packs.map(([title,amount,sku,badge],i) => paymentCard('crystal',title,'الماس برای تزئین و میان‌بُرهای اختیاری بازی.',amount,sku,badge)).join('');
-    note = 'قیمت‌ها پیشنهادی‌اند و تا زمان اتصال درگاه پرداخت، خرید واقعی انجام نمی‌شود.';
+    cards = packs.map(([title,quantity,description,price,sku,badge],i) => paymentCard('crystal',title,description,quantity,price,sku,badge)).join('');
+    note = 'الماس برای تزئینات و میان‌بُرهای اختیاری استفاده می‌شود؛ پیشرفت اصلی بازی بدون پرداخت هم در دسترس است.';
   } else if (tab === 'coins') {
     const packs = [
-      ['بسته تومان','۱٬۰۰۰٬۰۰۰ تومان · قیمت ۱۹٬۰۰۰ تومان','coin-0',''],['بسته اقتصادی','۲٬۵۰۰٬۰۰۰ تومان · ۵٪ تخفیف · قیمت ۴۵٬۰۰۰ تومان','coin-1',''],['صندوق تومان','۶٬۰۰۰٬۰۰۰ تومان · ۱۴٪ تخفیف · قیمت ۱۰۰٬۰۰۰ تومان','coin-2','پرفروش‌ترین'],
-      ['گنجینه تومان','۱۵٬۰۰۰٬۰۰۰ تومان · ۲۰٪ تخفیف · قیمت ۲۳۰٬۰۰۰ تومان','coin-3',''],['خزانه غذامذا','۳۵٬۰۰۰٬۰۰۰ تومان · ۲۷٪ تخفیف · قیمت ۵۰۰٬۰۰۰ تومان','coin-4','بهترین ارزش'],['ثروت افسانه‌ای','۸۰٬۰۰۰٬۰۰۰ تومان · ۳۲٪ تخفیف · قیمت ۱٬۰۰۰٬۰۰۰ تومان','coin-5','']
+      ['بسته تومان','۱٬۰۰۰٬۰۰۰ تومان بازی','برای خرید مواد اولیه و ارتقای کافه.',19_000,'coin-0',''],
+      ['بسته اقتصادی','۲٬۵۰۰٬۰۰۰ تومان بازی','۵٪ تخفیف نسبت به بسته پایه.',45_000,'coin-1','۵٪ صرفه بیشتر'],
+      ['صندوق تومان','۶٬۰۰۰٬۰۰۰ تومان بازی','۱۴٪ تخفیف نسبت به بسته پایه.',100_000,'coin-2','پرفروش‌ترین'],
+      ['گنجینه تومان','۱۵٬۰۰۰٬۰۰۰ تومان بازی','۲۰٪ تخفیف نسبت به بسته پایه.',230_000,'coin-3','۲۰٪ صرفه بیشتر'],
+      ['خزانه غذامذا','۳۵٬۰۰۰٬۰۰۰ تومان بازی','۲۷٪ تخفیف نسبت به بسته پایه.',500_000,'coin-4','بهترین ارزش'],
+      ['ثروت افسانه‌ای','۸۰٬۰۰۰٬۰۰۰ تومان بازی','۳۲٪ تخفیف نسبت به بسته پایه.',1_000_000,'coin-5','۳۲٪ صرفه بیشتر'],
     ];
-    cards = packs.map(([title,amount,sku,badge],i) => paymentCard('coins',title,'تومان بازی برای خرید مواد و بازسازی کافه.',amount,sku,badge)).join('');
-    note = 'مبنای تبدیل پیشنهادی: حدود یک ساعت درآمد فعال بازی برابر با بسته پایه ۱٬۰۰۰٬۰۰۰ تومانی است. خریدها فعلاً غیرفعال‌اند و قیمت‌ها برای آماده‌سازی فروشگاه نمایش داده می‌شوند.';
+    cards = packs.map(([title,quantity,description,price,sku,badge]) => paymentCard('coins',title,description,quantity,price,sku,badge)).join('');
+    note = 'مبنای تبدیل پیشنهادی: حدود یک ساعت درآمد فعال بازی برابر با بسته پایه ۱٬۰۰۰٬۰۰۰ تومانی است. خرید واقعی هنوز غیرفعال است.';
   } else if (tab === 'keys') {
-    const keyPacks=[['یک کلید','۱ کلید شیشه‌ای · قیمت ۱۰٬۰۰۰ تومان','key-0',''],['بسته کوچک','۳ کلید شیشه‌ای · ۱۷٪ تخفیف · قیمت ۲۵٬۰۰۰ تومان','key-1',''],['بسته استاندارد','۵ کلید شیشه‌ای · ۲۰٪ تخفیف · قیمت ۴۰٬۰۰۰ تومان','key-2','پرفروش‌ترین'],['بسته بزرگ','۸ کلید شیشه‌ای · ۲۵٪ تخفیف · قیمت ۶۰٬۰۰۰ تومان','key-3',''],['گنجینه کلید','۱۳ کلید شیشه‌ای · ۳۱٪ تخفیف · قیمت ۹۰٬۰۰۰ تومان','key-4',''],['گنجینه ویژه','۲۰ کلید شیشه‌ای · ۳۵٪ تخفیف · قیمت ۱۳۰٬۰۰۰ تومان','key-5','بهترین ارزش']];
-    cards = keyPacks.map(([title,amount,sku,badge],i)=>paymentCard('key',title,'برای بازکردن صندوقچه و گرفتن محصول‌های کمیاب.',amount,sku,badge)).join('');
+    const keyPacks = [
+      ['یک کلید','۱ کلید شیشه‌ای','برای بازکردن یک صندوقچه ویژه.',10_000,'key-0',''],
+      ['بسته کوچک','۳ کلید شیشه‌ای','سه نوبت شانس برای دریافت آیتم کمیاب.',25_000,'key-1','۱۷٪ صرفه بیشتر'],
+      ['بسته استاندارد','۵ کلید شیشه‌ای','پنج نوبت بازکردن صندوقچه.',40_000,'key-2','پرفروش‌ترین'],
+      ['بسته بزرگ','۸ کلید شیشه‌ای','برای چند مرحله دریافت جایزه.',60_000,'key-3','۲۵٪ صرفه بیشتر'],
+      ['گنجینه کلید','۱۳ کلید شیشه‌ای','مناسب بازیکن‌های پیشرفته.',90_000,'key-4','۳۱٪ صرفه بیشتر'],
+      ['گنجینه ویژه','۲۰ کلید شیشه‌ای','بیشترین تعداد کلید در یک بسته.',130_000,'key-5','۳۵٪ صرفه بیشتر'],
+    ];
+    cards = keyPacks.map(([title,quantity,description,price,sku,badge]) => paymentCard('key',title,description,quantity,price,sku,badge)).join('');
     cards += `<div class="key-currency-section"><b>کلیدهای پایه با ارز داخل بازی</b><div class="shop-grid">${shopCard(['🗝️','کلید برنزی','صندوقچه چوبی؛ محصول‌های سطح پایین و میانی','۱۲۰٬۰۰۰ تومان','bronze_key'])}${shopCard(['🔑','کلید نقره‌ای','صندوقچه نقره‌ای؛ محصول‌های سطح میانی تا بالا','۵ الماس','silver_key'])}${shopCard(['💠','کلید شیشه‌ای','یک کلید برای صندوقچه لوکس','۱۸ الماس','glass_key'])}</div></div>`;
-    note = 'قیمت‌ها پیشنهادی‌اند؛ تا اتصال درگاه پرداخت، خرید واقعی انجام نمی‌شود.';
+    note = 'کلیدهای پایه با ارز داخل بازی هم قابل دریافت‌اند.';
   } else if (tab === 'pass') {
-    cards = `<article class="shop-card paid-product"><div class="shop-art"><img src="${shopArt('season')}" alt=""></div><b>گذر فصل ۲۸ روزه</b><small>پاداش‌های تزئینی و الماس در طول فصل.</small><div class="price">ویژه: ${moneyPhrase(80_000)}</div><button type="button" disabled>${state.season.premium ? 'مسیر ویژه فعال است' : 'به‌زودی'}</button></article><button class="secondary-btn full-btn" data-action="season">مشاهده مسیر و جوایز فصل</button>`;
-    note = 'مسیر رایگان فعاله؛ مسیر ویژه اختیاریه. قیمت پیشنهادی ۸۰٬۰۰۰ تومان؛ خریدش هنوز فعال نشده.';
+    cards = `<article class="shop-card paid-product"><div class="shop-art"><img src="${shopArt('season')}" alt="گذر فصل" loading="lazy" decoding="async"></div><b>گذر فصل ۲۸ روزه</b><small class="shop-description">پاداش‌های تزئینی و الماس در طول فصل.</small><div class="shop-quantity">مسیر رایگان برای همه فعال است.</div><div class="shop-price-row"><span>قیمت مسیر ویژه</span><strong class="money-phrase" dir="rtl">${formatCashHud(80_000)}&nbsp;تومان</strong></div><button type="button" disabled>${state.season.premium ? 'مسیر ویژه فعال است' : 'به‌زودی'}</button></article><button class="secondary-btn full-btn" data-action="season">مشاهده مسیر و جوایز فصل</button>`;
+    note = 'مسیر ویژه اختیاری است؛ خرید آن هنوز فعال نشده است.';
   } else if (tab === 'decor') {
     const cosmetics = [
       ['lantern','فانوس زرین','',8,3,'۳٪ تومان بیشتر از هر سفارش'],
       ['turquoise','نشان فیروزه‌ای','',12,6,'۵٪ تجربه بیشتر از هر سفارش'],
       ['seasonal','تاج گل بهاری','',16,10,'۲٪ تومان و ۱ تجربه بیشتر در هر سفارش'],
     ];
-    cards = cosmetics.map(([asset,title,symbol,cost,unlockLevel,perk]) => { const owned = state.cosmetics.unlocked.includes(asset); const active = state.cosmetics.active === asset; const unlocked = owned || state.level >= unlockLevel; return `<article class="shop-card jewelry-card ${active ? 'jewelry-active' : ''} ${!unlocked ? 'jewelry-locked' : ''}"><div class="jewelry-emblem jewelry-${asset}"><img src="${shopArt(asset === 'lantern' ? 'lantern' : asset === 'turquoise' ? 'crystal' : 'season')}" alt=""></div><b>${title}</b><small>${perk}</small><div class="price">💎 ${formatFa(cost)} الماس</div><button data-action="${owned ? 'activate-cosmetic' : 'buy-cosmetic'}" data-cosmetic="${asset}" ${active || !unlocked ? 'disabled' : ''}>${active ? 'فعال است ✓' : owned ? 'فعال‌سازی' : unlocked ? 'دریافت و فعال‌سازی' : `باز می‌شود در سطح ${formatFa(unlockLevel)}`}</button></article>`; }).join('');
-    note = 'هر زینت یک امتیاز کوچک می‌ده. زینت‌ها با الماس داخل بازی باز می‌شن و هر زمان بخوای می‌تونی عوضشون کنی.';
+    cards = cosmetics.map(([asset,title,symbol,cost,unlockLevel,perk]) => { const owned = state.cosmetics.unlocked.includes(asset); const active = state.cosmetics.active === asset; const unlocked = owned || state.level >= unlockLevel; return `<article class="shop-card jewelry-card ${active ? 'jewelry-active' : ''} ${!unlocked ? 'jewelry-locked' : ''}"><div class="jewelry-emblem jewelry-${asset}"><img src="${shopArt(asset === 'lantern' ? 'lantern' : asset === 'turquoise' ? 'crystal' : 'season')}" alt="${title}" loading="lazy" decoding="async"></div><b>${title}</b><small class="shop-description">${perk}</small><div class="shop-price-row"><span>هزینه دریافت</span><strong class="money-phrase" dir="rtl">💎 ${formatFa(cost)}&nbsp;الماس</strong></div><button data-action="${owned ? 'activate-cosmetic' : 'buy-cosmetic'}" data-cosmetic="${asset}" ${active || !unlocked ? 'disabled' : ''}>${active ? 'فعال است ✓' : owned ? 'فعال‌سازی' : unlocked ? 'دریافت و فعال‌سازی' : `باز می‌شود در سطح ${formatFa(unlockLevel)}`}</button></article>`; }).join('');
+    note = 'زینت‌ها با الماس داخل بازی باز می‌شوند و هر زمان بخواهی می‌توانی آن‌ها را عوض کنی.';
   }
-  openModal('فروشگاه غذامذا', `${shopTabs(tab)}<div class="shop-grid">${cards}</div><div class="shop-note store-note">${note ? `${note} ` : ''}خرید واقعی هنوز فعال نیست؛ همه سفارش‌ها و زنجیره‌های اصلی بدون پرداخت هم قابل تکمیل‌اند.</div>`, { action: 'shop' }); activeNav('shop');
+  openModal('فروشگاه غذامذا', `<div class="store-intro"><b>یک انتخاب برای پیشرفت راحت‌تر</b><span>بسته‌ها و امکانات را با نیاز کافه‌ات مقایسه کن.</span></div>${shopTabs(tab)}<div class="shop-grid">${cards}</div><div class="shop-note store-note">${note} خرید واقعی هنوز فعال نیست؛ هیچ پرداختی انجام نمی‌شود و همه زنجیره‌های اصلی بدون پرداخت هم قابل تکمیل‌اند.</div>`, { action: 'shop' });
+  activeNav('shop');
 }
 function grantDemoShopPack(pack) {
   state.testShop ||= { starter: false, purchases: [] };
@@ -593,7 +627,8 @@ function grantDemoShopPack(pack) {
   return { ok:true, label:gemMatch?'بسته الماس':coinMatch?'بسته تومان':'بسته کلید شیشه‌ای' };
 }
 function shopCard([art,title,description,price,sku]) {
-  return `<article class="shop-card"><div class="shop-art">${art}</div><b>${title}</b><small>${description}</small><div class="price">${compactTomanText(price)}</div><button data-action="buy" data-sku="${sku}">دریافت</button></article>`;
+  const safePrice = escapeHtml(price).replace(/\s+/g, '&nbsp;');
+  return `<article class="shop-card in-game-product"><div class="shop-art" aria-hidden="true">${art}</div><b>${title}</b><small class="shop-description">${description}</small><div class="shop-price-row"><span>هزینه دریافت</span><strong class="money-phrase" dir="rtl">${safePrice}</strong></div><button data-action="buy" data-sku="${sku}">دریافت</button></article>`;
 }
 function renderRegions() {
   const cards = REGIONS.map((region, index) => {
@@ -717,16 +752,94 @@ function renderMarket() {
   const body = `<p class="shop-note market-intro">مواد اولیه فقط برای ایستگاه‌های بازشده نمایش داده می‌شن. محصول پایه رو بخر یا رایگان از ایستگاه بگیر و روی تخته ادغام کن.</p><div class="shop-grid market-grid">${cards}</div>`;
   openModal('بازار مواد اولیه', body, { action: 'market' });
 }
+function renderAutoDeliveryPreview() {
+  if (!state.settings.autoDelivery) { toast('تحویل خودکار از تنظیمات غیرفعال شده است.'); return; }
+  const quote = getAutoDeliveryQuote(state);
+  if (!quote.ok) { toast(quote.reason === 'orders' ? 'سفارشی برای تحویل وجود ندارد.' : 'با موجودی فعلی، سفارش کاملی قابل تحویل نیست.'); return; }
+  pendingAutoDeliveryOrderIds = [...quote.orderIds];
+  const selected = quote.orderIds.map((id) => state.orders.find((order) => order.id === id)).filter(Boolean);
+  const list = selected.map((order) => { const reward = quote.orderRewards?.find((row) => row.id === order.id)?.coins ?? order.reward?.coins ?? 0; return `<div class="auto-delivery-order"><span>✓</span><div><b>${escapeHtml(order.npc?.name || 'مشتری')}</b><small>${escapeHtml(order.npc?.line || 'سفارش آماده تحویل')}</small></div><strong>${moneyPhrase(reward)}</strong></div>`; }).join('');
+  const enoughFunds = quote.affordable;
+  const body = `<div class="auto-delivery-intro"><span>⚡</span><div><b>تحویل سریع سفارش‌های آماده</b><p>فقط سفارش‌هایی انتخاب شده‌اند که تمام آیتم‌هایشان همین حالا در تخته یا انبار موجود است؛ هیچ سفارش ناقصی تحویل نمی‌شود.</p></div></div><div class="auto-delivery-orders">${list}</div><div class="auto-delivery-summary"><div><span>سفارش‌های قابل تحویل</span><b>${formatFa(quote.orderCount)} سفارش</b></div><div><span>پاداش سفارش‌ها</span><b>${moneyPhrase(quote.grossCoins)}</b></div><div><span>هزینه خدمت (۱۲٪؛ حداقل ۵ هزار، سقف ۲۰٪)</span><b>${moneyPhrase(quote.feeCoins)}</b></div><div class="auto-delivery-net"><span>دریافتی خالص پس از هزینه</span><b>${moneyPhrase(quote.netCoins)}</b></div></div>${!enoughFunds ? `<p class="auto-delivery-warning">برای استفاده از این امکان ${moneyPhrase(quote.feeCoins)} لازم داری؛ موجودی فعلی کافی نیست.</p>` : '<p class="auto-delivery-hint">با تأیید، آیتم‌های لازم از تخته و انبار کم می‌شوند و پاداش و تجربه عادی سفارش‌ها را می‌گیری.</p>'}`;
+  openModal('تحویل خودکار سفارش‌ها', body, { action: 'auto-delivery', footer: `<button class="secondary-btn" data-action="close">انصراف</button><button class="primary-btn" data-action="auto-delivery-confirm" ${enoughFunds ? '' : 'disabled'}>تأیید و تحویل ${formatFa(quote.orderCount)} سفارش</button>` });
+}
+function confirmAutoDelivery() {
+  if (!state.settings.autoDelivery) { toast('تحویل خودکار غیرفعال است.'); closeModal(); return; }
+  const result = autoFulfillOrders(state, pendingAutoDeliveryOrderIds);
+  pendingAutoDeliveryOrderIds = [];
+  if (!result.ok) {
+    closeModal(); render();
+    toast(result.reason === 'funds' ? 'برای پرداخت هزینه خدمت، تومان کافی نیست.' : 'موجودی یا سفارش‌ها تغییر کرده‌اند؛ دوباره بررسی کن.');
+    return;
+  }
+  const count = result.deliveries.length;
+  const levelUps = result.deliveries.flatMap((delivery) => delivery.levelUps || []);
+  const totalGross = result.quote.grossCoins;
+  closeModal(); render(); renderOrders();
+  playTone('order');
+  toast(`${formatFa(count)} سفارش خودکار تحویل شد؛ هزینه ${formatCashHud(result.feePaid)} تومان و دریافتی خالص ${formatCashHud(result.quote.netCoins)} تومان بود.`, 'gold');
+  if (levelUps.length) showLevelUps(levelUps);
+}
+
+function leaderboardPrizePreview(period) {
+  const prizes = {
+    daily: [
+      ['🥇','۱۲ الماس · ۶۰ هزار تومان · ۱ کلید برنزی'],
+      ['🥈','۸ الماس · ۴۵ هزار تومان'],
+      ['🥉','۵ الماس · ۳۰ هزار تومان'],
+      ['۴','۳ الماس · ۲۰ هزار تومان'],
+      ['۵','۲ الماس · ۱۰ هزار تومان'],
+    ],
+    weekly: [
+      ['🥇','۴۰ الماس · ۱۸۰ هزار تومان · ۱ کلید نقره‌ای'],
+      ['🥈','۲۸ الماس · ۱۴۰ هزار تومان'],
+      ['🥉','۱۸ الماس · ۱۰۰ هزار تومان'],
+      ['۴','۱۲ الماس · ۷۰ هزار تومان'],
+      ['۵','۸ الماس · ۵۰ هزار تومان'],
+    ],
+    monthly: [
+      ['🥇','۱۰۰ الماس · ۵۰۰ هزار تومان · ۱ کلید شیشه‌ای'],
+      ['🥈','۷۰ الماس · ۳۵۰ هزار تومان · ۱ کلید نقره‌ای'],
+      ['🥉','۴۵ الماس · ۲۵۰ هزار تومان'],
+      ['۴','۳۰ الماس · ۱۷۵ هزار تومان'],
+      ['۵','۲۰ الماس · ۱۰۰ هزار تومان'],
+    ],
+  };
+  return prizes[period] || prizes.daily;
+}
+function startLeaderboardCountdown(endsAt) {
+  if (leaderboardCountdownTimer) clearInterval(leaderboardCountdownTimer);
+  const node = $('#leaderboard-countdown-value');
+  const label = $('#leaderboard-countdown-label');
+  const end = Date.parse(endsAt || '');
+  if (!node || !Number.isFinite(end)) return;
+  const update = () => {
+    if (currentModal !== 'leaderboard') { clearInterval(leaderboardCountdownTimer); leaderboardCountdownTimer = null; return; }
+    const remaining = Math.max(0, end - (Date.now() + leaderboardServerOffsetMs));
+    const total = Math.floor(remaining / 1000);
+    const days = Math.floor(total / 86400);
+    const hours = Math.floor((total % 86400) / 3600);
+    const minutes = Math.floor((total % 3600) / 60);
+    const seconds = total % 60;
+    node.textContent = days > 0 ? `${formatFa(days)} روز · ${formatFa(hours)}:${formatFa(String(minutes).padStart(2,'0'))}:${formatFa(String(seconds).padStart(2,'0'))}` : `${formatFa(String(hours).padStart(2,'0'))}:${formatFa(String(minutes).padStart(2,'0'))}:${formatFa(String(seconds).padStart(2,'0'))}`;
+    if (label) label.textContent = remaining > 0 ? 'زمان باقی‌مانده تا پایان این دوره' : 'این دوره به پایان رسیده؛ جدول دوره بعد به‌زودی به‌روز می‌شود.';
+  };
+  update();
+  leaderboardCountdownTimer = setInterval(update, 1000);
+}
 function renderLeaderboard(period = leaderboardPeriod) {
-  leaderboardPeriod = ['daily', 'weekly', 'yearly'].includes(period) ? period : 'daily';
-  const periodLabels = { daily: 'امروز', weekly: 'این هفته', yearly: 'امسال' };
+  leaderboardPeriod = ['daily', 'weekly', 'monthly'].includes(period) ? period : 'daily';
+  const periodLabels = { daily: 'روزانه', weekly: 'هفتگی', monthly: 'ماهانه' };
   const tabs = `<div class="leaderboard-tabs">${Object.entries(periodLabels).map(([key, label]) => `<button class="tab-btn ${leaderboardPeriod === key ? 'active' : ''}" data-action="leaderboard-period" data-period="${key}">${label}</button>`).join('')}</div>`;
   const identity = state.profile?.handle ? `<div class="leaderboard-identity"><span>شناسه تو</span><b>@${escapeHtml(state.profile.handle)}</b><small>${state.profile.handleVerified ? 'به سرور متصل است' : 'شناسه محلی؛ هنوز در جدول آنلاین ثبت نشده'}</small></div>` : '';
   const onlineReady = isOnlineConfigured() && Boolean(state.profile?.handleVerified);
+  const clock = `<div class="leaderboard-countdown"><span>⏱</span><div><small id="leaderboard-countdown-label">${onlineReady ? 'زمان باقی‌مانده تا پایان این دوره' : 'شمارش‌معکوس دقیق پس از اتصال به سرور فعال می‌شود.'}</small><b id="leaderboard-countdown-value">${onlineReady ? 'در حال دریافت…' : '—'}</b></div></div>`;
+  const prizeRows = leaderboardPrizePreview(leaderboardPeriod).map(([rank,prize]) => `<div class="leaderboard-prize-row"><b>${rank}</b><span>${prize}</span></div>`).join('');
+  const prizes = `<section class="leaderboard-prizes"><b>جوایز پنج رتبه اول ${periodLabels[leaderboardPeriod]}</b>${prizeRows}<small>جوایز پیشنهادی‌اند؛ پرداخت خودکار آن‌ها پس از راه‌اندازی کامل سرور و اعتبارسنجی امتیازها فعال می‌شود.</small></section>`;
   const initial = onlineReady
     ? '<div id="leaderboard-content" class="leaderboard-content"><div class="leaderboard-loading">در حال دریافت رتبه‌های غذامذا…</div></div>'
-    : `<div class="leaderboard-empty"><span class="leaderboard-empty-icon">🏆</span><b>${isOnlineConfigured() ? 'اول شناسه‌ات رو ثبت کن' : 'جدول آنلاین هنوز فعال نشده'}</b><p>${isOnlineConfigured() ? 'برای ورود به جدول برترین‌ها، یک شناسه یکتا از تنظیمات انتخاب و ثبت کن.' : 'صفحه و زیرساخت جدول آماده است؛ برای نمایش رتبه‌های واقعی باید پروژه سرور آنلاین و کلید عمومی آن تنظیم شود.'}</p><button class="primary-btn full-btn" data-action="${isOnlineConfigured() ? 'player-handle-edit' : 'online-setup'}">${isOnlineConfigured() ? 'ثبت شناسه بازیکن' : 'راهنمای اتصال سرور'}</button></div>`;
-  openModal('🏆 برترین‌های غذامذا', `${tabs}${identity}${initial}<p class="leaderboard-note">امتیاز از سفارش، ادغام، پیشرفت سطح و درآمد بازی به دست می‌آید؛ خرید فروشگاه امتیاز نمی‌دهد. تا وقتی اعتبارسنجی اصلی بازی سمت سرور نباشد، این جدول برای رقابت دوستانه است و ضدتقلب قطعی محسوب نمی‌شود.</p>`, { action: 'leaderboard' });
+    : `<div class="leaderboard-empty"><span class="leaderboard-empty-icon">🏆</span><b>${isOnlineConfigured() ? 'اول شناسه‌ات رو ثبت کن' : 'جدول آنلاین هنوز فعال نشده'}</b><p>${isOnlineConfigured() ? 'برای ورود به جدول برترین‌ها، یک شناسه یکتا از تنظیمات انتخاب و ثبت کن.' : 'رابط و کد اتصال آماده‌اند؛ برای رتبه‌های زنده باید پروژه سرور ساخته، تنظیم و منتشر شود.'}</p><button class="primary-btn full-btn" data-action="${isOnlineConfigured() ? 'player-handle-edit' : 'online-setup'}">${isOnlineConfigured() ? 'ثبت شناسه بازیکن' : 'راهنمای اتصال سرور'}</button></div>`;
+  openModal('🏆 برترین‌های غذامذا', `${tabs}${identity}${clock}${prizes}${initial}<p class="leaderboard-note">امتیاز فعلی از سفارش، ادغام، پیشرفت سطح و درآمد بازی محاسبه می‌شود؛ خرید فروشگاه امتیاز رتبه‌بندی نمی‌دهد. تا وقتی رویدادهای اصلی بازی کاملاً سمت سرور اعتبارسنجی نشوند، این جدول برای رقابت دوستانه است و ضدتقلب قطعی محسوب نمی‌شود.</p>`, { action: 'leaderboard' });
   if (onlineReady) {
     syncPlayerProgress({ displayName: playerName() || 'بازیکن غذامذا', stats: currentOnlineStats() })
       .then(() => loadLeaderboard(leaderboardPeriod))
@@ -740,23 +853,20 @@ function renderLeaderboard(period = leaderboardPeriod) {
         throw error;
       })
       .then((result) => {
-      if (!result || currentModal !== 'leaderboard' || leaderboardPeriod !== period) return;
-      const content = $('#leaderboard-content');
-      if (!content) return;
-      const rows = Array.isArray(result.rows) ? result.rows : [];
-      content.innerHTML = rows.length ? `<div class="leaderboard-list">${rows.map((row) => `<article class="leaderboard-row ${row.rank <= 3 ? `rank-${row.rank}` : ''}"><span class="leaderboard-rank">${row.rank === 1 ? '🥇' : row.rank === 2 ? '🥈' : row.rank === 3 ? '🥉' : formatFa(row.rank)}</span><span class="leaderboard-player"><b>${escapeHtml(row.displayName || 'بازیکن غذامذا')}</b><small>@${escapeHtml(row.handle)} · سطح ${formatFa(row.level || 1)}</small></span><span class="leaderboard-score"><b>${formatFa(row.points || 0)}</b><small>امتیاز</small><small>${formatFa(row.orders || 0)} سفارش</small><small>${moneyPhrase(row.coins || 0)} درآمد</small></span></article>`).join('')}</div>` : `<div class="leaderboard-empty"><span class="leaderboard-empty-icon">🌱</span><b>هنوز رتبه‌ای ثبت نشده</b><p>با تکمیل سفارش‌ها و ادغام مواد، اولین امتیاز این دوره رو ثبت کن.</p></div>`;
-    }).catch((error) => {
-      if (currentModal !== 'leaderboard') return;
-      const content = $('#leaderboard-content');
-      if (content) content.innerHTML = `<div class="leaderboard-empty"><b>دریافت جدول انجام نشد</b><p>${escapeHtml(error?.message || 'اتصال به سرور برقرار نشد.')}</p><button class="secondary-btn full-btn" data-action="leaderboard-period" data-period="${leaderboardPeriod}">تلاش دوباره</button></div>`;
-    });
+        if (!result || currentModal !== 'leaderboard' || leaderboardPeriod !== period) return;
+        const content = $('#leaderboard-content');
+        if (!content) return;
+        if (result.serverNow) leaderboardServerOffsetMs = Date.parse(result.serverNow) - Date.now();
+        if (result.dailyEndsAt || result.periodEndsAt) startLeaderboardCountdown(result.periodEndsAt);
+        const rows = Array.isArray(result.rows) ? result.rows : [];
+        content.innerHTML = rows.length ? `<div class="leaderboard-list">${rows.map((row) => `<article class="leaderboard-row ${row.rank <= 3 ? `rank-${row.rank}` : ''}"><span class="leaderboard-rank">${row.rank === 1 ? '🥇' : row.rank === 2 ? '🥈' : row.rank === 3 ? '🥉' : formatFa(row.rank)}</span><span class="leaderboard-player"><b>${escapeHtml(row.displayName || 'بازیکن غذامذا')}</b><small>@${escapeHtml(row.handle)} · سطح ${formatFa(row.level || 1)}</small></span><span class="leaderboard-score"><b>${formatFa(row.points || 0)}</b><small>امتیاز</small><small>${formatFa(row.orders || 0)} سفارش</small></span></article>`).join('')}</div>` : `<div class="leaderboard-empty"><span class="leaderboard-empty-icon">🌱</span><b>هنوز رتبه‌ای ثبت نشده</b><p>با تکمیل سفارش‌ها و ادغام مواد، اولین امتیاز این دوره رو ثبت کن.</p></div>`;
+      })
+      .catch((error) => {
+        const content = $('#leaderboard-content');
+        if (content) content.innerHTML = `<div class="leaderboard-empty"><b>دریافت جدول انجام نشد</b><p>${escapeHtml(error?.message || 'اتصال به سرور برقرار نشد.')}</p><button class="secondary-btn full-btn" data-action="leaderboard-period" data-period="${leaderboardPeriod}">تلاش دوباره</button></div>`;
+      });
   }
 }
-function renderOnlineSetup() {
-  const body = `<div class="help-list online-setup-copy"><p class="help-intro">برای شناسه‌های واقعاً یکتا، ذخیره رتبه‌ها و نمایش جدول بین همه بازیکن‌ها، سرور آنلاین باید راه‌اندازی شود.</p><div class="mission-requirement"><span>پیشنهاد فنی</span><b>Supabase + Edge Function</b></div><p>۱) در Supabase یک پروژه بساز و ورود ناشناس (Anonymous Sign-ins) را فعال کن.</p><p>۲) فایل SQL داخل پوشه <b>supabase/migrations</b> را روی دیتابیس اجرا کن و تابع <b>ghazamaza-api</b> را Deploy کن.</p><p>۳) نشانی پروژه و کلید عمومی Publishable/Anon را در <b>GHAZAMAZA_ONLINE_CONFIG</b> در فایل index.html قرار بده.</p><p>۴) کلید محرمانه سرور را فقط در Secrets/Environment پروژه Supabase تنظیم کن؛ هرگز آن را داخل فایل بازی یا GitHub قرار نده.</p><p class="mission-tip">تا قبل از انجام این مراحل، بازی کاملاً آفلاین کار می‌کند و شناسه‌ها با برچسب «تأییدنشده» نمایش داده می‌شوند؛ هیچ جدول آنلاین ساختگی نشان داده نمی‌شود.</p><button class="secondary-btn full-btn" data-action="close">متوجه شدم</button></div>`;
-  openModal('آماده‌سازی سرویس آنلاین', body, { action: 'online-setup' });
-}
-
 function renderSettings() {
   const body = `<div class="settings-list">
     <div class="setting-row theme-setting"><span><b>پوسته</b></span><div class="theme-switch"><button data-action="set-theme" data-theme="light" class="${state.settings.theme === 'light' ? 'active' : ''}">روشن</button><button data-action="set-theme" data-theme="dark" class="${state.settings.theme === 'dark' ? 'active' : ''}">تاریک</button></div></div>
@@ -764,6 +874,7 @@ function renderSettings() {
     <label class="setting-row"><span>جلوه‌های صوتی</span><input type="range" min="0" max="100" value="${state.settings.sfx}" data-setting="sfx"></label>
     <label class="setting-row"><span>بی‌صدا کردن بازی</span><input type="checkbox" data-setting="silent" ${state.settings.silent ? 'checked' : ''}></label>
     <label class="setting-row"><span>اعلان‌ها</span><input type="checkbox" data-setting="notifications" ${state.settings.notifications ? 'checked' : ''}></label>
+    <label class="setting-row"><span>فعال‌بودن تحویل خودکار سفارش‌ها</span><input type="checkbox" data-setting="autoDelivery" ${state.settings.autoDelivery ? 'checked' : ''}></label>
     <button class="secondary-btn full-btn" data-action="player-name-edit">تغییر نام بازیکن</button><button class="secondary-btn full-btn" data-action="player-handle-edit">تغییر شناسه بازیکن · @${escapeHtml(state.profile?.handle || 'ثبت‌نشده')}</button><button class="secondary-btn full-btn" data-action="leaderboard">🏆 جدول برترین‌ها</button><small class="settings-online-status">${isOnlineConfigured() ? (state.profile?.handleVerified ? 'سرویس آنلاین پیکربندی شده' : 'سرویس آماده است؛ شناسه را ثبت کن') : 'بازی در حالت آفلاین؛ اتصال سرور هنوز انجام نشده'}</small>${isOnlineConfigured() && state.profile?.handleVerified ? '<button class="secondary-btn full-btn danger-btn" data-action="delete-online-account">حذف شناسه و اطلاعات آنلاین</button>' : ''}<button class="secondary-btn full-btn" data-action="tutorial-restart">🎓 آموزش دوباره</button>
     <button class="secondary-btn full-btn" data-action="preview-audio">پخش نمونه صداها</button>
     <button class="secondary-btn full-btn" data-action="restore">بازیابی خریدها</button>
@@ -946,6 +1057,8 @@ function runAction(action, target) {
     case 'orders': renderOrders(); break;
     case 'leaderboard': renderLeaderboard(); break;
     case 'leaderboard-period': renderLeaderboard(target.dataset.period); break;
+    case 'auto-delivery-preview': renderAutoDeliveryPreview(); break;
+    case 'auto-delivery-confirm': confirmAutoDelivery(); break;
     case 'online-setup': renderOnlineSetup(); break;
     case 'mission': renderMission(); break;
     case 'regions': renderRegions(); break;
