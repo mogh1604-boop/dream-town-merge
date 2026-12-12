@@ -117,15 +117,17 @@ test('profile has ten matching character portraits and can switch between them',
   assert.match(nodes.get('#overlay-root').innerHTML, /elder-woman\.webp/);
 });
 
-test('settings expose separate terms and privacy pages with publisher placeholders', () => {
+test('settings expose concise release-ready terms and privacy pages without publisher placeholders', () => {
   clickAction('settings');
   assert.match(nodes.get('#overlay-root').innerHTML, /قوانین استفاده از غذامذا/);
   assert.match(nodes.get('#overlay-root').innerHTML, /سیاست حفظ حریم خصوصی/);
   clickAction('terms');
-  assert.match(nodes.get('#overlay-root').innerHTML, /نام شخص یا شخصیت حقوقی مالک بازی تکمیل شود/);
+  assert.match(nodes.get('#overlay-root').innerHTML, /رقابت منصفانه/);
+  assert.doesNotMatch(nodes.get('#overlay-root').innerHTML, /تکمیل شود|ایمیل یا نشانی پشتیبانی/);
   clickAction('privacy');
-  assert.match(nodes.get('#overlay-root').innerHTML, /تصویر پروفایل و گالری/);
-  assert.match(nodes.get('#overlay-root').innerHTML, /حساب کاربری و همگام‌سازی ابری در این نسخه فعال نیست/);
+  assert.match(nodes.get('#overlay-root').innerHTML, /شناسه و رتبه‌بندی آنلاین/);
+  assert.match(nodes.get('#overlay-root').innerHTML, /تصویر انتخابی/);
+  assert.doesNotMatch(nodes.get('#overlay-root').innerHTML, /تکمیل شود|نام شخص یا شخصیت حقوقی/);
 });
 
 test('غذامذا tutorial explains café orders and preparation stations', () => {
@@ -203,10 +205,11 @@ test('item encyclopedia explains merge recipes and tracks discovered items', () 
   assert.match(panel, /دانشنامه محصول‌ها/);
   assert.match(panel, /۲ × دانه قهوه برشته/);
   assert.match(panel, /کشف‌شده/);
-  assert.match(panel, /هنوز کشف نشده/);
+  assert.match(panel, /قابل ساخت/);
+  assert.doesNotMatch(panel, /محصول ناشناخته|❔/);
   assert.match(panel, /قهوه و اسپرسو/);
   assert.match(panel, /بار شیک و نوشیدنی سرد/);
-  assert.match(panel, /قفل تا سطح/);
+  assert.match(panel, /باز می‌شود در سطح/);
 });
 
 test('store keeps paid options unavailable until billing is integrated and preserves real in-game purchases', () => {
@@ -426,8 +429,8 @@ test('Android app uses immersive full-screen and PWA requests fullscreen display
   assert.match(androidManifest, /android:windowSoftInputMode="adjustResize"/);
   assert.match(java, /onWindowFocusChanged/);
   assert.equal(manifest.display, 'fullscreen');
-  assert.match(gradle, /versionCode 18/);
-  assert.match(gradle, /versionName '2\.2\.0'/);
+  assert.match(gradle, /versionCode 19/);
+  assert.match(gradle, /versionName '2\.3\.0'/);
   assert.match(gradle, /applicationId 'com\.dreamtown\.merge'/);
   assert.match(androidManifest, /android:label="غذامذا"/);
 });
@@ -522,10 +525,83 @@ test('region cards and build view use separate Iranian scene artwork per region'
 });
 
 
-test('offline cache is versioned for 2.2.0 custom items and region artwork', () => {
+test('offline cache is versioned for 2.3.0 online adapter, product art and region artwork', () => {
   const sw = readFileSync(join(root, 'sw.js'), 'utf8');
-  assert.match(sw, /ghazamaza-full-v22/);
+  assert.match(sw, /ghazamaza-full-v23/);
   assert.match(sw, /iranian-cafe-home\.webp/);
   assert.match(sw, /\$\{x\}-scene\.webp/);
   assert.match(sw, /assets\/items\/custom/);
+});
+
+
+test('tutorial has a backward step control and disables it at the first page', () => {
+  const app = readFileSync(join(root, 'app.mjs'), 'utf8');
+  assert.match(app, /data-action=\"tutorial-back\"/);
+  assert.match(app, /case 'tutorial-back'/);
+  assert.match(app, /state\.tutorial\.step === 0 \? 'disabled'/);
+});
+
+test('encyclopedia always shows each product name and semantic artwork instead of unknown placeholders', () => {
+  const app = readFileSync(join(root, 'app.mjs'), 'utf8');
+  const block = app.slice(app.indexOf('function renderEncyclopedia'), app.indexOf('function renderWarehouse'));
+  assert.match(block, /itemPicture\(\{chain:key, level:index \+ 1\}, 'encyclopedia-art'\)/);
+  assert.match(block, /<b>\$\{name\}<\/b>/);
+  assert.doesNotMatch(block, /محصول ناشناخته|❔/);
+});
+
+test('leaderboard UI and optional Supabase backend are wired without pretending offline scores are online', () => {
+  const app = readFileSync(join(root, 'app.mjs'), 'utf8');
+  const html = readFileSync(join(root, 'index.html'), 'utf8');
+  const sw = readFileSync(join(root, 'sw.js'), 'utf8');
+  assert.match(html, /data-action=\"leaderboard\"/);
+  assert.match(html, /GHAZAMAZA_ONLINE_CONFIG/);
+  assert.match(app, /daily: 'امروز', weekly: 'این هفته', yearly: 'امسال'/);
+  assert.match(app, /شناسه محلی؛ هنوز در جدول آنلاین ثبت نشده/);
+  assert.match(app, /ضدتقلب قطعی محسوب نمی‌شود/);
+  assert.match(sw, /'\.\/online\.mjs'/);
+  assert.ok(existsSync(join(root, 'supabase/migrations/202612120001_ghazamaza_online.sql')));
+  assert.ok(existsSync(join(root, 'supabase/functions/ghazamaza-api/index.ts')));
+});
+
+test('player identifiers are checked online when configured and editable from settings/profile', () => {
+  const app = readFileSync(join(root, 'app.mjs'), 'utf8');
+  const online = readFileSync(join(root, 'online.mjs'), 'utf8');
+  assert.match(app, /player-handle-input/);
+  assert.match(app, /data-action=\"player-handle-edit\"/);
+  assert.match(app, /checkPlayerHandle\(handle\)/);
+  assert.match(online, /isValidPlayerHandle/);
+  assert.match(online, /claimPlayerHandle/);
+});
+
+
+test('leaderboard has honest offline state when no backend configuration is present', () => {
+  clickAction('leaderboard');
+  const panel = nodes.get('#overlay-root').innerHTML;
+  assert.match(panel, /برترین‌های غذامذا/);
+  assert.match(panel, /جدول آنلاین هنوز فعال نشده/);
+  assert.match(panel, /راهنمای اتصال سرور/);
+  assert.match(panel, /امروز/);
+  assert.match(panel, /این هفته/);
+  assert.match(panel, /امسال/);
+});
+
+
+test('Android asset sync ships the online module beside app.js', () => {
+  const script = readFileSync(join(root, 'scripts/sync-android-assets.sh'), 'utf8');
+  const app = readFileSync(join(root, 'app.mjs'), 'utf8');
+  assert.match(app, /from '\.\/online\.mjs'/);
+  assert.match(script, /cp "\$ROOT\/online\.mjs" "\$DEST\/online\.js"/);
+  assert.match(script, /online\.mjs.*online\.js/);
+});
+
+test('online identity deletion is server-side and preserves local game progress', () => {
+  const app = readFileSync(join(root, 'app.mjs'), 'utf8');
+  const onlineApi = readFileSync(join(root, 'online.mjs'), 'utf8');
+  const edge = readFileSync(join(root, 'supabase/functions/ghazamaza-api/index.ts'), 'utf8');
+  const sql = readFileSync(join(root, 'supabase/migrations/202612120001_ghazamaza_online.sql'), 'utf8');
+  assert.match(app, /data-action="delete-online-account"/);
+  assert.match(app, /state\.profile\.handle = ''/);
+  assert.match(onlineApi, /invoke\('delete-account'\)/);
+  assert.match(edge, /admin\.auth\.admin\.deleteUser\(userId\)/);
+  assert.match(sql, /on delete cascade/i);
 });

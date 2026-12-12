@@ -6,6 +6,7 @@ import {
   claimAchievement, sortBoard, xpToNext, boardSpace, formatFa, formatDuration, baseItemPrice,
   purchaseCosmetic, getSeasonProgress, claimSeasonReward, getSeasonalEvent, claimEventReward,
 } from './game.mjs';
+import { isOnlineConfigured, cleanPlayerHandle, isValidPlayerHandle, checkPlayerHandle, claimPlayerHandle, changePlayerHandle, syncPlayerProgress, loadLeaderboard, deleteOnlinePlayerAccount } from './online.mjs';
 
 const SAVE_KEY = 'dreamtown-merge-save-v2';
 const LEGACY_SAVE_KEY = 'dreamtown-merge-save-v1';
@@ -32,6 +33,9 @@ let lastMergedCell = -1;
 let lastStoreNudgeAt = 0;
 let tutorialTarget = null;
 let tutorialCollapsed = false;
+let onlineSyncTimer = null;
+let onlineSyncBusy = false;
+let leaderboardPeriod = 'daily';
 
 function escapeHtml(value = '') {
   return String(value).replace(/[&<>"']/g, (char) => ({
@@ -47,22 +51,116 @@ function cleanPlayerName(value) {
 }
 function requestPlayerName(editing = false) {
   const current = playerName();
+  const handleField = editing ? '' : `<label class="identity-field"><span>شناسه بازیکن</span><input id="player-handle-input" class="player-name-input handle-input" type="text" maxlength="16" minlength="3" autocomplete="off" placeholder="مثلاً mohammad_23" value="${escapeHtml(state.profile?.handle || '')}" aria-label="شناسه بازیکن" inputmode="latin" autocapitalize="none" spellcheck="false"><small>۳ تا ۱۶ حرف انگلیسی، عدد یا زیرخط؛ ${isOnlineConfigured() ? 'آنلاین بررسی می‌شه.' : 'فعلاً روی این دستگاه ذخیره می‌شه و بعد از اتصال سرور یکتا می‌شه.'}</small><div id="handle-feedback" class="handle-feedback" aria-live="polite"></div></label>`;
   const body = `<div class="name-entry">
     <img src="assets/npcs/narges-happy.webp" alt="نرگس، مدیر غذامذا">
     <h3>${editing ? 'اسمت رو عوض کنیم؟' : 'سلام! من نرگسم، مدیر غذامذا ☕'}</h3>
-    <p>${editing ? 'اسم تازه‌ات رو بنویس تا از این به بعد با همون صدات کنم.' : 'قراره با هم یه کافه‌رستوران دوست‌داشتنی بسازیم؛ از سفارش قهوه و کیک تا غذاهای خوشمزه ایرانی. اول بگو دوست داری چی صدات کنم؟'}</p>
-    <input id="player-name-input" class="player-name-input" type="text" maxlength="18" autocomplete="given-name" placeholder="مثلاً محمد" value="${escapeHtml(current)}" aria-label="اسم بازیکن" inputmode="text" enterkeyhint="done" autocapitalize="words" spellcheck="false">
-    <small>اسمت فقط روی همین دستگاه ذخیره می‌شه.</small>
+    <p>${editing ? 'اسم تازه‌ات رو بنویس تا از این به بعد با همون صدات کنم.' : 'قراره با هم یه کافه‌رستوران ایرانی بسازیم؛ اول اسمت و شناسه بازیکنت رو انتخاب کن.'}</p>
+    <label class="identity-field"><span>نام بازیکن</span><input id="player-name-input" class="player-name-input" type="text" maxlength="18" autocomplete="given-name" placeholder="مثلاً محمد" value="${escapeHtml(current)}" aria-label="اسم بازیکن" inputmode="text" enterkeyhint="done" autocapitalize="words" spellcheck="false"></label>
+    ${handleField}
+    <small>پیشرفت بازی روی همین دستگاه ذخیره می‌شه؛ شناسه برای رتبه‌بندی آنلاین استفاده می‌شه.</small>
   </div>`;
   openModal(editing ? 'نام بازیکن' : 'آشنایی با هم', body, {
-    action: 'player-name',
-    hideClose: !editing,
-    lock: !editing,
-    footer: `<button class="primary-btn full-btn" data-action="save-player-name">${editing ? 'ذخیره اسم' : 'بزن بریم!'}</button>`,
+    action: 'player-name', hideClose: !editing, lock: !editing,
+    footer: `<button class="primary-btn full-btn" data-action="save-player-name">${editing ? 'ذخیره اسم' : 'ثبت و شروع بازی'}</button>`,
   });
   const input = $('#player-name-input');
   input?.focus?.();
   input?.setSelectionRange?.(input.value.length, input.value.length);
+}
+
+function requestPlayerHandle(editing = false) {
+  const body = `<div class="name-entry handle-entry"><img src="assets/npcs/narges-happy.webp" alt="نرگس، مدیر غذامذا"><h3>${editing ? 'شناسه تازه انتخاب کن' : 'برای کافه‌ات شناسه بساز'}</h3><p>شناسه‌ات در جدول برترین‌ها نمایش داده می‌شه؛ از نام و اطلاعات خصوصی استفاده نکن.</p><label class="identity-field"><span>شناسه بازیکن</span><input id="player-handle-input" class="player-name-input handle-input" type="text" minlength="3" maxlength="16" autocomplete="off" placeholder="مثلاً ghazamaza_23" value="${escapeHtml(state.profile?.handle || '')}" aria-label="شناسه بازیکن" inputmode="latin" autocapitalize="none" spellcheck="false"><small>۳ تا ۱۶ حرف انگلیسی، عدد یا زیرخط.</small><div id="handle-feedback" class="handle-feedback" aria-live="polite"></div></label><small>${isOnlineConfigured() ? 'قبل از ثبت، موجودبودن شناسه در سرور بررسی می‌شه.' : 'اتصال سرور هنوز انجام نشده؛ شناسه فعلاً محلی و تأییدنشده است.'}</small></div>`;
+  openModal('شناسه بازیکن', body, { action: 'player-handle', hideClose: !editing, lock: !editing, footer: `<button class="primary-btn full-btn" data-action="save-player-handle">${editing ? 'بررسی و ذخیره شناسه' : 'ثبت شناسه و ادامه'}</button>` });
+  $('#player-handle-input')?.focus?.();
+}
+
+function currentOnlineStats() {
+  return { level: state.level, ordersDone: state.ordersDone, merges: state.merges, totalCoinsEarned: state.stats?.totalCoinsEarned || 0 };
+}
+function queueOnlineSync() {
+  if (!state.profile?.handleVerified || !isOnlineConfigured() || !navigator.onLine || onlineSyncTimer || onlineSyncBusy) return;
+  onlineSyncTimer = setTimeout(async () => {
+    onlineSyncTimer = null;
+    onlineSyncBusy = true;
+    try { await syncPlayerProgress({ displayName: playerName() || 'بازیکن غذامذا', stats: currentOnlineStats() }); }
+    catch (error) { console.warn('Online progress sync deferred:', error?.code || error?.message); }
+    finally { onlineSyncBusy = false; }
+  }, 5_000);
+}
+function showHandleFeedback(message, suggestions = []) {
+  const node = $('#handle-feedback');
+  if (!node) return;
+  node.innerHTML = `<span>${escapeHtml(message)}</span>${suggestions.length ? `<div class="handle-suggestions">${suggestions.slice(0, 3).map((value) => `<button type="button" class="handle-suggestion" data-action="use-handle-suggestion" data-handle="${escapeHtml(value)}">@${escapeHtml(value)}</button>`).join('')}</div>` : ''}`;
+}
+async function saveInitialIdentity(name, rawHandle) {
+  const handle = cleanPlayerHandle(rawHandle);
+  const button = $('#overlay-root [data-action="save-player-name"]');
+  if (!name) { toast('یه اسم کوتاه برام بنویس.'); $('#player-name-input')?.focus?.(); return; }
+  if (!isValidPlayerHandle(handle)) { showHandleFeedback('شناسه باید ۳ تا ۱۶ حرف انگلیسی، عدد یا زیرخط داشته باشه.'); $('#player-handle-input')?.focus?.(); return; }
+  if (button) { button.disabled = true; button.textContent = 'در حال بررسی شناسه…'; }
+  let verified = false;
+  if (isOnlineConfigured()) {
+    try {
+      const check = await checkPlayerHandle(handle);
+      if (!check.available) {
+        showHandleFeedback('این شناسه قبلاً گرفته شده؛ یکی از پیشنهادها رو انتخاب کن.', check.suggestions || []);
+        if (button) { button.disabled = false; button.textContent = 'بررسی و ثبت شناسه'; }
+        return;
+      }
+      await claimPlayerHandle({ handle, displayName: name, stats: currentOnlineStats() });
+      verified = true;
+    } catch (error) {
+      if (error?.code === 'handle-taken' || error?.code === '23505') {
+        showHandleFeedback('این شناسه هم‌زمان توسط بازیکن دیگری ثبت شد؛ یکی از پیشنهادها رو انتخاب کن.', error?.details?.suggestions || []);
+        if (button) { button.disabled = false; button.textContent = 'بررسی و ثبت شناسه'; }
+        return;
+      }
+      showHandleFeedback('ارتباط با سرور برقرار نشد؛ شناسه فعلاً محلی ذخیره می‌شه و بعداً می‌تونی دوباره ثبتش کنی.');
+    }
+  }
+  state.playerName = name;
+  state.profile.handle = handle;
+  state.profile.handleVerified = verified;
+  saveState(); closeModal(); renderTown();
+  toast(verified ? `شناسه @${handle} با موفقیت ثبت شد.` : `خوش اومدی ${name} جان! شناسه فعلاً روی همین دستگاه ذخیره شد.`, verified ? 'gold' : '');
+  continueAfterIdentity();
+}
+function continueAfterIdentity() {
+  if (!state.settings.notificationAsked && window.VillaShahrAndroid?.requestNotifications) {
+    setTimeout(() => openModal('خبرهای خوب غذامذا 🔔', '<div class="help-list"><p>دوست داری وقتی ایستگاه‌های آماده‌سازی محصولشون رو آماده کردن یا هدیه روزانه منتظرته، بهت خبر بدیم؟</p></div>', { action: 'notification-consent', footer: '<button class="secondary-btn" data-action="notifications-later">فعلاً نه</button><button class="primary-btn" data-action="notifications-enable">آره، خبرم کن</button>' }), 220);
+  } else if (!state.tutorial.completed && !state.tutorial.paused) setTimeout(() => startTutorial(false), 350);
+}
+async function savePlayerHandle() {
+  const handle = cleanPlayerHandle($('#player-handle-input')?.value);
+  const button = $('#overlay-root [data-action="save-player-handle"]');
+  if (!isValidPlayerHandle(handle)) { showHandleFeedback('شناسه باید ۳ تا ۱۶ حرف انگلیسی، عدد یا زیرخط داشته باشه.'); $('#player-handle-input')?.focus?.(); return; }
+  if (button) { button.disabled = true; button.textContent = 'در حال بررسی…'; }
+  let verified = false;
+  if (isOnlineConfigured()) {
+    try {
+      const checked = await checkPlayerHandle(handle);
+      if (!checked.available && handle !== state.profile?.handle) {
+        showHandleFeedback('این شناسه قبلاً انتخاب شده؛ یکی از گزینه‌های نزدیک رو بردار.', checked.suggestions || []);
+        if (button) { button.disabled = false; button.textContent = 'بررسی و ذخیره شناسه'; }
+        return;
+      }
+      if (state.profile?.handleVerified) await changePlayerHandle(handle);
+      else await claimPlayerHandle({ handle, displayName: playerName(), stats: currentOnlineStats() });
+      verified = true;
+    } catch (error) {
+      if (error?.code === 'handle-taken' || error?.status === 409) {
+        showHandleFeedback('این شناسه در دسترس نیست؛ یکی از پیشنهادها رو انتخاب کن.', error?.details?.suggestions || []);
+        if (button) { button.disabled = false; button.textContent = 'بررسی و ذخیره شناسه'; }
+        return;
+      }
+      showHandleFeedback('سرور در دسترس نیست؛ شناسه به‌صورت محلی ذخیره می‌شه و هنوز یکتا تأیید نشده.');
+    }
+  }
+  state.profile.handle = handle; state.profile.handleVerified = verified; saveState(); closeModal();
+  toast(verified ? `شناسه @${handle} ثبت شد.` : `شناسه @${handle} ذخیره شد؛ تأیید آنلاین بعداً انجام می‌شه.` , verified ? 'gold' : '');
+  renderHud();
+  if (!state.tutorial.completed && !state.tutorial.paused) setTimeout(() => startTutorial(false), 350);
 }
 const TUTORIAL_STEPS = [
   { target: '.topbar', title: 'سطح، درآمد و دارایی‌های کافه', text: 'سلام {name} جان! من نرگسم. این نوار بالای صفحه همیشه همراهته؛ سطح کافه، تومان و الماس‌هات رو از همین‌جا می‌بینی. هر سفارش موفق هم به درآمد و پیشرفت غذامذا کمک می‌کنه.', hint: 'هرچه سفارش‌های بیشتری آماده کنی، بخش‌های تازه‌ای از کافه باز می‌شن.' },
@@ -101,7 +199,7 @@ function renderTutorialStep() {
   }
   const progress = `${formatFa(state.tutorial.step + 1)} از ${formatFa(TUTORIAL_STEPS.length)}`;
   const body = `<div class="coach-card"><div class="coach-avatar"><img src="assets/npcs/narges-happy.webp" alt="نرگس، مدیر و راهنمای غذامذا"></div><div class="coach-copy"><span class="coach-kicker">راهنمای قدم‌به‌قدم · ${progress}</span><h3>${step.title}</h3><p>${personalize(step.text)}</p><small>${personalize(step.hint)}</small></div></div><div class="coach-progress"><i style="width:${((state.tutorial.step + 1) / TUTORIAL_STEPS.length) * 100}%"></i></div>`;
-  openModal('آموزش غذامذا', body, { action: 'tutorial', footer: `<button class="secondary-btn" data-action="tutorial-pause">بستن آموزش و ورود به بازی</button><button class="primary-btn" data-action="tutorial-next">${state.tutorial.step === TUTORIAL_STEPS.length - 1 ? 'پایان آموزش' : 'مرحله بعد'}</button>` });
+  openModal('آموزش غذامذا', body, { action: 'tutorial', footer: `<button class="secondary-btn tutorial-back" data-action="tutorial-back" ${state.tutorial.step === 0 ? 'disabled' : ''}><span aria-hidden="true">→</span> مرحله قبل</button><button class="primary-btn tutorial-next" data-action="tutorial-next">${state.tutorial.step === TUTORIAL_STEPS.length - 1 ? 'پایان آموزش' : 'مرحله بعد'} <span aria-hidden="true">←</span></button>` });
 }
 function startTutorial(force = false) { if (!playerName()) { requestPlayerName(false); return; } if (!force && (state.tutorial.completed || state.tutorial.paused)) return; if (force || !Number.isInteger(state.tutorial.step)) state.tutorial.step = 0; state.tutorial.paused = false; renderTutorialStep(); }
 
@@ -121,6 +219,7 @@ function loadState() {
 function saveState() {
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+    queueOnlineSync();
     return true;
   } catch (error) {
     console.warn('Save could not be written:', error);
@@ -519,12 +618,12 @@ function renderEncyclopedia() {
       const discovered = Array.isArray(state.discoveredItems) && state.discoveredItems.includes(id);
       const previous = index === 0 ? null : chain.items[index - 1];
       const recipe = previous ? `۲ × ${previous[1]} → ${name}` : `دریافت از ${chain.name}`;
-      const status = chainLocked ? `قفل تا سطح ${formatFa(chain.unlockLevel)}` : discovered ? 'کشف‌شده' : 'هنوز کشف نشده';
+      const status = chainLocked ? `باز می‌شود در سطح ${formatFa(chain.unlockLevel)}` : discovered ? 'کشف‌شده' : 'قابل ساخت';
       const menuPrice = menuPriceToman(key, index + 1);
       const valueLabel = !chainLocked ? `<small class="item-value">${menuPrice ? `قیمت تقریبی منو: ${moneyPhrase(menuPrice)}` : `ارزش مواد اولیه: ${moneyPhrase(itemMarketValue(key, index + 1, state.level))}`}</small>` : '';
       return `<article class="encyclopedia-item ${discovered ? 'discovered' : 'undiscovered'} ${chainLocked ? 'locked' : ''}">
-        <span class="encyclopedia-emoji" aria-hidden="true">${chainLocked && !discovered ? '🔒' : discovered ? itemPicture({chain:key, level:index + 1}, 'encyclopedia-art') : '❔'}</span>
-        <span class="encyclopedia-copy"><b>${chainLocked && !discovered ? 'محصول ناشناخته' : name}</b><small>سطح ${formatFa(index + 1)} · ${recipe}</small>${valueLabel}</span>
+        <span class="encyclopedia-emoji" aria-hidden="true">${itemPicture({chain:key, level:index + 1}, 'encyclopedia-art')}</span>
+        <span class="encyclopedia-copy"><b>${name}</b><small>سطح ${formatFa(index + 1)} · ${recipe}</small>${valueLabel}</span>
         <em>${status}</em>
       </article>`;
     }).join('');
@@ -618,6 +717,46 @@ function renderMarket() {
   const body = `<p class="shop-note market-intro">مواد اولیه فقط برای ایستگاه‌های بازشده نمایش داده می‌شن. محصول پایه رو بخر یا رایگان از ایستگاه بگیر و روی تخته ادغام کن.</p><div class="shop-grid market-grid">${cards}</div>`;
   openModal('بازار مواد اولیه', body, { action: 'market' });
 }
+function renderLeaderboard(period = leaderboardPeriod) {
+  leaderboardPeriod = ['daily', 'weekly', 'yearly'].includes(period) ? period : 'daily';
+  const periodLabels = { daily: 'امروز', weekly: 'این هفته', yearly: 'امسال' };
+  const tabs = `<div class="leaderboard-tabs">${Object.entries(periodLabels).map(([key, label]) => `<button class="tab-btn ${leaderboardPeriod === key ? 'active' : ''}" data-action="leaderboard-period" data-period="${key}">${label}</button>`).join('')}</div>`;
+  const identity = state.profile?.handle ? `<div class="leaderboard-identity"><span>شناسه تو</span><b>@${escapeHtml(state.profile.handle)}</b><small>${state.profile.handleVerified ? 'به سرور متصل است' : 'شناسه محلی؛ هنوز در جدول آنلاین ثبت نشده'}</small></div>` : '';
+  const onlineReady = isOnlineConfigured() && Boolean(state.profile?.handleVerified);
+  const initial = onlineReady
+    ? '<div id="leaderboard-content" class="leaderboard-content"><div class="leaderboard-loading">در حال دریافت رتبه‌های غذامذا…</div></div>'
+    : `<div class="leaderboard-empty"><span class="leaderboard-empty-icon">🏆</span><b>${isOnlineConfigured() ? 'اول شناسه‌ات رو ثبت کن' : 'جدول آنلاین هنوز فعال نشده'}</b><p>${isOnlineConfigured() ? 'برای ورود به جدول برترین‌ها، یک شناسه یکتا از تنظیمات انتخاب و ثبت کن.' : 'صفحه و زیرساخت جدول آماده است؛ برای نمایش رتبه‌های واقعی باید پروژه سرور آنلاین و کلید عمومی آن تنظیم شود.'}</p><button class="primary-btn full-btn" data-action="${isOnlineConfigured() ? 'player-handle-edit' : 'online-setup'}">${isOnlineConfigured() ? 'ثبت شناسه بازیکن' : 'راهنمای اتصال سرور'}</button></div>`;
+  openModal('🏆 برترین‌های غذامذا', `${tabs}${identity}${initial}<p class="leaderboard-note">امتیاز از سفارش، ادغام، پیشرفت سطح و درآمد بازی به دست می‌آید؛ خرید فروشگاه امتیاز نمی‌دهد. تا وقتی اعتبارسنجی اصلی بازی سمت سرور نباشد، این جدول برای رقابت دوستانه است و ضدتقلب قطعی محسوب نمی‌شود.</p>`, { action: 'leaderboard' });
+  if (onlineReady) {
+    syncPlayerProgress({ displayName: playerName() || 'بازیکن غذامذا', stats: currentOnlineStats() })
+      .then(() => loadLeaderboard(leaderboardPeriod))
+      .catch((error) => {
+        if (error?.code === 'not-registered') {
+          state.profile.handleVerified = false;
+          saveState();
+          renderLeaderboard(period);
+          return null;
+        }
+        throw error;
+      })
+      .then((result) => {
+      if (!result || currentModal !== 'leaderboard' || leaderboardPeriod !== period) return;
+      const content = $('#leaderboard-content');
+      if (!content) return;
+      const rows = Array.isArray(result.rows) ? result.rows : [];
+      content.innerHTML = rows.length ? `<div class="leaderboard-list">${rows.map((row) => `<article class="leaderboard-row ${row.rank <= 3 ? `rank-${row.rank}` : ''}"><span class="leaderboard-rank">${row.rank === 1 ? '🥇' : row.rank === 2 ? '🥈' : row.rank === 3 ? '🥉' : formatFa(row.rank)}</span><span class="leaderboard-player"><b>${escapeHtml(row.displayName || 'بازیکن غذامذا')}</b><small>@${escapeHtml(row.handle)} · سطح ${formatFa(row.level || 1)}</small></span><span class="leaderboard-score"><b>${formatFa(row.points || 0)}</b><small>امتیاز</small><small>${formatFa(row.orders || 0)} سفارش</small><small>${moneyPhrase(row.coins || 0)} درآمد</small></span></article>`).join('')}</div>` : `<div class="leaderboard-empty"><span class="leaderboard-empty-icon">🌱</span><b>هنوز رتبه‌ای ثبت نشده</b><p>با تکمیل سفارش‌ها و ادغام مواد، اولین امتیاز این دوره رو ثبت کن.</p></div>`;
+    }).catch((error) => {
+      if (currentModal !== 'leaderboard') return;
+      const content = $('#leaderboard-content');
+      if (content) content.innerHTML = `<div class="leaderboard-empty"><b>دریافت جدول انجام نشد</b><p>${escapeHtml(error?.message || 'اتصال به سرور برقرار نشد.')}</p><button class="secondary-btn full-btn" data-action="leaderboard-period" data-period="${leaderboardPeriod}">تلاش دوباره</button></div>`;
+    });
+  }
+}
+function renderOnlineSetup() {
+  const body = `<div class="help-list online-setup-copy"><p class="help-intro">برای شناسه‌های واقعاً یکتا، ذخیره رتبه‌ها و نمایش جدول بین همه بازیکن‌ها، سرور آنلاین باید راه‌اندازی شود.</p><div class="mission-requirement"><span>پیشنهاد فنی</span><b>Supabase + Edge Function</b></div><p>۱) در Supabase یک پروژه بساز و ورود ناشناس (Anonymous Sign-ins) را فعال کن.</p><p>۲) فایل SQL داخل پوشه <b>supabase/migrations</b> را روی دیتابیس اجرا کن و تابع <b>ghazamaza-api</b> را Deploy کن.</p><p>۳) نشانی پروژه و کلید عمومی Publishable/Anon را در <b>GHAZAMAZA_ONLINE_CONFIG</b> در فایل index.html قرار بده.</p><p>۴) کلید محرمانه سرور را فقط در Secrets/Environment پروژه Supabase تنظیم کن؛ هرگز آن را داخل فایل بازی یا GitHub قرار نده.</p><p class="mission-tip">تا قبل از انجام این مراحل، بازی کاملاً آفلاین کار می‌کند و شناسه‌ها با برچسب «تأییدنشده» نمایش داده می‌شوند؛ هیچ جدول آنلاین ساختگی نشان داده نمی‌شود.</p><button class="secondary-btn full-btn" data-action="close">متوجه شدم</button></div>`;
+  openModal('آماده‌سازی سرویس آنلاین', body, { action: 'online-setup' });
+}
+
 function renderSettings() {
   const body = `<div class="settings-list">
     <div class="setting-row theme-setting"><span><b>پوسته</b></span><div class="theme-switch"><button data-action="set-theme" data-theme="light" class="${state.settings.theme === 'light' ? 'active' : ''}">روشن</button><button data-action="set-theme" data-theme="dark" class="${state.settings.theme === 'dark' ? 'active' : ''}">تاریک</button></div></div>
@@ -625,12 +764,12 @@ function renderSettings() {
     <label class="setting-row"><span>جلوه‌های صوتی</span><input type="range" min="0" max="100" value="${state.settings.sfx}" data-setting="sfx"></label>
     <label class="setting-row"><span>بی‌صدا کردن بازی</span><input type="checkbox" data-setting="silent" ${state.settings.silent ? 'checked' : ''}></label>
     <label class="setting-row"><span>اعلان‌ها</span><input type="checkbox" data-setting="notifications" ${state.settings.notifications ? 'checked' : ''}></label>
-    <button class="secondary-btn full-btn" data-action="player-name-edit">تغییر نام بازیکن</button><button class="secondary-btn full-btn" data-action="tutorial-restart">🎓 آموزش دوباره</button>
+    <button class="secondary-btn full-btn" data-action="player-name-edit">تغییر نام بازیکن</button><button class="secondary-btn full-btn" data-action="player-handle-edit">تغییر شناسه بازیکن · @${escapeHtml(state.profile?.handle || 'ثبت‌نشده')}</button><button class="secondary-btn full-btn" data-action="leaderboard">🏆 جدول برترین‌ها</button><small class="settings-online-status">${isOnlineConfigured() ? (state.profile?.handleVerified ? 'سرویس آنلاین پیکربندی شده' : 'سرویس آماده است؛ شناسه را ثبت کن') : 'بازی در حالت آفلاین؛ اتصال سرور هنوز انجام نشده'}</small>${isOnlineConfigured() && state.profile?.handleVerified ? '<button class="secondary-btn full-btn danger-btn" data-action="delete-online-account">حذف شناسه و اطلاعات آنلاین</button>' : ''}<button class="secondary-btn full-btn" data-action="tutorial-restart">🎓 آموزش دوباره</button>
     <button class="secondary-btn full-btn" data-action="preview-audio">پخش نمونه صداها</button>
     <button class="secondary-btn full-btn" data-action="restore">بازیابی خریدها</button>
     <button class="secondary-btn full-btn" data-action="terms">📜 قوانین استفاده از غذامذا</button>
     <button class="secondary-btn full-btn" data-action="privacy">🔒 سیاست حفظ حریم خصوصی</button>
-    <button class="secondary-btn full-btn" data-action="support">پشتیبانی و تماس با ما</button>
+    <button class="secondary-btn full-btn" data-action="support">پشتیبانی غذامذا</button>
     <button class="secondary-btn full-btn" data-action="rate">امتیاز دادن به بازی</button>
     <button class="secondary-btn full-btn" data-action="reset">شروع دوباره از ابتدا</button>
   </div>`;
@@ -641,25 +780,24 @@ function renderLegalDocument(kind) {
   const title = isPrivacy ? 'سیاست حفظ حریم خصوصی غذامذا' : 'قوانین استفاده از غذامذا';
   const body = isPrivacy ? `
     <article class="legal-document">
-      <p class="legal-lead">این سند توضیح می‌دهد نسخه فعلی غذامذا چه اطلاعاتی را روی دستگاه نگه می‌دارد و امکانات آن چگونه از داده‌های شما استفاده می‌کنند.</p>
-      <h3>۱. ناشر و راه ارتباطی</h3><p>نام مالک یا ناشر: <b>[نام شخص یا شخصیت حقوقی مالک بازی تکمیل شود]</b></p><p>راه ارتباطی رسمی و درخواست‌های حریم خصوصی: <b>[نشانی ایمیل یا راه ارتباطی رسمی تکمیل شود]</b></p>
-      <h3>۲. اطلاعات ذخیره‌شده</h3><p>در نسخه فعلی، نام بازیکن، سطح، پول و الماس بازی، محصول‌ها، سفارش‌ها، تنظیمات، وضعیت آموزش و تصویر پروفایل در فضای ذخیره‌سازی محلی برنامه روی همان دستگاه نگهداری می‌شوند. حساب کاربری و همگام‌سازی ابری در این نسخه فعال نیست.</p>
-      <h3>۳. تصویر پروفایل و گالری</h3><p>برای انتخاب تصویر، فقط هنگام فشردن گزینه «انتخاب از گالری» پنجره انتخاب عکس سیستم باز می‌شود. بازی به‌صورت پیش‌فرض به کل گالری دسترسی نمی‌گیرد. تصویر انتخاب‌شده در برنامه کوچک و فشرده می‌شود و در حافظه محلی برنامه می‌ماند؛ در نسخه فعلی بارگذاری آن روی سرور بازی پیاده‌سازی نشده است.</p>
-      <h3>۴. اعلان‌ها</h3><p>اعلان‌ها اختیاری‌اند و تنها پس از درخواست اجازه از سیستم‌عامل زمان‌بندی می‌شوند. یادآورها از قابلیت اعلان محلی دستگاه استفاده می‌کنند و به‌معنای عضویت در پیامک یا اعلان پوشِ سروری نیستند. امکان خاموش‌کردن اعلان‌ها در تنظیمات وجود دارد.</p>
-      <h3>۵. اطلاعات دستگاه و تحلیل‌گرها</h3><p>در نسخه فعلی حساب کاربری، ابزار تحلیل رفتار، تبلیغات شخصی‌سازی‌شده یا ارسال گزارش بازی به سرور اختصاصی پیاده‌سازی نشده است. بازی برای اجرای محلی از WebView اندروید و فضای ذخیره‌سازی خود برنامه استفاده می‌کند.</p>
-      <h3>۶. حذف اطلاعات</h3><p>با پاک‌کردن داده‌های برنامه یا حذف آن، اطلاعات محلی و تصویر پروفایل ممکن است از دستگاه حذف شوند. پیش از پاک‌کردن داده‌ها یا تعویض گوشی، فرض را بر قابل‌بازیابی‌نبودن ذخیره محلی بگذارید؛ نسخه فعلی پشتیبان ابری ندارد.</p>
-      <h3>۷. تغییرات این سند</h3><p>با اضافه‌شدن حساب آنلاین، درگاه پرداخت، آمارگیر یا سرویس شخص ثالث، این سند باید پیش از فعال‌سازی آن قابلیت‌ها بازبینی و به‌روزرسانی شود. نسخه: ۲.۰.۰ · تاریخ بازبینی: ۲۱ آذر ۱۴۰۵.</p>
+      <p class="legal-lead">غذامذا تلاش می‌کند فقط اطلاعات لازم برای اجرای بازی و قابلیت‌هایی را که خودت فعال می‌کنی نگهداری کند.</p>
+      <h3>۱. اطلاعات روی دستگاه</h3><p>نام نمایشی، شناسه محلی، پیشرفت، موجودی، سفارش‌ها، تنظیمات و تصویر انتخابی پروفایل در حافظه برنامه ذخیره می‌شوند. پاک‌کردن داده‌های برنامه یا حذف آن ممکن است این اطلاعات را از بین ببرد.</p>
+      <h3>۲. شناسه و رتبه‌بندی آنلاین</h3><p>پس از فعال‌شدن سرویس آنلاین، شناسه بازیکن، نام نمایشی، سطح و آمار لازم برای جدول برترین‌ها به سرور ارسال می‌شوند. شناسه و نام نمایشی انتخابی ممکن است در جدول رتبه‌بندی برای دیگر بازیکنان قابل مشاهده باشد؛ از نام واقعی، شماره تماس یا اطلاعات خصوصی به‌عنوان شناسه استفاده نکن.</p>
+      <h3>۳. تصویر و فایل‌های شخصی</h3><p>انتخاب عکس پروفایل فقط با اقدام خودت و از طریق انتخاب‌گر سیستم انجام می‌شود. تصویر پس از فشرده‌سازی روی دستگاه می‌ماند و برای رتبه‌بندی آنلاین ارسال نمی‌شود.</p>
+      <h3>۴. ورود ناشناس و امنیت</h3><p>نسخه آماده اتصال از شناسه ناشناس سرویس آنلاین برای مالکیت شناسه بازیکن استفاده می‌کند و برای این قابلیت به ایمیل یا شماره تلفن نیاز ندارد. اطلاعات محرمانه سرور هرگز نباید در فایل برنامه یا نسخه عمومی کد قرار بگیرند.</p>
+      <h3>۵. اعلان‌ها و داده‌های فنی</h3><p>اعلان‌ها اختیاری‌اند و با اجازه سیستم‌عامل فعال می‌شوند. بازی در این نسخه ابزار تبلیغات شخصی‌سازی‌شده یا فروش اطلاعات شخصی ندارد. سرویس میزبان آنلاین ممکن است داده‌های فنی لازم برای امنیت و پایداری درخواست‌ها را پردازش کند.</p>
+      <h3>۶. حذف و نگهداری اطلاعات</h3><p>پاک‌کردن برنامه، نشست ناشناس ذخیره‌شده روی دستگاه را حذف می‌کند اما لزوماً پروفایل آنلاین را از سرور پاک نمی‌کند. در صورت اتصال سرور، گزینه «حذف شناسه و اطلاعات آنلاین» در تنظیمات، پروفایل، snapshot و امتیازهای رتبه‌بندی را حذف می‌کند؛ پیشرفت محلی بازی روی دستگاه باقی می‌ماند.</p>
+      <h3>۷. تغییرات سیاست</h3><p>با فعال‌شدن سرویس‌های تازه، این سیاست پیش از انتشار رسمی بازبینی می‌شود. نسخه ۲.۳.۰ · ۲۱ آذر ۱۴۰۵.</p>
     </article>` : `
     <article class="legal-document">
-      <p class="legal-lead">با نصب یا استفاده از غذامذا، این قوانین را می‌پذیرید. لطفاً پیش از ادامه، آن‌ها را بخوانید.</p>
-      <h3>۱. معرفی و مالکیت</h3><p>غذامذا یک بازی سرگرمیِ ادغام مواد اولیه، آماده‌کردن سفارش مشتری‌ها و توسعه یک کافه‌رستوران ایرانی است. نام، طراحی، تصاویر، صداها و کد بازی متعلق به مالک یا صاحبان مجوز آن است و استفاده خارج از مجوز قانونی مجاز نیست.</p><p>نام مالک یا ناشر: <b>[نام شخص یا شخصیت حقوقی مالک بازی تکمیل شود]</b></p>
-      <h3>۲. حساب و پیشرفت بازی</h3><p>در نسخه فعلی حساب آنلاین وجود ندارد و پیشرفت روی همان دستگاه ذخیره می‌شود. پاک‌کردن داده‌های برنامه، حذف برنامه یا تعویض دستگاه می‌تواند باعث از دست رفتن پیشرفت شود. انتقال یا بازیابی ابری در این نسخه تضمین نمی‌شود.</p>
-      <h3>۳. رفتارهای ممنوع</h3><p>دستکاری غیرمجاز فایل‌ها یا ذخیره بازی با هدف تقلب، استفاده از نسخه مخرب یا دست‌کاری‌شده، ایجاد اختلال در عملکرد برنامه، نقض حقوق دیگران و استفاده غیرقانونی از محتوا ممنوع است. قابلیت‌های آنلاین و رقابتی تا زمان معرفی رسمی، فعال یا تضمین‌شده نیستند.</p>
-      <h3>۴. خریدهای درون‌برنامه‌ای</h3><p>در نسخه ۲.۰.۰ درگاه پرداخت و خرید واقعی فعال نیست. قیمت‌های پیشنهادی فروشگاه صرفاً برای نمایش هستند و نباید به‌عنوان پیشنهاد پرداخت یا رسید خرید تلقی شوند. هیچ وجهی از طریق این نسخه دریافت نمی‌شود. فعال‌سازی خرید در آینده نیازمند اعلام قیمت نهایی، روش پرداخت، شرایط تحویل و ضوابط بازپرداخت پیش از خرید خواهد بود.</p>
-      <h3>۵. محتوا و به‌روزرسانی</h3><p>ممکن است برای رفع خطا، بهبود تعادل بازی یا افزودن قابلیت‌ها، نسخه‌های تازه منتشر شود. تغییرات اقتصادی یا محتوایی ممکن است بر شیوه پیشرفت اثر بگذارد؛ با این حال تلاش می‌شود ذخیره‌های قبلی تا حد فنی ممکن حفظ شوند.</p>
-      <h3>۶. مسئولیت و دسترس‌پذیری</h3><p>بازی در نسخه فعلی عمدتاً به‌صورت محلی اجرا می‌شود. مالک تلاش می‌کند برنامه پایدار باشد، اما سازگاری با همه دستگاه‌ها و بازیابی داده‌های حذف‌شده تضمین نمی‌شود. بازیکن باید از اطلاعات دستگاه خود مراقبت کند.</p>
-      <h3>۷. پشتیبانی و حل اختلاف</h3><p>راه ارتباطی رسمی پشتیبانی: <b>[نشانی ایمیل یا راه ارتباطی رسمی تکمیل شود]</b>. مقررات لازم‌الاجرا و حقوق آمره مصرف‌کننده بر مفاد این متن مقدم هستند. این متن باید پیش از انتشار تجاری با مشخصات واقعی مالک و مشاوره حقوقی تطبیق داده شود.</p>
-      <h3>۸. به‌روزرسانی قوانین</h3><p>نسخه: ۲.۰.۰ · تاریخ بازبینی: ۲۱ آذر ۱۴۰۵. در صورت تغییر اساسی قوانین، متن به‌روز در همین بخش نمایش داده می‌شود.</p>
+      <p class="legal-lead">با نصب یا استفاده از غذامذا، قوانین زیر را می‌پذیری. لطفاً آن‌ها را با دقت بخوان.</p>
+      <h3>۱. موضوع بازی</h3><p>غذامذا یک بازی سرگرمی درباره ادغام مواد اولیه، آماده‌کردن سفارش مشتری‌ها و توسعه کافه‌رستوران ایرانی است. استفاده از بازی برای فعالیت غیرقانونی، آسیب به دیگران یا نقض حقوق دیگران مجاز نیست.</p>
+      <h3>۲. ذخیره و شناسه بازیکن</h3><p>پیشرفت بازی به‌صورت محلی ذخیره می‌شود. پس از فعال‌شدن سرویس آنلاین، شناسه بازیکن باید یکتا باشد و نام نمایشی و آمار بازی برای جدول برترین‌ها ارسال می‌شود. بازیکن مسئول انتخاب شناسه و نام نمایشی غیرحساس و رعایت احترام در آن‌هاست.</p>
+      <h3>۳. رقابت منصفانه</h3><p>استفاده از ابزار تقلب، دست‌کاری امتیاز، سوءاستفاده از خطاهای نرم‌افزاری یا ایجاد اختلال در سرویس آنلاین ممنوع است. رتبه‌بندی ممکن است برای بررسی سوءاستفاده اصلاح یا موقتاً متوقف شود.</p>
+      <h3>۴. خریدهای درون‌برنامه‌ای</h3><p>درگاه پرداخت و خرید واقعی در این نسخه فعال نیست. قیمت‌های فروشگاه صرفاً نمایشی‌اند و هیچ وجهی دریافت نمی‌شود. فعال‌سازی خرید نیازمند نمایش قیمت نهایی و شرایط پرداخت و بازپرداخت پیش از خرید است.</p>
+      <h3>۵. محتوا و به‌روزرسانی</h3><p>ممکن است برای رفع خطا، بهبود تعادل، تغییر محتوا یا ارتقای امنیت نسخه‌های تازه منتشر شوند. تلاش می‌شود پیشرفت بازیکن حفظ شود، اما نگهداری نسخه پشتیبان توسط بازیکن تا زمان فعال‌شدن پشتیبان‌گیری ابری ضروری است.</p>
+      <h3>۶. دسترس‌پذیری و مسئولیت</h3><p>بازی برای اجرای آفلاین طراحی شده و امکانات آنلاین به اتصال اینترنت و در دسترس‌بودن سرویس میزبان وابسته‌اند. دسترس‌پذیری دائمی شبکه یا بازیابی داده‌های حذف‌شده تضمین نمی‌شود.</p>
+      <h3>۷. به‌روزرسانی قوانین</h3><p>در صورت تغییر اساسی امکانات یا شیوه پردازش اطلاعات، قوانین در همین بخش به‌روزرسانی می‌شوند. نسخه ۲.۳.۰ · ۲۱ آذر ۱۴۰۵.</p>
     </article>`;
   openModal(title, body, { action: kind });
 }
@@ -690,14 +828,15 @@ function getAvatarSrc() {
 function renderProfile() {
   const region = currentRegion();
   const avatarOptions = PROFILE_AVATARS.map(([id,label]) => `<button type="button" class="avatar-choice ${!state.profile?.photoData && state.profile?.avatarId === id ? 'selected' : ''}" data-action="select-avatar" data-avatar-id="${id}" aria-pressed="${!state.profile?.photoData && state.profile?.avatarId === id}"><img src="assets/avatars/${id}.webp" alt="${label}" loading="lazy"><small>${label}</small></button>`).join('');
-  const body = `<div class="profile-summary"><span class="profile-avatar"><img src="${getAvatarSrc()}" alt="تصویر پروفایل"></span><div><b>${escapeHtml(playerName() || 'مدیر غذامذا')}</b><small>مدیر غذامذا · سطح ${formatFa(state.level)} · ${formatFa(state.xp)} / ${formatFa(xpToNext(state.level))} تجربه</small><small>${region.name}</small></div></div>
+  const handleLabel = state.profile?.handle ? `@${escapeHtml(state.profile.handle)} · ${state.profile.handleVerified ? 'تأییدشده آنلاین' : 'محلی و تأییدنشده'}` : 'شناسه ثبت نشده';
+  const body = `<div class="profile-summary"><span class="profile-avatar"><img src="${getAvatarSrc()}" alt="تصویر پروفایل"></span><div><b>${escapeHtml(playerName() || 'مدیر غذامذا')}</b><small>مدیر غذامذا · سطح ${formatFa(state.level)} · ${formatFa(state.xp)} / ${formatFa(xpToNext(state.level))} تجربه</small><small>${region.name}</small><small class="profile-handle">${handleLabel}</small></div></div>
     <section class="profile-editor"><div class="section-heading"><div><h3>تصویر پروفایل</h3><small>یکی از شخصیت‌ها را انتخاب کن یا عکس دلخواهت را از گالری بردار.</small></div></div>
       <div class="avatar-grid">${avatarOptions}</div>
       <input id="profile-photo-input" class="visually-hidden-file" type="file" accept="image/*" aria-label="انتخاب عکس از گالری">
       <div class="profile-photo-actions"><button type="button" class="secondary-btn" data-action="choose-avatar-photo">🖼️ انتخاب از گالری</button><button type="button" class="secondary-btn" data-action="reset-avatar">بازگشت به آواتار</button></div>
       <small class="profile-storage-note">تصویر انتخابی پس از کوچک‌سازی، فقط روی همین دستگاه ذخیره می‌شود و به سرور ارسال نمی‌شود.</small>
     </section>
-    <div class="stat-grid"><div class="stat-card"><small>ادغام موفق</small><b>${formatFa(state.merges)}</b></div><div class="stat-card"><small>سفارش تکمیل‌شده</small><b>${formatFa(state.ordersDone)}</b></div><div class="stat-card"><small>صندوقچه بازشده</small><b>${formatFa(state.chestsOpened)}</b></div><div class="stat-card"><small>بخش‌های راه‌اندازی‌شده</small><b>${formatFa(state.regionsCompleted)}</b></div><div class="stat-card"><small>پول به‌دست‌آمده</small><b><span class="money-phrase">${formatCashHud(state.stats.totalCoinsEarned)}&nbsp;تومان</span></b></div><div class="stat-card"><small>محصول ساخته‌شده</small><b>${formatFa(state.stats.totalItemsMade)}</b></div></div>`;
+    <button class="secondary-btn full-btn" data-action="player-handle-edit">تغییر شناسه بازیکن</button><div class="stat-grid"><div class="stat-card"><small>ادغام موفق</small><b>${formatFa(state.merges)}</b></div><div class="stat-card"><small>سفارش تکمیل‌شده</small><b>${formatFa(state.ordersDone)}</b></div><div class="stat-card"><small>صندوقچه بازشده</small><b>${formatFa(state.chestsOpened)}</b></div><div class="stat-card"><small>بخش‌های راه‌اندازی‌شده</small><b>${formatFa(state.regionsCompleted)}</b></div><div class="stat-card"><small>پول به‌دست‌آمده</small><b><span class="money-phrase">${formatCashHud(state.stats.totalCoinsEarned)}&nbsp;تومان</span></b></div><div class="stat-card"><small>محصول ساخته‌شده</small><b>${formatFa(state.stats.totalItemsMade)}</b></div></div>`;
   openModal('پروفایل بازیکن', body, { action: 'profile' });
 }
 function showLevelUps(levelUps) {
@@ -757,6 +896,8 @@ function handleBoardDrop(from, to) {
 function rerenderCurrentModal() {
   switch (currentModal) {
     case 'orders': renderOrders(); break;
+    case 'leaderboard': renderLeaderboard(leaderboardPeriod); break;
+    case 'online-setup': renderOnlineSetup(); break;
     case 'mission': renderMission(); break;
     case 'shop': renderShop(); break;
     case 'regions': renderRegions(); break;
@@ -782,11 +923,30 @@ function suggestStore(currency, context) {
   openModal('یه میان‌بُر کوچولو؟ ✨', body, { action: 'shop-nudge', footer: '<button class="secondary-btn" data-action="close">ادامه بازی</button><button class="primary-btn" data-action="shop">دیدن فروشگاه</button>' });
 }
 
+async function removeOnlinePlayerAccount() {
+  if (!state.profile?.handleVerified || !isOnlineConfigured()) { toast('شناسه آنلاین فعالی برای حذف وجود ندارد.'); return; }
+  if (!confirm('شناسه و اطلاعات رتبه‌بندی آنلاین این بازیکن برای همیشه حذف شود؟ پیشرفت محلی بازی روی همین دستگاه باقی می‌ماند.')) return;
+  try {
+    await deleteOnlinePlayerAccount();
+    state.profile.handle = '';
+    state.profile.handleVerified = false;
+    saveState();
+    closeModal();
+    renderSettings();
+    toast('اطلاعات آنلاین حذف شد؛ پیشرفت محلی بازی باقی ماند.', 'gold');
+  } catch (error) {
+    toast(error?.message || 'حذف اطلاعات آنلاین انجام نشد. دوباره تلاش کن.', 'error');
+  }
+}
+
 function runAction(action, target) {
   switch (action) {
     case 'close': if (currentModal === 'player-name') break; if (currentModal === 'tutorial') { clearTutorialHighlight(); saveState(); closeModal(); } else closeModal(); break;
     case 'home': closeModal(); activeNav('home'); break;
     case 'orders': renderOrders(); break;
+    case 'leaderboard': renderLeaderboard(); break;
+    case 'leaderboard-period': renderLeaderboard(target.dataset.period); break;
+    case 'online-setup': renderOnlineSetup(); break;
     case 'mission': renderMission(); break;
     case 'regions': renderRegions(); break;
     case 'shop': renderShop(target.dataset.tab || shopTab); break;
@@ -803,6 +963,7 @@ function runAction(action, target) {
       root.dataset.tutorialCollapsed = tutorialCollapsed ? 'true' : 'false';
       break;
     }
+    case 'tutorial-back': if (state.tutorial.step > 0) { clearTutorialHighlight(); state.tutorial.step -= 1; state.tutorial.paused = false; saveState(); renderTutorialStep(); } break;
     case 'tutorial-next': clearTutorialHighlight(); state.tutorial.paused = false; state.tutorial.step += 1; saveState(); renderTutorialStep(); break;
     case 'tutorial-pause': clearTutorialHighlight(); state.tutorial.paused = true; saveState(); closeModal(); toast('آموزش مکث شد؛ هر زمان خواستی از تنظیمات دوباره اجراش کن.'); break;
     case 'tutorial-skip': clearTutorialHighlight(); state.tutorial.completed = true; state.tutorial.paused = false; state.tutorial.step = 0; saveState(); closeModal(); toast('هر زمان خواستی از تنظیمات، آموزش را دوباره اجرا کن.'); break;
@@ -828,19 +989,21 @@ function runAction(action, target) {
     case 'choose-avatar-photo': $('#profile-photo-input')?.click(); break;
     case 'reset-avatar': state.profile.photoData = ''; state.profile.avatarId = 'boy-child'; saveState(); renderHud(); renderProfile(); break;
     case 'player-name-edit': requestPlayerName(true); break;
+    case 'player-handle-edit': requestPlayerHandle(true); break;
+    case 'delete-online-account': void removeOnlinePlayerAccount(); break;
     case 'save-player-name': {
       const name = cleanPlayerName($('#player-name-input')?.value);
-      if (!name) { toast('یه اسم کوتاه برام بنویس تا شروع کنیم.'); $('#player-name-input')?.focus?.(); break; }
-      state.playerName = name;
-      saveState();
-      closeModal();
-      renderTown();
-      toast(`خوش اومدی ${name} جان! 🌷`, 'gold');
-      if (!state.settings.notificationAsked && window.VillaShahrAndroid?.requestNotifications) {
-        setTimeout(() => {
-          openModal('خبرهای خوب غذامذا 🔔', '<div class="help-list"><p>دوست داری وقتی ایستگاه‌های آماده‌سازی محصولشون رو آماده کردن یا هدیه روزانه منتظرته، بهت خبر بدیم؟ اعلان‌ها فقط برای اتفاق‌های مهم و با اجازه خودت فرستاده می‌شن.</p></div>', { action: 'notification-consent', footer: '<button class="secondary-btn" data-action="notifications-later">فعلاً نه</button><button class="primary-btn" data-action="notifications-enable">آره، خبرم کن</button>' });
-        }, 220);
-      } else if (!state.tutorial.completed && !state.tutorial.paused) setTimeout(() => startTutorial(false), 350);
+      if (!$('#player-handle-input')) {
+        if (!name) { toast('یه اسم کوتاه برام بنویس.'); $('#player-name-input')?.focus?.(); break; }
+        state.playerName = name; saveState(); closeModal(); renderTown(); toast(`اسم بازیکن به ${name} تغییر کرد.`); break;
+      }
+      void saveInitialIdentity(name, $('#player-handle-input')?.value || '');
+      break;
+    }
+    case 'save-player-handle': void savePlayerHandle(); break;
+    case 'use-handle-suggestion': {
+      const input = $('#player-handle-input');
+      if (input) { input.value = cleanPlayerHandle(target.dataset.handle); showHandleFeedback('این پیشنهاد انتخاب شد؛ حالا ثبتش کن.'); input.focus(); }
       break;
     }
     case 'chests': renderChests(); break;
@@ -979,7 +1142,7 @@ function runAction(action, target) {
     case 'restore': toast('خرید درون‌برنامه‌ای هنوز فعال نشده است.'); break;
     case 'terms': renderLegalDocument('terms'); break;
     case 'privacy': renderLegalDocument('privacy'); break;
-    case 'support': openModal('پشتیبانی', '<div class="legal-document"><p>راه ارتباطی رسمی پشتیبانی پس از ثبت اطلاعات ناشر در نسخه انتشار درج می‌شود.</p><p><b>[ایمیل یا نشانی پشتیبانی را پیش از انتشار تکمیل کنید]</b></p></div>'); break;
+    case 'support': openModal('پشتیبانی غذامذا', '<div class="legal-document"><p>برای جلوگیری از پاک‌شدن پیشرفت، فعلاً داده‌های برنامه را حذف نکن و پیش از تعویض گوشی از ذخیره بازی نسخه پشتیبان تهیه کن.</p><p>بخش پشتیبانی آنلاین پس از راه‌اندازی سرویس رسمی فعال می‌شود.</p></div>'); break;
     case 'rate': toast('لینک امتیازدهی پس از انتشار در فروشگاه فعال می‌شود.'); break;
     case 'reset': {
       if (confirm('همه پیشرفت ذخیره‌شده پاک شود و بازی از ابتدا شروع شود؟')) {
@@ -1188,11 +1351,12 @@ document.addEventListener('visibilitychange', () => {
   else { syncGeneratorProduction(state); syncStamina(state); render(); resumeGameAudio(); }
 });
 window.addEventListener('offline', () => toast('اتصال اینترنت قطع شد؛ بازی آفلاین همچنان قابل اجراست.'));
-window.addEventListener('online', () => toast('اتصال اینترنت برقرار شد.'));
+window.addEventListener('online', () => { toast('اتصال اینترنت برقرار شد.'); queueOnlineSync(); });
 
 applyTheme();
 render();
 activeNav('home');
+queueOnlineSync();
 
 const SPLASH_TIPS = [
   'برای ساختن هر محصول، دو محصول کاملاً یکسان و هم‌سطح رو با هم ادغام کن.',
@@ -1223,6 +1387,7 @@ function finishBootSequence() {
     splashScreen?.classList.add('hide');
     setTimeout(() => splashScreen?.remove(), 420);
     if (!playerName()) requestPlayerName(false);
+    else if (!state.profile?.handle) requestPlayerHandle(false);
     else if (!state.tutorial.completed && !state.tutorial.paused) startTutorial(false);
     startMusic();
   }, 220);

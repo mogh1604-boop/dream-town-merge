@@ -4,7 +4,7 @@ export const MAX_BOARD = 70;
 export const START_COINS = 320_000;
 export const START_GEMS = 12;
 export const GENERATOR_COOLDOWN_MS = 180_000;
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 
 export const CHAINS = {
   wood: {
@@ -229,7 +229,7 @@ export function createInitialState(now = Date.now()) {
     daily: { nextDay: 1, lastClaim: null, eventClaims: [] },
     achievementsClaimed: [],
     cosmetics: { unlocked: ['default'], active: 'default' },
-    profile: { avatarId: 'boy-child', photoData: '' },
+    profile: { avatarId: 'boy-child', photoData: '', handle: '', handleVerified: false },
     season: { anchorAt: now, startedAt: now, index: 0, xp: 0, claimedFree: [], claimedPremium: [], premium: false },
     settings: { music: 32, sfx: 65, silent: false, silentModeSet: false, notifications: false, notificationAsked: false, theme: 'light' },
     testShop: { starter: false, purchases: [] },
@@ -776,6 +776,10 @@ export function normalizeState(raw) {
     migrated.stats = { ...(migrated.stats || {}), totalCoinsEarned: Number.isFinite(Number(migrated.stats?.totalCoinsEarned)) ? Math.min(2_000_000_000_000, Math.max(0, Math.floor(Number(migrated.stats.totalCoinsEarned) * 1_000))) : 0 };
     migrated.orders = Array.isArray(migrated.orders) ? migrated.orders.map((order) => ({ ...order, reward: { ...(order.reward || {}), coins: Math.max(0, Math.floor((Number(order.reward?.coins) || 0) * 1_000)) } })) : migrated.orders;
   }
+  if (migrated.version === 5) {
+    migrated.version = 6;
+    migrated.profile = { ...(migrated.profile || {}), handle: typeof migrated.profile?.handle === 'string' ? migrated.profile.handle : '', handleVerified: Boolean(migrated.profile?.handleVerified) };
+  }
   if (migrated.version !== SAVE_VERSION) return base;
 
   const merged = { ...base, ...migrated };
@@ -794,6 +798,8 @@ export function normalizeState(raw) {
   merged.profile = {
     avatarId: allowedAvatars.includes(savedProfile.avatarId) ? savedProfile.avatarId : 'boy-child',
     photoData: safePhoto,
+    handle: typeof savedProfile.handle === 'string' ? savedProfile.handle.toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 16) : '',
+    handleVerified: safeBoolean(savedProfile.handleVerified),
   };
   merged.lastSortSignature = typeof migrated.lastSortSignature === 'string' ? migrated.lastSortSignature : null;
   merged.board = Array.isArray(migrated.board) && migrated.board.length >= COLS * START_ROWS && migrated.board.length <= MAX_BOARD && migrated.board.length % COLS === 0

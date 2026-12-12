@@ -11,6 +11,8 @@ on:
       - 'styles.css'
       - 'app.mjs'
       - 'game.mjs'
+      - 'online.mjs'
+      - 'supabase/**'
       - 'sw.js'
       - 'package.json'
       - 'tests/**'

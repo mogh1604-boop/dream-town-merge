@@ -328,11 +328,11 @@ test('old version-one saves migrate and malformed saves reset safely', () => {
   delete old.generators.nature;
   delete old.collections.nature;
   const migrated = normalizeState(old);
-  assert.equal(migrated.version, 5);
+  assert.equal(migrated.version, 6);
   assert.ok(migrated.generators.nature);
   assert.equal(migrated.board.length, 42);
   const bad = normalizeState({ version: 999, board: [] });
-  assert.equal(bad.version, 5);
+  assert.equal(bad.version, 6);
   assert.equal(bad.board.length, 42);
 });
 
@@ -421,7 +421,7 @@ test('v2 save migration preserves progress while adding player identity and sort
   old.settings.silent = true;
   old.settings.silentModeSet = true;
   const migrated = normalizeState(old);
-  assert.equal(migrated.version, 5);
+  assert.equal(migrated.version, 6);
   assert.equal(migrated.playerName, 'مریم');
   assert.equal(migrated.coins, 987_000);
   assert.equal(migrated.settings.silent, true);
@@ -498,7 +498,7 @@ test('legacy v3 save migration preserves progress and seeds encyclopedia discove
   delete old.discoveredItems;
   delete old.renovationCycle;
   const migrated = normalizeState(old);
-  assert.equal(migrated.version, 5);
+  assert.equal(migrated.version, 6);
   assert.equal(migrated.coins, 1_234_000);
   assert.equal(migrated.renovationCycle, 0);
   assert.ok(migrated.discoveredItems.includes('wood_3'));
@@ -570,13 +570,27 @@ test('toman economy values products by chain and merge level and keeps the early
 
 test('profile defaults are added to existing v5 saves without resetting progress', () => {
   const prior = createInitialState(now);
+  prior.version = 5;
   prior.level = 8;
   prior.coins = 765_432;
   delete prior.profile;
   const normalized = normalizeState(prior);
   assert.equal(normalized.level, 8);
   assert.equal(normalized.coins, 765_432);
-  assert.deepEqual(normalized.profile, { avatarId: 'boy-child', photoData: '' });
+  assert.deepEqual(normalized.profile, { avatarId: 'boy-child', photoData: '', handle: '', handleVerified: false });
+});
+
+test('online handle metadata migrates safely and survives profile normalization', () => {
+  const prior = createInitialState(now);
+  prior.profile.handle = 'CafeOwner_7';
+  prior.profile.handleVerified = true;
+  const normalized = normalizeState(prior);
+  assert.equal(normalized.profile.handle, 'cafeowner_7');
+  assert.equal(normalized.profile.handleVerified, true);
+  const old = { ...prior, version: 5, profile: { avatarId: 'girl-child', photoData: '' } };
+  const migrated = normalizeState(old);
+  assert.equal(migrated.profile.handle, '');
+  assert.equal(migrated.profile.handleVerified, false);
 });
 
 test('profile avatar and compressed local photo survive save normalization', () => {
@@ -586,7 +600,7 @@ test('profile avatar and compressed local photo survive save normalization', () 
   assert.equal(normalized.profile.avatarId, 'elder-woman');
   assert.equal(normalized.profile.photoData, prior.profile.photoData);
   const unsafe = normalizeState({ ...prior, profile: { avatarId: '../invalid', photoData: 'https://example.com/image.jpg' } });
-  assert.deepEqual(unsafe.profile, { avatarId: 'boy-child', photoData: '' });
+  assert.deepEqual(unsafe.profile, { avatarId: 'boy-child', photoData: '', handle: '', handleVerified: false });
 });
 
 test('v4 saves migrate legacy coin balances and pending orders to toman without losing progress', () => {
@@ -596,7 +610,7 @@ test('v4 saves migrate legacy coin balances and pending orders to toman without 
   old.stats.totalCoinsEarned = 120;
   old.orders[0].reward.coins = 70;
   const migrated = normalizeState(old);
-  assert.equal(migrated.version, 5);
+  assert.equal(migrated.version, 6);
   assert.equal(migrated.coins, 250_000);
   assert.equal(migrated.stats.totalCoinsEarned, 120_000);
   assert.equal(migrated.orders[0].reward.coins, 70_000);

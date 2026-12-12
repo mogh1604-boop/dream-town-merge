@@ -1,12 +1,12 @@
 {
   "name": "ghazamaza",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "private": true,
   "type": "module",
   "description": "A Persian cafe-restaurant merge game",
   "scripts": {
     "test": "node --test tests/*.test.mjs",
-    "check": "node --check game.mjs && node --check app.mjs",
+    "check": "node --check game.mjs && node --check online.mjs && node --check app.mjs",
     "serve": "python3 -m http.server 8080"
   },
   "engines": {
