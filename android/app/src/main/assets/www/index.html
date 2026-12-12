@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="fa" dir="rtl">
+<html lang="fa" dir="rtl" data-theme="dark">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=5" />
-  <meta name="theme-color" content="#174a45" />
+  <meta name="theme-color" content="#101513" />
   <meta name="description" content="غذامذا؛ بازی ادغام و آماده‌کردن سفارش‌های یک کافه‌رستوران ایرانی." />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -24,6 +24,7 @@
     </div>
     <span class="splash-progress-value" id="splash-progress-value">۰٪</span>
     <p class="splash-tip" id="splash-tip" aria-live="polite">نکته امروز: دو محصول یکسان رو با هم ترکیب کن.</p>
+    <span class="splash-version" id="splash-version">نسخهٔ ۳.۱.۰</span>
   </div>
   <div id="app" class="app-shell">
     <header class="topbar">
@@ -47,7 +48,8 @@
           <div class="home-leaderboard-clock"><small id="home-leaderboard-label">تا پایان روز تهران · برآورد ساعت دستگاه</small><strong id="home-leaderboard-countdown">در حال محاسبه…</strong></div>
           <button type="button" class="home-leaderboard-open" data-action="leaderboard">مشاهدهٔ برترین‌ها <span>‹</span></button>
         </section>
-        <div class="section-heading board-heading"><div><h2>تخته آماده‌سازی</h2></div><div class="board-actions"><button class="tiny-action auto-delivery-action" data-action="auto-delivery-preview" type="button"><span class="auto-delivery-title">⚡ تحویل خودکار</span><small id="auto-delivery-status" class="auto-delivery-status">بررسی سفارش‌های آماده…</small></button><button class="tiny-action" data-action="upgrade-board">گسترش تخته <span>＋</span></button><button class="tiny-action" data-action="help">راهنما <span>؟</span></button></div></div>
+        <div class="section-heading board-heading"><div><h2>تخته آماده‌سازی</h2></div><div class="board-actions"><button class="tiny-action merge-assistant-toggle" id="merge-assistant-toggle" data-action="merge-assistant-toggle" type="button" aria-expanded="false" aria-controls="merge-assistant-panel"><span class="auto-delivery-title">✨ ادغام خودکار</span><small id="merge-assistant-badge" class="auto-delivery-status">پیداکردن جفت‌های آماده</small></button><button class="tiny-action" data-action="upgrade-board">گسترش تخته <span>＋</span></button><button class="tiny-action" data-action="help">راهنما <span>؟</span></button></div></div>
+    <section class="merge-assistant-panel" id="merge-assistant-panel" hidden aria-label="دستیار ادغام"><div class="merge-assistant-head"><div><b>چی می‌خوای بسازی؟</b><small>محصول مقصد رو انتخاب کن تا مواد لازم رو روی تخته پیدا کنیم.</small></div><span class="merge-assistant-spark" aria-hidden="true">✦</span></div><label class="merge-assistant-search-label" for="merge-target-search">جست‌وجوی محصول</label><input id="merge-target-search" class="merge-target-search" type="search" placeholder="مثلاً اسپرسو، کروسان، چلوکباب…" autocomplete="off" /> <label class="merge-assistant-search-label" for="merge-target-select">انتخاب محصول مقصد</label><select id="merge-target-select" class="merge-target-select" aria-label="انتخاب محصولی که می‌خواهی بسازی"></select><div id="merge-assistant-result" class="merge-assistant-result" aria-live="polite"></div></section>
         <div class="board-wrap"><div class="board-viewport"><div id="board" class="board-grid" aria-label="تخته ادغام"></div></div><div id="board-selected-actions" class="board-selected-actions"></div><div class="board-footer"><span id="board-occupancy">۱۲ از ۴۲ خانه پر</span><span>دو محصول یکسان رو با هم ترکیب کن</span></div></div>
         <div class="generator-panel"><div class="generator-title"><div><h3>ایستگاه‌های آماده‌سازی</h3><button class="stamina-count" id="stamina-count" data-action="stamina-help" type="button" aria-label="راهنمای توان کمکی">توان کمکی ۵/۵ <span class="helper-info">!</span></button></div><div class="helper-actions"><button class="sort-board" data-action="sort-board">مرتب‌سازی</button><button class="collect-all" data-action="collect-all">جمع‌آوری آماده‌ها <span>✦</span></button></div></div><div id="generators" class="generator-list"></div></div>
         <div class="lower-tools"><button class="tool-card delivery-tool-card" data-action="delivery"><span class="tool-art delivery-art">🛵</span><span><b>سفارش تلفنی و پیک</b><small>بسته‌بندی کن و با پیک بفرست</small></span><span class="tool-arrow">‹</span></button><button class="tool-card" data-action="market"><span class="tool-art market-art">🧺</span><span><b>بازار مواد اولیه</b><small>خرید مواد و محصولات پایه</small></span><span class="tool-arrow">‹</span></button><button class="tool-card" data-action="chests"><span class="tool-art chest-art">🎁</span><span><b>جعبه‌های شانسی</b><small>جایزه‌ها و محصولات ویژه</small></span><span class="tool-arrow">‹</span></button><button class="tool-card" data-action="achievements"><span class="tool-art trophy-art">🏆</span><span><b>دستاوردها</b><small>جایزه برای تلاش تو</small></span><span class="tool-arrow">‹</span></button><button class="tool-card leaderboard-tool" data-action="leaderboard"><span class="tool-art leaderboard-art">🥇</span><span><b>برترین‌های غذامذا</b><small>رقابت روزانه، هفتگی و ماهانه</small></span><span class="tool-arrow">‹</span></button><button class="tool-card" data-action="season"><span class="tool-art season-art">🌸</span><span><b>گذر فصل</b><small>جایزه‌های چهار هفته‌ای</small></span><span class="tool-arrow">‹</span></button><button class="tool-card encyclopedia-tool" data-action="encyclopedia"><span class="tool-art encyclopedia-art">📚</span><span><b>منو و دستور ساخت</b><small>زنجیره‌ها، محصولات و دستور آماده‌سازی</small></span><span class="tool-arrow">‹</span></button></div>

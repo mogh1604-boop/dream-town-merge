@@ -7,7 +7,7 @@ import {
   claimDailyReward, boardSpace, upgradeBoard, buyWithCurrency, collectAllGenerators,
   sortBoard, createOrder, purchaseBaseItem, purchaseCosmetic, getSeasonProgress, claimSeasonReward,
   getSeasonalEvent, claimEventReward, claimAchievement, syncSeason, itemMarketValue, menuPriceToman, baseItemPrice, getAutoDeliveryQuote, autoFulfillOrders,
-  generatorUpgradeCost, upgradeGenerator, createCourierOrder,
+  generatorUpgradeCost, upgradeGenerator, createCourierOrder, findMergePairs,
 } from '../game.mjs';
 
 const now = 1_800_000_000_000;
@@ -27,6 +27,40 @@ test('new save has a 7 by 6 board, starter items, resources and starter orders',
   assert.equal(state.coins, 320_000);
   assert.equal(state.gems, 12);
   assert.equal(state.settings.silent, false, 'background music starts by default on a fresh install');
+});
+
+test('new games start dark and an explicit light-mode choice survives save normalization', () => {
+  const fresh = createInitialState(now);
+  assert.equal(fresh.settings.theme, 'dark');
+  assert.equal(fresh.settings.themePreferenceSet, false);
+
+  const legacyLight = createInitialState(now);
+  legacyLight.settings.theme = 'light';
+  legacyLight.settings.themePreferenceSet = false;
+  assert.equal(normalizeState(legacyLight).settings.theme, 'dark');
+
+  const chosenLight = createInitialState(now);
+  chosenLight.settings.theme = 'light';
+  chosenLight.settings.themePreferenceSet = true;
+  const restored = normalizeState(chosenLight);
+  assert.equal(restored.settings.theme, 'light');
+  assert.equal(restored.settings.themePreferenceSet, true);
+});
+
+test('merge assistant finds exact matching board pairs without changing inventory or state', () => {
+  const state = emptyState();
+  state.board[1] = { id: 'coffee-a', chain: 'wood', level: 2 };
+  state.board[4] = { id: 'coffee-b', chain: 'wood', level: 2 };
+  state.board[7] = { id: 'coffee-c', chain: 'wood', level: 2 };
+  state.board[10] = { id: 'bean', chain: 'wood', level: 1 };
+  state.board[12] = { id: 'herb', chain: 'farm', level: 2 };
+  state.inventory.push({ id: 'stored-coffee', chain: 'wood', level: 2 });
+  const before = JSON.stringify(state);
+  assert.deepEqual(findMergePairs(state, 'wood', 2), [[1, 4]]);
+  assert.deepEqual(findMergePairs(state, 'farm', 2), []);
+  assert.deepEqual(findMergePairs(state, 'wood', 6), []);
+  assert.deepEqual(findMergePairs(state, 'unknown', 2), []);
+  assert.equal(JSON.stringify(state), before, 'finding pairs must not consume products or mutate the save');
 });
 
 test('all merge chains contain six levels and the six themed regions exist', () => {

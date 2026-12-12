@@ -5,12 +5,13 @@ import {
   openChest, claimDailyReward, buyWithCurrency, purchaseBaseItem, upgradeBoard,
   claimAchievement, sortBoard, xpToNext, boardSpace, formatFa, formatDuration, baseItemPrice, getAutoDeliveryQuote, autoFulfillOrders,
   purchaseCosmetic, getSeasonProgress, claimSeasonReward, getSeasonalEvent, claimEventReward,
-  generatorUpgradeCost, upgradeGenerator, createCourierOrder,
+  generatorUpgradeCost, upgradeGenerator, createCourierOrder, findMergePairs,
 } from './game.mjs';
 import { isOnlineConfigured, cleanPlayerHandle, isValidPlayerHandle, checkPlayerHandle, claimPlayerHandle, changePlayerHandle, syncPlayerProgress, loadLeaderboard, acknowledgeLeaderboardRewards, deleteOnlinePlayerAccount } from './online.mjs';
 
 const SAVE_KEY = 'dreamtown-merge-save-v2';
 const LEGACY_SAVE_KEY = 'dreamtown-merge-save-v1';
+const APP_VERSION = '3.1.0';
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 let state = loadState();
@@ -18,6 +19,9 @@ let currentModal = null;
 let shopTab = 'gems';
 let warehouseSort = 'category';
 let selectedBoardIndex = null;
+let mergeAssistantOpen = false;
+let mergeAssistantTargetId = '';
+let mergeAssistantQuery = '';
 let timerHandle = null;
 let audioContext = null;
 let toastTimer = null;
@@ -169,7 +173,7 @@ async function savePlayerHandle() {
 }
 const TUTORIAL_STEPS = [
   { target: '.topbar', title: 'سطح، درآمد و دارایی‌های کافه', text: 'سلام {name} جان! من نرگسم. این نوار بالای صفحه همیشه همراهته؛ سطح کافه، سکه‌ها و الماس‌هات رو از همین‌جا می‌بینی. هر سفارش موفق هم به درآمد و پیشرفت غذامذا کمک می‌کنه.', hint: 'هرچه سفارش‌های بیشتری آماده کنی، بخش‌های تازه‌ای از کافه باز می‌شن.' },
-  { target: '#board', title: 'تخته آماده‌سازی؛ قلب غذامذا', text: 'اینجا مواد اولیه و محصولات نیمه‌آماده رو می‌سازی. دو محصول دقیقاً هم‌نام و هم‌سطح رو روی هم بکش تا مرحله بعدی ساخته بشه. مثلاً دو دونه قهوه آسیاب‌شده با هم ترکیب می‌شن و یک محصول سطح بالاتر می‌دن. ادغام دستی همیشه رایگانه.', hint: 'قبل از ترکیب، اسم و تصویر هر دو محصول رو با هم مقایسه کن.' },
+  { target: '#board', title: 'تخته آماده‌سازی؛ قلب غذامذا', text: 'اینجا مواد اولیه و محصولات نیمه‌آماده رو می‌سازی. دو محصول دقیقاً هم‌نام و هم‌سطح رو روی هم بکش تا مرحله بعدی ساخته بشه. اگه خواستی سریع‌تر پیش بری، «ادغام خودکار» رو باز کن، محصول مقصد رو انتخاب کن و جفت آماده رو با یک لمس بساز. ادغام دستی همیشه رایگانه.', hint: 'قبل از ترکیب، اسم و عکس محصول‌ها رو ببین؛ دستیار ادغام فقط همون دو محصولی رو ترکیب می‌کنه که خودت انتخاب کردی.' },
   { target: '#generators', title: 'ایستگاه‌های آماده‌سازی', text: 'آسیاب و دستگاه اسپرسو، قنادی، گریل کباب، کتری چای، آشپزخونه ایرانی و بار شیک هرکدوم مواد اولیه مخصوص خودشون رو تولید می‌کنن. با گذشت زمان محصول آماده می‌شه؛ روی دریافت بزن تا وارد تخته بشه. با ارتقای هر دستگاه، تولیدش سریع‌تر می‌شه و محصول بیشتری نگه می‌داره.', hint: 'هر ایستگاه رو می‌تونی تا سطح ۵ ارتقا بدی؛ سرعت و ظرفیتش هم بیشتر می‌شه.' },
   { target: '.nav-item[data-action="orders"]', title: 'مشتری‌ها و سفارش‌های واقعی‌نما', text: 'مشتری‌ها با سلیقه‌های مختلف میان؛ یکی لاته و کیک می‌خواد، یکی چلوکباب یا قورمه‌سبزی. روی سفارش بزن تا مواد لازم و راه ساخت هر کدوم رو ببینی. وقتی همه آماده شدن، سفارش رو تحویل بده و سکه و تجربه بگیر.', hint: 'سفارش‌های چندبخشی پاداش بیشتری دارن؛ موادشون رو یکی‌یکی آماده کن.' },
   { target: '.nav-item[data-action="warehouse"]', title: 'انبار برای مواد و محصولات اضافه', text: 'اگه تخته شلوغ شد، محصول‌هایی رو که فعلاً لازم نداری به انبار بفرست. هر وقت یک سفارش بهشون نیاز داشت، می‌تونی دوباره برشون گردونی.', hint: 'محصول‌های سطح بالا رو نگه دار؛ ممکنه سفارش بعدی دقیقاً همون رو بخواد.' },
@@ -179,7 +183,12 @@ const TUTORIAL_STEPS = [
   { target: '.encyclopedia-tool', title: 'منوی ساخت و دانشنامه محصول‌ها', text: 'در دانشنامه می‌بینی هر ایستگاه چه محصولی می‌سازه، هر زنجیره چه مراحلی داره و برای رسیدن به محصول نهایی باید کدوم دو محصول رو ترکیب کنی.', hint: 'وقتی محصول تازه‌ای کشف کنی، اینجا ثبت می‌شه تا دستور ساختش یادت بمونه.' },
   { target: '.settings-btn', title: 'هدیه‌ها، رویدادها و تنظیمات', text: 'هدیه روزانه، رویداد نوروز و یلدا، دستاوردها و گذر فصل، جایزه‌های اضافه‌ای برای کافه دارن. از تنظیمات هم می‌تونی صدا، پوسته و اجرای دوباره آموزش رو مدیریت کنی. خب، آماده‌ای اولین سفارش غذامذا رو تحویل بدیم؟', hint: 'هر وقت خواستی، از تنظیمات آموزش رو دوباره ببین.' },
 ];
-function applyTheme() { if (document.documentElement) document.documentElement.dataset.theme = state.settings.theme === 'dark' ? 'dark' : 'light'; }
+function applyTheme() {
+  if (!document.documentElement) return;
+  const dark = state.settings.theme !== 'light';
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#101513' : '#f7f2e8');
+}
 function clearTutorialHighlight() { if (tutorialTarget) tutorialTarget.classList.remove('tutorial-focus'); tutorialTarget = null; }
 function renderTutorialStep() {
   state.tutorial.paused = false;
@@ -413,15 +422,98 @@ function renderBoard() {
   $('#board-occupancy').textContent = `${formatFa(state.board.length - boardSpace(state))} از ${formatFa(state.board.length)} خانه پر`;
   const selectedActions = $('#board-selected-actions');
   selectedActions.innerHTML = selectedBoardIndex !== null && state.board[selectedBoardIndex] ? `<button data-action="move-to-warehouse" data-index="${selectedBoardIndex}">📦 انتقال محصول انتخاب‌شده به انبار</button>` : '';
-  const autoButton = document.querySelector('[data-action="auto-delivery-preview"]');
-  if (autoButton) {
-    const quote = state.settings.autoDelivery ? getAutoDeliveryQuote(state) : { ok: false, reason: 'disabled' };
-    autoButton.disabled = !state.settings.autoDelivery || !quote.ok || !quote.affordable;
-    const status = $('#auto-delivery-status');
-    if (status) status.textContent = !state.settings.autoDelivery ? 'از تنظیمات غیرفعال است' : quote.ok ? `${formatFa(quote.orderCount)} سفارش آماده · کارمزد ${formatCashHud(quote.feeCoins)}` : quote.reason === 'orders' ? 'سفارش آماده‌ای نیست' : 'مواد لازم کامل نیست';
-    autoButton.title = !state.settings.autoDelivery ? 'این امکان از تنظیمات غیرفعال است.' : !quote.ok ? 'فقط سفارش‌های کامل با مواد موجود تحویل می‌شوند.' : !quote.affordable ? `برای پرداخت ${formatCashHud(quote.feeCoins)} سکه کارمزد، موجودی کافی نیست.` : `${formatFa(quote.orderCount)} سفارش آماده تحویل است؛ هزینه خدمت ${formatCashHud(quote.feeCoins)} سکه.`;
-  }
+  renderMergeAssistant();
 }
+function defaultMergeAssistantTarget() {
+  for (const order of state.orders || []) {
+    if (order.delivered) continue;
+    for (const requirement of order.requires || []) {
+      if (requirement.level > 1 && CHAINS[requirement.chain] && state.level >= (CHAINS[requirement.chain].unlockLevel || 1)) {
+        return `${requirement.chain}_${requirement.level}`;
+      }
+    }
+  }
+  return 'wood_2';
+}
+function getMergeAssistantProducts() {
+  return Object.entries(CHAINS)
+    .filter(([chainKey, chain]) => state.level >= (chain.unlockLevel || 1))
+    .map(([chainKey, chain]) => ({
+      chainKey,
+      chain,
+      products: chain.items.slice(1).map((row, index) => ({
+        id: row[0], chain: chainKey, level: index + 2, name: row[1], emoji: row[2],
+      })),
+    }));
+}
+function renderMergeAssistant() {
+  const trigger = $('#merge-assistant-toggle');
+  const panel = $('#merge-assistant-panel');
+  if (!trigger || !panel) return;
+  panel.hidden = !mergeAssistantOpen;
+  trigger.classList.toggle('is-open', mergeAssistantOpen);
+  trigger.setAttribute?.('aria-expanded', mergeAssistantOpen ? 'true' : 'false');
+  const availableGroups = getMergeAssistantProducts();
+  const allProducts = availableGroups.flatMap((group) => group.products);
+  if (!allProducts.length) return;
+  if (!allProducts.some((product) => product.id === mergeAssistantTargetId)) {
+    mergeAssistantTargetId = defaultMergeAssistantTarget();
+    if (!allProducts.some((product) => product.id === mergeAssistantTargetId)) mergeAssistantTargetId = allProducts[0].id;
+  }
+  const query = String(mergeAssistantQuery || '').trim().toLocaleLowerCase('fa');
+  const filteredGroups = availableGroups.map((group) => ({
+    ...group,
+    products: group.products.filter((product) => !query || `${product.name} ${group.chain.name}`.toLocaleLowerCase('fa').includes(query)),
+  })).filter((group) => group.products.length);
+  const filteredProducts = filteredGroups.flatMap((group) => group.products);
+  if (query && filteredProducts.length && !filteredProducts.some((product) => product.id === mergeAssistantTargetId)) {
+    mergeAssistantTargetId = filteredProducts[0].id;
+  }
+  const select = $('#merge-target-select');
+  if (select) {
+    select.innerHTML = filteredGroups.map((group) => `<optgroup label="${escapeHtml(group.chain.name)}">${group.products.map((product) => `<option value="${product.id}">${product.emoji} ${escapeHtml(product.name)}</option>`).join('')}</optgroup>`).join('');
+    select.value = filteredProducts.some((product) => product.id === mergeAssistantTargetId) ? mergeAssistantTargetId : '';
+    select.disabled = filteredProducts.length === 0;
+  }
+  const badge = $('#merge-assistant-badge');
+  const result = $('#merge-assistant-result');
+  if (!filteredProducts.length) {
+    if (badge) badge.textContent = 'بدون نتیجه';
+    if (result) result.innerHTML = '<div class="merge-assistant-empty"><b>محصولی پیدا نشد</b><p>اسم محصول یا بخشی از اسمش رو جست‌وجو کن.</p></div>';
+    return;
+  }
+  const target = allProducts.find((product) => product.id === mergeAssistantTargetId) || filteredProducts[0];
+  const goal = itemInfo({ chain: target.chain, level: target.level });
+  // Work from the lowest available ingredient upward, so the assistant can guide a player
+  // through several merge stages instead of stopping when the target's immediate ingredient is absent.
+  const steps = Array.from({ length: target.level - 1 }, (_, index) => index + 1).map((level) => ({
+    level,
+    pairs: findMergePairs(state, target.chain, level),
+    boardCount: state.board.filter((item) => item?.chain === target.chain && item.level === level).length,
+    warehouseCount: state.inventory.filter((item) => item?.chain === target.chain && item.level === level).length,
+  }));
+  const nextStep = steps.find((step) => step.pairs.length)
+    || steps.find((step) => step.boardCount + step.warehouseCount > 0)
+    || steps[steps.length - 1];
+  if (!nextStep || !goal) return;
+  const ingredient = itemInfo({ chain: target.chain, level: nextStep.level });
+  const output = itemInfo({ chain: target.chain, level: nextStep.level + 1 });
+  const pairs = nextStep.pairs;
+  const boardCount = nextStep.boardCount;
+  const warehouseCount = nextStep.warehouseCount;
+  if (badge) badge.textContent = pairs.length ? `${formatFa(pairs.length)} جفت آماده` : `${formatFa(boardCount)}/۲ روی تخته`;
+  if (!result || !ingredient || !output) return;
+  const recipe = `<div class="merge-goal-line"><span>هدف نهایی</span><b>${escapeHtml(goal.name)}</b><span>سطح ${formatFa(target.level)}</span></div><div class="merge-recipe-flow">
+    <div class="merge-recipe-step"><span class="merge-recipe-kicker">مرحلهٔ بعد · ۲ محصول</span><div class="merge-recipe-product">${itemPicture(ingredient, 'merge-recipe-art')}<span class="merge-recipe-qty">× ۲</span></div><b>${escapeHtml(ingredient.name)}</b><small>دو محصول یکسان</small></div>
+    <span class="merge-recipe-arrow" aria-hidden="true">←</span>
+    <div class="merge-recipe-step merge-recipe-output"><span class="merge-recipe-kicker">ساخته می‌شود</span><div class="merge-recipe-product">${itemPicture(output, 'merge-recipe-art')}</div><b>${escapeHtml(output.name)}</b><small>سطح ${formatFa(nextStep.level + 1)}</small></div>
+  </div>`;
+  const status = pairs.length
+    ? `<div class="merge-assistant-status is-ready"><span class="merge-status-dot"></span><span>برای رسیدن به ${escapeHtml(goal.name)}، این مرحله آماده‌ست؛ ${formatFa(boardCount)} عدد ${escapeHtml(ingredient.name)} روی تخته داری.</span></div><button class="merge-assistant-do" data-action="merge-pair" data-from="${pairs[0][0]}" data-to="${pairs[0][1]}">✨ ادغام و ساخت ${escapeHtml(output.name)}</button><small class="merge-assistant-note">با هر لمس فقط یک جفت ترکیب می‌شه. راه ساخت محصول نهایی قدم‌به‌قدم جلو می‌ره و هیچ محصولی بی‌اجازه مصرف نمی‌شه.</small>`
+    : `<div class="merge-assistant-status"><span class="merge-status-dot is-waiting"></span><span>برای رسیدن به ${escapeHtml(goal.name)}، دو عدد ${escapeHtml(ingredient.name)} در این مرحله لازمه.</span></div><div class="merge-assistant-counts"><span>روی تخته: <b>${formatFa(boardCount)} از ۲</b></span><span>داخل انبار: <b>${formatFa(warehouseCount)}</b></span></div>${warehouseCount ? '<small class="merge-assistant-note">محصول‌های انبار رو اول به تخته برگردون تا بتونی ادغامشون کنی.</small>' : '<small class="merge-assistant-note">از ایستگاه مربوطه محصول بگیر یا مرحله‌های قبلی زنجیره رو روی تخته بساز.</small>'}`;
+  result.innerHTML = `${recipe}${status}`;
+}
+
 function renderGenerators() {
   syncGeneratorProduction(state);
   const now = Date.now();
@@ -1179,6 +1271,16 @@ function runAction(action, target) {
     case 'leaderboard': renderLeaderboard(); break;
     case 'leaderboard-period': renderLeaderboard(target.dataset.period); break;
     case 'auto-delivery-preview': renderAutoDeliveryPreview(); break;
+    case 'merge-assistant-toggle': mergeAssistantOpen = !mergeAssistantOpen; renderMergeAssistant(); break;
+    case 'merge-pair': {
+      const from = Number(target.dataset.from), to = Number(target.dataset.to);
+      const result = mergeAt(state, from, to);
+      if (!result.ok) { playTone('fail'); toast(result.reason === 'max' ? 'این محصول به بالاترین سطح رسیده.' : 'این جفت دیگه آمادهٔ ادغام نیست؛ تخته به‌روز شد.'); }
+      else { lastMergedCell = to; selectedBoardIndex = null; playTone('merge', result.item.level); toast(`${itemInfo(result.item)?.name || 'محصول جدید'} ساخته شد!`, 'gold'); }
+      render();
+      lastMergedCell = -1;
+      break;
+    }
     case 'auto-delivery-confirm': confirmAutoDelivery(); break;
     case 'online-setup': renderOnlineSetup(); break;
     case 'mission': renderMission(); break;
@@ -1211,7 +1313,7 @@ function runAction(action, target) {
       if (!state.tutorial.completed && !state.tutorial.paused) setTimeout(() => startTutorial(false), 250);
       break;
     }
-    case 'set-theme': state.settings.theme = target.dataset.theme === 'dark' ? 'dark' : 'light'; applyTheme(); saveState(); renderSettings(); break;
+    case 'set-theme': state.settings.theme = target.dataset.theme === 'light' ? 'light' : 'dark'; state.settings.themePreferenceSet = true; applyTheme(); saveState(); renderSettings(); break;
     case 'profile': renderProfile(); break;
     case 'select-avatar': {
       const id = target.dataset.avatarId;
@@ -1540,6 +1642,7 @@ document.addEventListener('pointercancel', () => {
 });
 
 document.addEventListener('input', (event) => {
+  if (event.target?.id === 'merge-target-search') { mergeAssistantQuery = event.target.value || ''; renderMergeAssistant(); return; }
   const setting = event.target.dataset.setting;
   if (!setting) return;
   state.settings[setting] = event.target.type === 'checkbox' ? event.target.checked : Number(event.target.value);
@@ -1548,6 +1651,7 @@ document.addEventListener('input', (event) => {
   saveState();
 });
 document.addEventListener('change', (event) => {
+  if (event.target?.id === 'merge-target-select') { if (event.target.value) mergeAssistantTargetId = event.target.value; renderMergeAssistant(); return; }
   const setting = event.target.dataset.setting;
   if (!setting) return;
   state.settings[setting] = event.target.type === 'checkbox' ? event.target.checked : Number(event.target.value);
@@ -1642,6 +1746,8 @@ function finishBootSequence() {
   }, 220);
 }
 function bootGame() {
+  const versionNode = $('#splash-version');
+  if (versionNode) versionNode.textContent = `نسخهٔ ${formatFa(APP_VERSION)}`;
   const bootStartedAt = Date.now();
   const tip = SPLASH_TIPS[Math.floor(Math.random() * SPLASH_TIPS.length)];
   const tipNode = $('#splash-tip');

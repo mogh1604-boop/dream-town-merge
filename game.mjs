@@ -234,7 +234,7 @@ export function createInitialState(now = Date.now()) {
     cosmetics: { unlocked: ['default'], active: 'default' },
     profile: { avatarId: 'boy-child', photoData: '', handle: '', handleVerified: false },
     season: { anchorAt: now, startedAt: now, index: 0, xp: 0, claimedFree: [], claimedPremium: [], premium: false },
-    settings: { music: 32, sfx: 65, silent: false, silentModeSet: false, notifications: false, notificationAsked: false, autoDelivery: true, theme: 'light' },
+    settings: { music: 32, sfx: 65, silent: false, silentModeSet: false, notifications: false, notificationAsked: false, autoDelivery: true, theme: 'dark', themePreferenceSet: false },
     testShop: { starter: false, purchases: [] },
     stats: { totalCoinsEarned: 0, totalItemsMade: 0, totalGemsEarned: 0, totalPlayMs: 0, lastActiveAt: now },
     tutorial: { completed: false, step: 0, paused: false },
@@ -252,6 +252,18 @@ export function boardCount(state) { return state.board.filter(Boolean).length; }
 export function boardSpace(state) { return state.board.filter((x) => !x).length; }
 export function countItems(state, chain, level) {
   return state.board.filter((x) => x?.chain === chain && x.level === level).length + state.inventory.filter((x) => x?.chain === chain && x.level === level).length;
+}
+
+// Returns ready board pairs without changing inventory or game state. Each pair can be merged with one explicit tap.
+export function findMergePairs(state, chain, level) {
+  if (!state || !Array.isArray(state.board) || !CHAINS[chain] || !Number.isInteger(level) || level < 1 || level >= CHAINS[chain].items.length) return [];
+  const indices = [];
+  state.board.forEach((item, index) => {
+    if (item?.chain === chain && item.level === level) indices.push(index);
+  });
+  const pairs = [];
+  for (let i = 0; i + 1 < indices.length; i += 2) pairs.push([indices[i], indices[i + 1]]);
+  return pairs;
 }
 
 function levelUpRewards(state) {
@@ -986,7 +998,9 @@ export function normalizeState(raw) {
     notifications: safeBoolean(migrated.settings?.notifications),
     notificationAsked: safeBoolean(migrated.settings?.notificationAsked),
     autoDelivery: safeBoolean(migrated.settings?.autoDelivery, true),
-    theme: migrated.settings?.theme === 'dark' ? 'dark' : 'light',
+    // Dark mode is the release default. Preserve a light theme only after the player explicitly chose it in this version.
+    theme: migrated.settings?.themePreferenceSet === true && migrated.settings?.theme === 'light' ? 'light' : 'dark',
+    themePreferenceSet: safeBoolean(migrated.settings?.themePreferenceSet),
   };
   if (!merged.settings.silentModeSet) merged.settings.silent = false;
   merged.collections = Object.fromEntries(Object.keys(CHAINS).map((chain) => [chain, safeBoolean(migrated.collections?.[chain])]));
