@@ -24,7 +24,7 @@
     </div>
     <span class="splash-progress-value" id="splash-progress-value">۰٪</span>
     <p class="splash-tip" id="splash-tip" aria-live="polite">نکته امروز: دو محصول یکسان رو با هم ترکیب کن.</p>
-    <span class="splash-version" id="splash-version">نسخهٔ ۳.۱.۰</span>
+    <span class="splash-version" id="splash-version">نسخهٔ ۳.۲.۰</span>
   </div>
   <div id="app" class="app-shell">
     <header class="topbar">
@@ -37,32 +37,177 @@
     </header>
 
     <main id="main-content" class="main-content">
-      <div class="keybar" aria-label="کلیدهای موجود"><span>🗝️ برنزی <b id="bronze-keys">۲</b></span><span>🔑 نقره‌ای <b id="silver-keys">۰</b></span><span>💠 شیشه‌ای <b id="glass-keys">۰</b></span></div>
-      <section class="home-view" id="home-view">
+      <div class="keybar" aria-label="کلیدهای موجود">
+        <span>🗝️ برنزی <b id="bronze-keys">۲</b></span>
+        <span>🔑 نقره‌ای <b id="silver-keys">۰</b></span>
+        <span>💠 شیشه‌ای <b id="glass-keys">۰</b></span>
+      </div>
+
+      <section class="app-page home-page active" id="page-home" data-page="home" aria-label="خانه کافه">
         <div class="town-banner">
-          <div class="banner-copy"><span class="eyebrow" id="welcome-greeting">به غذامذا خوش اومدی</span><h1>غذامذا</h1><p id="region-caption">کافه غذامذا منتظر اولین سفارش توئه.</p><div class="region-progress"><span id="region-progress-label">راه‌اندازی کافه</span><div class="progress-track"><i id="region-progress-bar"></i></div><b id="region-progress-count">۰ از ۳</b></div><div class="banner-actions"><button class="daily-mini" data-action="daily">🎁 هدیه روزانه</button><button class="event-mini" id="event-mini" data-action="event" hidden>🌱 رویداد ویژه</button></div><div id="collection-display" class="collection-display"></div></div>
-          <div class="town-scene" id="town-scene" aria-hidden="true"><img class="town-illustration" src="assets/regions/bazaar-scene.webp" alt="نمای کافه‌رستوران ایرانی غذامذا"/><div class="sun"></div><div class="cloud cloud-one"></div><div class="cloud cloud-two"></div><div class="hill hill-back"></div><div class="hill hill-front"></div><div class="house house-one"><i></i><b></b><em></em></div><div class="house house-two"><i></i><b></b><em></em></div><div class="tree tree-one">🌳</div><div class="tree tree-two">🌲</div><div class="region-scene-emoji" id="region-scene-emoji">🏮</div></div>
+          <div class="banner-copy">
+            <span class="eyebrow" id="welcome-greeting">سلام! به غذامذا خوش اومدی</span>
+            <div class="banner-brand-row">
+              <h1 id="cafe-name-display">غذامذا</h1>
+              <span class="cafe-sign-label">تابلوی کافه</span>
+            </div>
+            <p id="region-caption">کافه غذامذا منتظر اولین سفارش توئه.</p>
+            <div class="region-progress">
+              <span id="region-progress-label">راه‌اندازی کافه</span>
+              <div class="progress-track"><i id="region-progress-bar"></i></div>
+              <b id="region-progress-count">۰ از ۳</b>
+            </div>
+            <div class="banner-actions">
+              <button class="event-mini" id="event-mini" data-action="event" hidden>🌱 رویداد ویژه</button>
+            </div>
+            <div id="collection-display" class="collection-display"></div>
+          </div>
+          <div class="town-scene" id="town-scene" aria-hidden="true">
+            <img class="town-illustration" src="assets/regions/bazaar-scene.webp" alt="نمای کافه‌رستوران ایرانی غذامذا" />
+            <div class="sun"></div><div class="cloud cloud-one"></div><div class="cloud cloud-two"></div>
+            <div class="hill hill-back"></div><div class="hill hill-front"></div>
+            <div class="house house-one"><i></i><b></b><em></em></div><div class="house house-two"><i></i><b></b><em></em></div>
+            <div class="tree tree-one">🌳</div><div class="tree tree-two">🌲</div>
+            <div class="region-scene-emoji" id="region-scene-emoji">🏮</div>
+          </div>
         </div>
+
+        <div class="home-shortcuts" aria-label="دسترسی سریع">
+          <button type="button" class="home-shortcut" data-action="board"><span>🧩</span><b>تخته</b><small>ادغام محصولات</small></button>
+          <button type="button" class="home-shortcut" data-action="workshop"><span>⚙️</span><b>کارگاه</b><small>تولید مواد اولیه</small></button>
+          <button type="button" class="home-shortcut" data-action="orders"><span>🧾</span><b>مشتری‌ها</b><small>سفارش‌های تازه</small><i id="home-order-dot" class="shortcut-dot"></i></button>
+        </div>
+
+        <section class="home-daily-card" aria-label="جایزه روزانه">
+          <span class="home-daily-icon" aria-hidden="true">🎁</span>
+          <div class="home-daily-copy">
+            <b>جایزه ورود امروز</b>
+            <small id="home-daily-status">جایزه امروزت آماده‌ست؛ برای دریافت لمس کن.</small>
+          </div>
+          <button type="button" id="home-daily-button" data-action="daily">دریافت هدیه</button>
+        </section>
+
         <section class="home-leaderboard-card" aria-label="رقابت روزانه برترین‌های غذامذا">
-          <div class="home-leaderboard-copy"><span class="home-leaderboard-icon" aria-hidden="true">🏆</span><div><b>رقابت روزانه غذامذا</b><small>پنج بازیکن برتر هر روز جایزه می‌گیرند</small></div></div>
-          <div class="home-leaderboard-clock"><small id="home-leaderboard-label">تا پایان روز تهران · برآورد ساعت دستگاه</small><strong id="home-leaderboard-countdown">در حال محاسبه…</strong></div>
+          <div class="home-leaderboard-copy">
+            <span class="home-leaderboard-icon" aria-hidden="true">🏆</span>
+            <div><b>رقابت روزانه غذامذا</b><small>پنج بازیکن برتر هر روز جایزه می‌گیرند</small></div>
+          </div>
+          <div class="home-leaderboard-clock">
+            <small id="home-leaderboard-label">تا پایان روز تهران · برآورد ساعت دستگاه</small>
+            <strong id="home-leaderboard-countdown">در حال محاسبه…</strong>
+          </div>
           <button type="button" class="home-leaderboard-open" data-action="leaderboard">مشاهدهٔ برترین‌ها <span>‹</span></button>
         </section>
-        <div class="section-heading board-heading"><div><h2>تخته آماده‌سازی</h2></div><div class="board-actions"><button class="tiny-action merge-assistant-toggle" id="merge-assistant-toggle" data-action="merge-assistant-toggle" type="button" aria-expanded="false" aria-controls="merge-assistant-panel"><span class="auto-delivery-title">✨ ادغام خودکار</span><small id="merge-assistant-badge" class="auto-delivery-status">پیداکردن جفت‌های آماده</small></button><button class="tiny-action" data-action="upgrade-board">گسترش تخته <span>＋</span></button><button class="tiny-action" data-action="help">راهنما <span>؟</span></button></div></div>
-    <section class="merge-assistant-panel" id="merge-assistant-panel" hidden aria-label="دستیار ادغام"><div class="merge-assistant-head"><div><b>چی می‌خوای بسازی؟</b><small>محصول مقصد رو انتخاب کن تا مواد لازم رو روی تخته پیدا کنیم.</small></div><span class="merge-assistant-spark" aria-hidden="true">✦</span></div><label class="merge-assistant-search-label" for="merge-target-search">جست‌وجوی محصول</label><input id="merge-target-search" class="merge-target-search" type="search" placeholder="مثلاً اسپرسو، کروسان، چلوکباب…" autocomplete="off" /> <label class="merge-assistant-search-label" for="merge-target-select">انتخاب محصول مقصد</label><select id="merge-target-select" class="merge-target-select" aria-label="انتخاب محصولی که می‌خواهی بسازی"></select><div id="merge-assistant-result" class="merge-assistant-result" aria-live="polite"></div></section>
-        <div class="board-wrap"><div class="board-viewport"><div id="board" class="board-grid" aria-label="تخته ادغام"></div></div><div id="board-selected-actions" class="board-selected-actions"></div><div class="board-footer"><span id="board-occupancy">۱۲ از ۴۲ خانه پر</span><span>دو محصول یکسان رو با هم ترکیب کن</span></div></div>
-        <div class="generator-panel"><div class="generator-title"><div><h3>ایستگاه‌های آماده‌سازی</h3><button class="stamina-count" id="stamina-count" data-action="stamina-help" type="button" aria-label="راهنمای توان کمکی">توان کمکی ۵/۵ <span class="helper-info">!</span></button></div><div class="helper-actions"><button class="sort-board" data-action="sort-board">مرتب‌سازی</button><button class="collect-all" data-action="collect-all">جمع‌آوری آماده‌ها <span>✦</span></button></div></div><div id="generators" class="generator-list"></div></div>
-        <div class="lower-tools"><button class="tool-card delivery-tool-card" data-action="delivery"><span class="tool-art delivery-art">🛵</span><span><b>سفارش تلفنی و پیک</b><small>بسته‌بندی کن و با پیک بفرست</small></span><span class="tool-arrow">‹</span></button><button class="tool-card" data-action="market"><span class="tool-art market-art">🧺</span><span><b>بازار مواد اولیه</b><small>خرید مواد و محصولات پایه</small></span><span class="tool-arrow">‹</span></button><button class="tool-card" data-action="chests"><span class="tool-art chest-art">🎁</span><span><b>جعبه‌های شانسی</b><small>جایزه‌ها و محصولات ویژه</small></span><span class="tool-arrow">‹</span></button><button class="tool-card" data-action="achievements"><span class="tool-art trophy-art">🏆</span><span><b>دستاوردها</b><small>جایزه برای تلاش تو</small></span><span class="tool-arrow">‹</span></button><button class="tool-card leaderboard-tool" data-action="leaderboard"><span class="tool-art leaderboard-art">🥇</span><span><b>برترین‌های غذامذا</b><small>رقابت روزانه، هفتگی و ماهانه</small></span><span class="tool-arrow">‹</span></button><button class="tool-card" data-action="season"><span class="tool-art season-art">🌸</span><span><b>گذر فصل</b><small>جایزه‌های چهار هفته‌ای</small></span><span class="tool-arrow">‹</span></button><button class="tool-card encyclopedia-tool" data-action="encyclopedia"><span class="tool-art encyclopedia-art">📚</span><span><b>منو و دستور ساخت</b><small>زنجیره‌ها، محصولات و دستور آماده‌سازی</small></span><span class="tool-arrow">‹</span></button></div>
-        <div class="region-build-panel" id="region-build-panel"></div>
+
+        <section class="cafe-name-card" aria-label="نام اختصاصی مغازه">
+          <span class="cafe-name-icon" aria-hidden="true">🏷️</span>
+          <div class="cafe-name-copy">
+            <b>اسم اختصاصی مغازه‌ات</b>
+            <strong id="cafe-name-current">غذامذا</strong>
+            <small id="cafe-name-status">در سطح ۵ می‌تونی اسم دلخواهت رو انتخاب کنی.</small>
+          </div>
+          <button type="button" id="cafe-name-button" data-action="cafe-name-edit">قفل تا سطح ۵</button>
+        </section>
+      </section>
+
+      <section class="app-page board-page" id="page-board" data-page="board" aria-label="تخته ادغام">
+        <div class="page-intro">
+          <span class="eyebrow">قلب بازی · ترکیب و کشف</span>
+          <h2>تخته آماده‌سازی</h2>
+          <p>دو محصول هم‌نوع و هم‌سطح رو ترکیب کن و سفارش مشتری‌ها رو بساز.</p>
+        </div>
+        <div class="section-heading board-heading">
+          <div><h2>مدیریت تخته</h2></div>
+          <div class="board-actions">
+            <button class="tiny-action merge-assistant-toggle" id="merge-assistant-toggle" data-action="merge-assistant-toggle" type="button" aria-expanded="false" aria-controls="merge-assistant-panel"><span class="auto-delivery-title">✨ دستیار ادغام</span><small id="merge-assistant-badge" class="auto-delivery-status">پیداکردن جفت‌های آماده</small></button>
+            <button class="tiny-action" data-action="upgrade-board">گسترش تخته <span>＋</span></button>
+            <button class="tiny-action" data-action="help">راهنما <span>؟</span></button>
+          </div>
+        </div>
+        <section class="merge-assistant-panel" id="merge-assistant-panel" hidden aria-label="دستیار ادغام">
+          <div class="merge-assistant-head"><div><b>چی می‌خوای بسازی؟</b><small>محصول مقصد رو انتخاب کن تا مواد لازم رو روی تخته پیدا کنیم.</small></div><span class="merge-assistant-spark" aria-hidden="true">✦</span></div>
+          <label class="merge-assistant-search-label" for="merge-target-search">جست‌وجوی محصول</label>
+          <input id="merge-target-search" class="merge-target-search" type="search" placeholder="مثلاً اسپرسو، کروسان، چلوکباب…" autocomplete="off" />
+          <label class="merge-assistant-search-label" for="merge-target-select">انتخاب محصول مقصد</label>
+          <select id="merge-target-select" class="merge-target-select" aria-label="انتخاب محصولی که می‌خواهی بسازی"></select>
+          <div id="merge-assistant-result" class="merge-assistant-result" aria-live="polite"></div>
+        </section>
+        <div class="board-wrap">
+          <div class="board-viewport"><div id="board" class="board-grid" aria-label="تخته ادغام"></div></div>
+          <div id="board-selected-actions" class="board-selected-actions"></div>
+          <div class="board-footer"><span id="board-occupancy">۱۲ از ۴۲ خانه پر</span><span>دو محصول یکسان رو با هم ترکیب کن</span></div>
+        </div>
+        <div class="board-page-hint"><span>💡</span><span>برای جابه‌جایی، محصول رو بکش و روی خانهٔ مقصد رها کن. برای ادغام هم دو محصول یکسان رو روی هم بنداز.</span></div>
+      </section>
+
+      <section class="app-page workshop-page" id="page-workshop" data-page="workshop" aria-label="کارگاه‌های تولید">
+        <div class="page-intro">
+          <span class="eyebrow">تولید مواد اولیه</span>
+          <h2>کارگاه‌های غذامذا</h2>
+          <p>ایستگاه‌ها به‌مرور محصول تولید می‌کنن؛ بعد از آماده‌شدن، اون‌ها رو به تخته بفرست.</p>
+        </div>
+        <div class="generator-panel">
+          <div class="generator-title">
+            <div><h3>ایستگاه‌های آماده‌سازی</h3><button class="stamina-count" id="stamina-count" data-action="stamina-help" type="button" aria-label="راهنمای توان کمکی">توان کمکی ۵/۵ <span class="helper-info">!</span></button></div>
+            <div class="helper-actions"><button class="sort-board" data-action="sort-board">مرتب‌سازی تخته</button><button class="collect-all" data-action="collect-all">جمع‌آوری آماده‌ها <span>✦</span></button></div>
+          </div>
+          <div id="generators" class="generator-list"></div>
+        </div>
+        <div class="workshop-tools">
+          <button class="tool-card delivery-tool-card" data-action="delivery"><span class="tool-art delivery-art">🛵</span><span><b>سفارش تلفنی و پیک</b><small>بسته‌بندی کن و با پیک بفرست</small></span><span class="tool-arrow">‹</span></button>
+          <button class="tool-card" data-action="market"><span class="tool-art market-art">🧺</span><span><b>بازار مواد اولیه</b><small>خرید مواد و محصولات پایه</small></span><span class="tool-arrow">‹</span></button>
+        </div>
+      </section>
+
+      <section class="app-page orders-page" id="page-orders" data-page="orders" aria-label="مشتری‌ها و سفارش‌ها">
+        <div class="page-intro">
+          <span class="eyebrow">مهمان‌های غذامذا</span>
+          <h2>مشتری‌ها و سفارش‌ها</h2>
+          <p>سفارش مهمان‌ها رو آماده کن، با لبخند تحویل بده و برای کافه‌ات سکه و تجربه بگیر.</p>
+        </div>
+        <div class="orders-summary" id="orders-summary" aria-live="polite">در حال بررسی سفارش‌ها…</div>
+        <div id="orders-list" class="order-list"></div>
+        <button class="delivery-shortcut" data-action="delivery" type="button"><span>🛵</span><span><b>سفارش تلفنی و ارسال با پیک</b><small>یه سفارش بیرون‌بر بگیر و برای مشتری بفرست.</small></span><span>‹</span></button>
+      </section>
+
+      <section class="app-page more-page" id="page-more" data-page="more" aria-label="بخش‌های بیشتر">
+        <div class="page-intro">
+          <span class="eyebrow">همه امکانات در یک جا</span>
+          <h2>بیشترِ غذامذا</h2>
+          <p>برای مدیریت کافه، جوایز و ابزارهای کمکی از میان‌بُرهای زیر استفاده کن.</p>
+        </div>
+        <div class="more-section-title">مدیریت کافه</div>
+        <div class="more-grid">
+          <button class="more-tile" data-action="regions"><span class="more-icon">🏪</span><span><b>توسعه کافه</b><small>راه‌اندازی بخش‌های تازه</small></span><i>‹</i></button>
+          <button class="more-tile" data-action="shop"><span class="more-icon">🛍️</span><span><b>فروشگاه</b><small>سکه، الماس و امکانات</small></span><i>‹</i></button>
+          <button class="more-tile" data-action="warehouse"><span class="more-icon">📦</span><span><b>انبار</b><small>مدیریت محصولات ذخیره‌شده</small></span><i>‹</i></button>
+          <button class="more-tile" data-action="encyclopedia"><span class="more-icon">📚</span><span><b>منو و دستور ساخت</b><small>زنجیره‌ها و محصولات</small></span><i>‹</i></button>
+        </div>
+        <div class="more-section-title">جایزه و پیشرفت</div>
+        <div class="more-grid">
+          <button class="more-tile" data-action="mission"><span class="more-icon">🎯</span><span><b>برنامه امروز</b><small>قدم بعدی کافه</small></span><i>‹</i></button>
+          <button class="more-tile" data-action="daily"><span class="more-icon">🎁</span><span><b>هدیه روزانه</b><small>چرخه هفت‌روزه جایزه‌ها</small></span><i>‹</i></button>
+          <button class="more-tile" data-action="achievements"><span class="more-icon">🏅</span><span><b>دستاوردها</b><small>جایزه برای تلاش تو</small></span><i>‹</i></button>
+          <button class="more-tile" data-action="season"><span class="more-icon">🌸</span><span><b>گذر فصل</b><small>پاداش‌های چهار هفته‌ای</small></span><i>‹</i></button>
+          <button class="more-tile" data-action="leaderboard"><span class="more-icon">🏆</span><span><b>برترین‌ها</b><small>رقابت روزانه، هفتگی و ماهانه</small></span><i>‹</i></button>
+          <button class="more-tile" id="more-event-tile" data-action="event"><span class="more-icon">✨</span><span><b>رویداد ویژه</b><small>جشن‌ها و جایزه‌های مناسبتی</small></span><i>‹</i></button>
+        </div>
+        <div class="more-section-title">ابزارهای کمکی</div>
+        <div class="more-grid">
+          <button class="more-tile" data-action="delivery"><span class="more-icon">🛵</span><span><b>سفارش تلفنی و پیک</b><small>ارسال سفارش بیرون‌بر</small></span><i>‹</i></button>
+          <button class="more-tile" data-action="market"><span class="more-icon">🧺</span><span><b>بازار مواد اولیه</b><small>شروع سریع زنجیره‌ها</small></span><i>‹</i></button>
+          <button class="more-tile" data-action="chests"><span class="more-icon">🎁</span><span><b>صندوقچه‌ها</b><small>بازکردن جایزه با کلید</small></span><i>‹</i></button>
+        </div>
+        <div id="region-build-panel" class="region-build-panel"></div>
       </section>
     </main>
 
     <nav class="bottom-nav" aria-label="ناوبری اصلی">
+      <button class="nav-item active" data-action="home" aria-current="page"><span>🏠</span><small>خانه</small></button>
+      <button class="nav-item" data-action="board"><span>🧩</span><small>تخته</small></button>
+      <button class="nav-item" data-action="workshop"><span>⚙️</span><small>کارگاه</small><i id="workshop-dot" class="nav-dot"></i></button>
       <button class="nav-item" data-action="orders"><span>🧾</span><small>مشتری‌ها</small><i id="order-dot" class="nav-dot"></i></button>
-      <button class="nav-item" data-action="regions"><span>🏪</span><small>توسعه کافه</small></button>
-      <button class="nav-item" data-action="shop"><span>🛍️</span><small>فروشگاه</small></button>
-      <button class="nav-item" data-action="warehouse"><span>📦</span><small>انبار</small></button>
-      <button class="nav-item" data-action="mission"><span>🎯</span><small>برنامه امروز</small></button>
+      <button class="nav-item" data-action="more"><span>☰</span><small>بیشتر</small></button>
     </nav>
   </div>
   <div id="overlay-root"></div>

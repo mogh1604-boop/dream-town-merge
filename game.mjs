@@ -202,6 +202,7 @@ export function createInitialState(now = Date.now()) {
     gems: START_GEMS,
     keys: { bronze: 2, silver: 0, glass: 0 },
     level: 1,
+    cafeName: 'غذامذا',
     xp: 0,
     merges: 0,
     ordersDone: 0,
@@ -950,6 +951,9 @@ export function normalizeState(raw) {
   merged.playerName = typeof migrated.playerName === 'string'
     ? migrated.playerName.replace(/[<>\u0000-\u001F]/g, '').trim().slice(0, 18)
     : '';
+  merged.cafeName = typeof migrated.cafeName === 'string'
+    ? (migrated.cafeName.replace(/[<>\u0000-\u001F]/g, '').replace(/\s+/g, ' ').trim().slice(0, 24) || 'غذامذا')
+    : 'غذامذا';
   const allowedAvatars = ['boy-child','girl-child','boy-teen','girl-teen','young-man','young-woman','middle-man','middle-woman','elder-man','elder-woman'];
   const savedProfile = migrated.profile && typeof migrated.profile === 'object' ? migrated.profile : {};
   const safePhoto = typeof savedProfile.photoData === 'string'
