@@ -1,13 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  COLS, START_ROWS, MAX_BOARD, CHAINS, REGIONS, createInitialState, normalizeState,
+  COLS, START_ROWS, MAX_BOARD, CHAINS, REGIONS, SAVE_VERSION, createInitialState, normalizeState,
   addXp, mergeAt, spawnFromGenerator, speedUpGenerator, syncGeneratorProduction, syncStamina,
   fulfillOrder, canFulfillOrder, moveToWarehouse, returnFromWarehouse, openChest,
   claimDailyReward, boardSpace, upgradeBoard, buyWithCurrency, collectAllGenerators,
   sortBoard, createOrder, purchaseBaseItem, purchaseCosmetic, getSeasonProgress, claimSeasonReward,
   getSeasonalEvent, claimEventReward, claimAchievement, syncSeason, itemMarketValue, menuPriceToman, baseItemPrice, getAutoDeliveryQuote, autoFulfillOrders,
-  generatorUpgradeCost, upgradeGenerator, createCourierOrder, findMergePairs,
 } from '../game.mjs';
 
 const now = 1_800_000_000_000;
@@ -27,40 +26,6 @@ test('new save has a 7 by 6 board, starter items, resources and starter orders',
   assert.equal(state.coins, 320_000);
   assert.equal(state.gems, 12);
   assert.equal(state.settings.silent, false, 'background music starts by default on a fresh install');
-});
-
-test('new games start dark and an explicit light-mode choice survives save normalization', () => {
-  const fresh = createInitialState(now);
-  assert.equal(fresh.settings.theme, 'dark');
-  assert.equal(fresh.settings.themePreferenceSet, false);
-
-  const legacyLight = createInitialState(now);
-  legacyLight.settings.theme = 'light';
-  legacyLight.settings.themePreferenceSet = false;
-  assert.equal(normalizeState(legacyLight).settings.theme, 'dark');
-
-  const chosenLight = createInitialState(now);
-  chosenLight.settings.theme = 'light';
-  chosenLight.settings.themePreferenceSet = true;
-  const restored = normalizeState(chosenLight);
-  assert.equal(restored.settings.theme, 'light');
-  assert.equal(restored.settings.themePreferenceSet, true);
-});
-
-test('merge assistant finds exact matching board pairs without changing inventory or state', () => {
-  const state = emptyState();
-  state.board[1] = { id: 'coffee-a', chain: 'wood', level: 2 };
-  state.board[4] = { id: 'coffee-b', chain: 'wood', level: 2 };
-  state.board[7] = { id: 'coffee-c', chain: 'wood', level: 2 };
-  state.board[10] = { id: 'bean', chain: 'wood', level: 1 };
-  state.board[12] = { id: 'herb', chain: 'farm', level: 2 };
-  state.inventory.push({ id: 'stored-coffee', chain: 'wood', level: 2 });
-  const before = JSON.stringify(state);
-  assert.deepEqual(findMergePairs(state, 'wood', 2), [[1, 4]]);
-  assert.deepEqual(findMergePairs(state, 'farm', 2), []);
-  assert.deepEqual(findMergePairs(state, 'wood', 6), []);
-  assert.deepEqual(findMergePairs(state, 'unknown', 2), []);
-  assert.equal(JSON.stringify(state), before, 'finding pairs must not consume products or mutate the save');
 });
 
 test('all merge chains contain six levels and the six themed regions exist', () => {
@@ -138,108 +103,6 @@ test('generator speed-up spends the selected currency and makes an item ready', 
   gen.stored = 0;
   gen.readyAt = now + 300_000;
   assert.equal(speedUpGenerator(state, 'wood', now, 'gems').reason, 'funds');
-});
-
-
-
-test('generator upgrades spend coins, improve output speed and storage, and stop at level five', () => {
-  const state = createInitialState(now);
-  const generator = state.generators.wood;
-  const initialCooldown = generator.cooldown;
-  const initialCoins = state.coins;
-  assert.equal(generatorUpgradeCost(state, 'wood'), 120_000);
-  const first = upgradeGenerator(state, 'wood', now);
-  assert.equal(first.ok, true);
-  assert.equal(first.level, 2);
-  assert.equal(generator.maxStored, 5);
-  assert.ok(generator.cooldown < initialCooldown);
-  assert.equal(state.coins, initialCoins - 120_000);
-  state.coins = 2_000_000;
-  upgradeGenerator(state, 'wood', now);
-  upgradeGenerator(state, 'wood', now);
-  upgradeGenerator(state, 'wood', now);
-  assert.equal(generator.level, 5);
-  assert.equal(generator.maxStored, 8);
-  assert.equal(generatorUpgradeCost(state, 'wood'), null);
-  assert.equal(upgradeGenerator(state, 'wood', now).reason, 'max');
-});
-
-test('generator upgrade fails safely when funds are low and does not change the device', () => {
-  const state = createInitialState(now);
-  state.coins = 119_999;
-  const before = { ...state.generators.wood };
-  const result = upgradeGenerator(state, 'wood', now);
-  assert.equal(result.ok, false);
-  assert.equal(result.reason, 'funds');
-  assert.deepEqual(state.generators.wood, before);
-});
-
-test('phone orders unlock at level three, award a bonus, and are separate from counter orders', () => {
-  const state = emptyState();
-  const normalOrders = state.orders.map((order) => order.id);
-  assert.equal(createCourierOrder(state, now).reason, 'locked');
-  state.level = 3;
-  const created = createCourierOrder(state, now);
-  assert.equal(created.ok, true);
-  assert.equal(state.courierOrder.channel, 'phone');
-  assert.match(state.courierOrder.npc.line, /الو، سلام/);
-  assert.ok(state.courierOrder.reward.coins > 0);
-  assert.ok(state.courierOrder.reward.xp >= 19);
-  assert.equal(createCourierOrder(state, now).reason, 'active');
-  for (const requirement of state.courierOrder.requires) {
-    for (let count = 0; count < requirement.qty; count++) {
-      const slot = state.board.indexOf(null);
-      assert.notEqual(slot, -1);
-      state.board[slot] = { id: `courier-${slot}`, chain: requirement.chain, level: requirement.level };
-    }
-  }
-  const payout = state.courierOrder.reward.coins;
-  const delivered = fulfillOrder(state, state.courierOrder.id);
-  assert.equal(delivered.ok, true);
-  assert.equal(delivered.channel, 'phone');
-  assert.ok(delivered.courier.name);
-  assert.equal(state.courierOrder, null);
-  assert.equal(state.deliveryOrdersDone, 1);
-  assert.equal(state.ordersDone, 1);
-  assert.equal(state.coins, 320_000 + payout);
-  assert.ok(normalOrders.every((id) => state.orders.some((order) => order.id === id)), 'phone delivery must not remove counter orders');
-  assert.equal(state.orders.length, 3, 'the regular order queue is replenished as usual');
-});
-
-test('active phone orders survive save normalization with a safe customer line and courier details', () => {
-  const state = emptyState();
-  state.level = 3;
-  const created = createCourierOrder(state, now);
-  assert.equal(created.ok, true);
-  state.courierOrder.npc.line = 'الو، سلام! لطفاً دو تا قهوه برای شرکت بفرستین.';
-  state.courierOrder.courier.name = 'سارا پیک';
-  state.courierOrder.courier.etaMinutes = 9;
-  const restored = normalizeState(JSON.parse(JSON.stringify(state)));
-  assert.equal(restored.courierOrder.id, state.courierOrder.id);
-  assert.equal(restored.courierOrder.npc.line, state.courierOrder.npc.line);
-  assert.equal(restored.courierOrder.courier.name, 'سارا پیک');
-  assert.equal(restored.courierOrder.courier.etaMinutes, 9);
-  assert.equal(restored.courierOrder.channel, 'phone');
-});
-
-test('v6 saves migrate generator levels and courier progress while preserving existing board and wallet', () => {
-  const old = createInitialState(now);
-  old.version = 6;
-  old.level = 4;
-  old.coins = 987_654;
-  old.deliveryOrdersDone = undefined;
-  old.courierOrder = null;
-  old.generators.wood.cooldown = 180_000;
-  delete old.generators.wood.level;
-  delete old.generators.wood.baseCooldown;
-  const migrated = normalizeState(old);
-  assert.equal(migrated.version, 7);
-  assert.equal(migrated.level, 4);
-  assert.equal(migrated.coins, 987_654);
-  assert.equal(migrated.generators.wood.level, 1);
-  assert.equal(migrated.generators.wood.maxStored, 4);
-  assert.equal(migrated.deliveryOrdersDone, 0);
-  assert.equal(migrated.courierOrder, null);
 });
 
 test('new kitchen and craft chains unlock their generators at the intended levels', () => {
@@ -528,11 +391,11 @@ test('old version-one saves migrate and malformed saves reset safely', () => {
   delete old.generators.nature;
   delete old.collections.nature;
   const migrated = normalizeState(old);
-  assert.equal(migrated.version, 7);
+  assert.equal(migrated.version, SAVE_VERSION);
   assert.ok(migrated.generators.nature);
   assert.equal(migrated.board.length, 42);
   const bad = normalizeState({ version: 999, board: [] });
-  assert.equal(bad.version, 7);
+  assert.equal(bad.version, SAVE_VERSION);
   assert.equal(bad.board.length, 42);
 });
 
@@ -628,7 +491,7 @@ test('v2 save migration preserves progress while adding player identity and sort
   old.settings.silent = true;
   old.settings.silentModeSet = true;
   const migrated = normalizeState(old);
-  assert.equal(migrated.version, 7);
+  assert.equal(migrated.version, SAVE_VERSION);
   assert.equal(migrated.playerName, 'مریم');
   assert.equal(migrated.coins, 987_000);
   assert.equal(migrated.settings.silent, true);
@@ -705,7 +568,7 @@ test('legacy v3 save migration preserves progress and seeds encyclopedia discove
   delete old.discoveredItems;
   delete old.renovationCycle;
   const migrated = normalizeState(old);
-  assert.equal(migrated.version, 7);
+  assert.equal(migrated.version, SAVE_VERSION);
   assert.equal(migrated.coins, 1_234_000);
   assert.equal(migrated.renovationCycle, 0);
   assert.ok(migrated.discoveredItems.includes('wood_3'));
@@ -818,14 +681,14 @@ test('profile avatar and compressed local photo survive save normalization', () 
   assert.deepEqual(unsafe.profile, { avatarId: 'boy-child', photoData: '', handle: '', handleVerified: false });
 });
 
-test('v4 saves migrate legacy coin balances and pending orders without losing progress', () => {
+test('v4 saves migrate legacy coin balances and pending orders to toman without losing progress', () => {
   const old = createInitialState(now);
   old.version = 4;
   old.coins = 250;
   old.stats.totalCoinsEarned = 120;
   old.orders[0].reward.coins = 70;
   const migrated = normalizeState(old);
-  assert.equal(migrated.version, 7);
+  assert.equal(migrated.version, SAVE_VERSION);
   assert.equal(migrated.coins, 250_000);
   assert.equal(migrated.stats.totalCoinsEarned, 120_000);
   assert.equal(migrated.orders[0].reward.coins, 70_000);

@@ -6,6 +6,18 @@ export const START_GEMS = 12;
 export const GENERATOR_COOLDOWN_MS = 180_000;
 export const SAVE_VERSION = 7;
 
+// Phone orders & courier delivery: a second, separate income loop. Customers call
+// in an order instead of walking up to the counter; the player sends a courier
+// (a limited, upgradeable resource) and the reward lands automatically once the
+// delivery timer ends. This never touches the walk-in order economy above.
+export const COURIER_UNLOCK_LEVEL = 2;
+export const COURIER_BASE_SLOTS = 1;
+export const COURIER_MAX_SLOTS = 3;
+export const COURIER_QUEUE_SIZE = 3;
+export const COURIER_MIN_MS = 90_000;
+export const COURIER_MAX_MS = 240_000;
+export const COURIER_SLOT_UPGRADES = [null, { cost: 15, unlockLevel: 5 }, { cost: 35, unlockLevel: 10 }];
+
 export const CHAINS = {
   wood: {
     name: 'قهوه و اسپرسو', icon: '☕', color: 'coffee', unlockLevel: 1,
@@ -134,6 +146,25 @@ export function orderNpcLine(npc, chain, level, seed = 0, extra = null) {
   if (extras.length) line = `${line.replace(/[.!؟]+$/, '')}؛ در کنارش ${extras.join(' و ')} هم لطفاً.`;
   return line;
 }
+// Phone orders use their own short, call-style phrasing instead of the counter
+// dialogue above, so the two income loops never sound like the same customer.
+const PHONE_LINE_TEMPLATES = [
+  'الو غذامذا؟ سلام، میشه یه {item} با پیک برام بفرستین؟',
+  'سلام، سفارش تلفنی دارم: یه {item}. آدرس رو که دارید، نه؟',
+  'سلام وقت بخیر، میشه یه {item} به آدرسم برسونید؟',
+  'سلام، خونه‌ایم؛ یه {item} با پیک می‌خوایم، ممنون می‌شیم.',
+  'الو؟ ببخشید مزاحمتون می‌شم، یه {item} می‌خواستم با پیک بفرستین.',
+  'سلام عزیز، سفارشم اینه: یه {item}. لطفاً زودتر برسه.',
+  'سلام، برای دفترمون یه {item} سفارش می‌دم؛ با پیک بفرستین لطفاً.',
+  'سلام، دیرم شده نمی‌تونم بیام کافه؛ یه {item} با پیک برام بفرستین.',
+];
+export function phoneOrderLine(chain, level, seed = 0) {
+  const info = itemInfo({ chain, level });
+  const name = info?.name || 'سفارش ویژه';
+  const template = PHONE_LINE_TEMPLATES[Math.abs(seed) % PHONE_LINE_TEMPLATES.length];
+  return template.replace('{item}', name);
+}
+
 const clone = (value) => JSON.parse(JSON.stringify(value));
 const emptyBoard = (size = COLS * START_ROWS) => Array(size).fill(null);
 const makeItem = (chain, level, serial) => ({ id: `${chain}-${level}-${serial}`, chain, level });
@@ -181,7 +212,7 @@ function put(board, item, preferred = -1) {
 }
 
 function makeGenerator(label, emoji, cooldown, now, stored = 0) {
-  return { label, emoji, readyAt: now, cooldown, baseCooldown: cooldown, level: 1, count: 0, stored, maxStored: 4 };
+  return { label, emoji, readyAt: now, cooldown, count: 0, stored, maxStored: 4 };
 }
 
 export function createInitialState(now = Date.now()) {
@@ -218,8 +249,9 @@ export function createInitialState(now = Date.now()) {
     },
     stamina: { value: 5, max: 5, regenMs: 5 * 60_000, readyAt: now + 5 * 60_000 },
     orders: [],
-    courierOrder: null,
-    deliveryOrdersDone: 0,
+    courierSlots: COURIER_BASE_SLOTS,
+    courierJobs: [],
+    phoneOrders: [],
     regionIndex: 0,
     regionProgress: 0,
     renovationCycle: 0,
@@ -234,7 +266,7 @@ export function createInitialState(now = Date.now()) {
     cosmetics: { unlocked: ['default'], active: 'default' },
     profile: { avatarId: 'boy-child', photoData: '', handle: '', handleVerified: false },
     season: { anchorAt: now, startedAt: now, index: 0, xp: 0, claimedFree: [], claimedPremium: [], premium: false },
-    settings: { music: 32, sfx: 65, silent: false, silentModeSet: false, notifications: false, notificationAsked: false, autoDelivery: true, theme: 'dark', themePreferenceSet: false },
+    settings: { music: 32, sfx: 65, silent: false, silentModeSet: false, notifications: false, notificationAsked: false, autoDelivery: true, theme: 'light' },
     testShop: { starter: false, purchases: [] },
     stats: { totalCoinsEarned: 0, totalItemsMade: 0, totalGemsEarned: 0, totalPlayMs: 0, lastActiveAt: now },
     tutorial: { completed: false, step: 0, paused: false },
@@ -244,6 +276,7 @@ export function createInitialState(now = Date.now()) {
     { id: 'welcome-1', npc: { ...clone(NPCS[0]), line: 'سلام، یه اسپرسو لطفاً.' }, requires: [{ chain: 'wood', level: 3, qty: 1 }], reward: { coins: 190_000, xp: 28, gems: 0, keys: {} }, delivered: false },
     { id: 'welcome-2', npc: { ...clone(NPCS[3]), line: 'سلام، یه کروسان تازه لطفاً.' }, requires: [{ chain: 'farm', level: 3, qty: 1 }], reward: { coins: 150_000, xp: 26, gems: 0, keys: {} }, delivered: false },
   ];
+  while (state.phoneOrders.length < COURIER_QUEUE_SIZE) state.phoneOrders.push(createPhoneOrder(state));
   return state;
 }
 
@@ -252,18 +285,6 @@ export function boardCount(state) { return state.board.filter(Boolean).length; }
 export function boardSpace(state) { return state.board.filter((x) => !x).length; }
 export function countItems(state, chain, level) {
   return state.board.filter((x) => x?.chain === chain && x.level === level).length + state.inventory.filter((x) => x?.chain === chain && x.level === level).length;
-}
-
-// Returns ready board pairs without changing inventory or game state. Each pair can be merged with one explicit tap.
-export function findMergePairs(state, chain, level) {
-  if (!state || !Array.isArray(state.board) || !CHAINS[chain] || !Number.isInteger(level) || level < 1 || level >= CHAINS[chain].items.length) return [];
-  const indices = [];
-  state.board.forEach((item, index) => {
-    if (item?.chain === chain && item.level === level) indices.push(index);
-  });
-  const pairs = [];
-  for (let i = 0; i + 1 < indices.length; i += 2) pairs.push([indices[i], indices[i + 1]]);
-  return pairs;
 }
 
 function levelUpRewards(state) {
@@ -368,59 +389,6 @@ export function speedUpGenerator(state, chain, now = Date.now(), currency = 'coi
   generator.readyAt = now + generator.cooldown;
   generator.stored = Math.min(generator.maxStored || 4, (generator.stored || 0) + 1);
   return { ok: true, cost, currency: wallet };
-}
-
-const GENERATOR_UPGRADE_COSTS = [0, 120_000, 260_000, 520_000, 950_000];
-export function generatorUpgradeCost(state, chain) {
-  const generator = state.generators?.[chain];
-  if (!generator || (CHAINS[chain]?.generatorUnlockLevel || 1) > state.level) return null;
-  const level = Math.max(1, Math.min(5, Number(generator.level) || 1));
-  return level >= 5 ? null : GENERATOR_UPGRADE_COSTS[level];
-}
-
-export function upgradeGenerator(state, chain, now = Date.now()) {
-  const generator = state.generators?.[chain];
-  if (!generator) return { ok: false, reason: 'missing' };
-  if ((CHAINS[chain]?.generatorUnlockLevel || 1) > state.level) return { ok: false, reason: 'locked' };
-  const cost = generatorUpgradeCost(state, chain);
-  if (cost === null) return { ok: false, reason: 'max' };
-  if (state.coins < cost) return { ok: false, reason: 'funds', cost };
-  const remaining = Math.max(0, generator.readyAt - now);
-  state.coins -= cost;
-  generator.level = Math.min(5, (Number(generator.level) || 1) + 1);
-  const baseCooldown = Number(generator.baseCooldown) || generator.cooldown || GENERATOR_COOLDOWN_MS;
-  generator.baseCooldown = baseCooldown;
-  generator.cooldown = Math.max(75_000, Math.round(baseCooldown * Math.pow(0.88, generator.level - 1)));
-  generator.maxStored = Math.min(8, 4 + generator.level - 1);
-  if ((generator.stored || 0) < generator.maxStored && remaining > 0) {
-    generator.readyAt = now + Math.min(remaining, generator.cooldown);
-  }
-  return { ok: true, cost, level: generator.level, cooldown: generator.cooldown, maxStored: generator.maxStored };
-}
-
-const COURIER_NAMES = ['امیر پیک', 'سارا پیک', 'علی پیک', 'مهدی پیک'];
-export function createCourierOrder(state, now = Date.now()) {
-  if (state.level < 3) return { ok: false, reason: 'locked', level: 3 };
-  if (state.courierOrder) return { ok: false, reason: 'active' };
-  const id = `phone-${state.serial++}`;
-  const order = createOrder(state, id);
-  const seed = (state.deliveryOrdersDone + state.ordersDone + state.serial) >>> 0;
-  const requested = itemInfo(order.requires[0]);
-  order.kind = 'delivery';
-  order.channel = 'phone';
-  order.npc.line = `الو، سلام! یه سفارش ${requested?.name || 'خوشمزه'} دارم؛ با پیک می‌فرستین؟`;
-  const bonus = Math.ceil(order.reward.coins * 0.12 / 1_000) * 1_000;
-  order.reward.coins += bonus;
-  order.reward.xp += 4;
-  order.courier = {
-    name: COURIER_NAMES[seed % COURIER_NAMES.length],
-    etaMinutes: 4 + (seed % 4),
-    bonusCoins: bonus,
-    packingNote: ['بسته‌بندی محکم و تمیز یادت نره.', 'سفارش گرم رو جدا از نوشیدنی سرد بذار.', 'یه دستمال و قاشق هم داخل بسته بگذار.'][seed % 3],
-    createdAt: now,
-  };
-  state.courierOrder = order;
-  return { ok: true, order };
 }
 
 function boardSignature(board) {
@@ -551,6 +519,103 @@ export function createOrder(state, id = `order-${state.serial++}`) {
 }
 
 /**
+ * Phone orders are a separate, deliberately small queue (up to COURIER_QUEUE_SIZE).
+ * Reward includes a flat "delivery fee" on top of the normal menu price, since the
+ * customer is paying for the convenience of not walking in.
+ */
+export function createPhoneOrder(state, id = `phone-${state.serial++}`) {
+  const chainKeys = Object.keys(CHAINS).filter((key) => CHAINS[key].unlockLevel <= state.level);
+  const accessible = chainKeys.length ? chainKeys : ['wood', 'farm'];
+  const seed = (state.ordersDone + (state.phoneOrders?.length || 0) + state.serial + state.chestsOpened) >>> 0;
+  const chain = accessible[seed % accessible.length];
+  const minOrderLevel = chain === 'kitchen' ? 5 : chain === 'craft' ? 4 : 3;
+  const maxLevel = Math.min(6, minOrderLevel + Math.floor(Math.max(0, state.level - 1) / 3));
+  const level = minOrderLevel + (seed % Math.max(1, maxLevel - minOrderLevel + 1));
+  const requires = [{ chain, level, qty: 1 }];
+  const npc = orderNpc(chain, level, seed + 11);
+  const npcData = { ...clone(npc), line: phoneOrderLine(chain, level, seed) };
+  const requestedValue = menuPriceToman(chain, level);
+  const levelFactor = 1 + Math.min(1.2, Math.max(0, state.level - 1) * 0.025);
+  const deliveryFee = 15_000 + Math.min(45_000, state.level * 2_000);
+  const coins = Math.ceil((requestedValue * 1.18 + deliveryFee) * levelFactor / 1_000) * 1_000;
+  const reward = { coins, xp: 12 + level * 5, gems: seed % 9 === 8 ? 1 : 0, keys: {} };
+  const durationMs = COURIER_MIN_MS + (seed % 6) * Math.round((COURIER_MAX_MS - COURIER_MIN_MS) / 6);
+  return { id, npc: npcData, requires, reward, durationMs, delivered: false, kind: 'phone' };
+}
+
+export function activeCourierJobs(state) {
+  return Array.isArray(state.courierJobs) ? state.courierJobs : [];
+}
+
+/** Sends a free courier out with a phone order's items; the queue refills right away. */
+export function dispatchCourier(state, orderId, now = Date.now()) {
+  const order = (state.phoneOrders || []).find((x) => x.id === orderId);
+  if (!order) return { ok: false, reason: 'missing' };
+  if (activeCourierJobs(state).length >= (state.courierSlots || COURIER_BASE_SLOTS)) return { ok: false, reason: 'busy' };
+  if (!canFulfillOrder(state, order)) return { ok: false, reason: 'items' };
+  for (const req of order.requires) for (let i = 0; i < req.qty; i++) removeRequiredItem(state, req.chain, req.level);
+  state.phoneOrders = state.phoneOrders.filter((x) => x.id !== orderId);
+  const job = {
+    id: `courier-${state.serial++}`,
+    orderId: order.id,
+    npc: order.npc,
+    requires: order.requires,
+    reward: clone(order.reward),
+    dispatchedAt: now,
+    readyAt: now + (order.durationMs || COURIER_MIN_MS),
+  };
+  state.courierJobs = [...activeCourierJobs(state), job];
+  while (state.phoneOrders.length < COURIER_QUEUE_SIZE) state.phoneOrders.push(createPhoneOrder(state));
+  return { ok: true, job };
+}
+
+/** Credits every courier whose delivery timer has elapsed; called every tick. */
+export function syncCourierJobs(state, now = Date.now()) {
+  const jobs = activeCourierJobs(state);
+  if (!jobs.length) return [];
+  const completed = [];
+  const remaining = [];
+  for (const job of jobs) {
+    if (job.readyAt <= now) {
+      state.coins += job.reward.coins || 0;
+      state.stats.totalCoinsEarned += job.reward.coins || 0;
+      state.gems += job.reward.gems || 0;
+      if (job.reward.gems) state.stats.totalGemsEarned += job.reward.gems;
+      const levelUps = addXp(state, job.reward.xp || 0);
+      completed.push({ ...job, levelUps });
+    } else remaining.push(job);
+  }
+  state.courierJobs = remaining;
+  return completed;
+}
+
+/** Pays to finish one courier's trip immediately; the caller still runs syncCourierJobs to realize it. */
+export function speedUpCourierJob(state, jobId, now = Date.now(), currency = 'coins') {
+  const job = activeCourierJobs(state).find((x) => x.id === jobId);
+  if (!job) return { ok: false, reason: 'missing' };
+  const remaining = Math.max(0, job.readyAt - now);
+  if (remaining <= 0) return { ok: false, reason: 'ready' };
+  const cost = currency === 'gems' ? Math.max(1, Math.ceil(remaining / 90_000)) : Math.max(8_000, Math.ceil(remaining / 60_000) * 8_000);
+  const wallet = currency === 'gems' ? 'gems' : 'coins';
+  if (state[wallet] < cost) return { ok: false, reason: 'funds', cost, currency: wallet };
+  state[wallet] -= cost;
+  job.readyAt = now;
+  return { ok: true, cost, currency: wallet, jobId: job.id };
+}
+
+/** One extra courier slot, gated by level and paid in gems; capped at COURIER_MAX_SLOTS. */
+export function purchaseCourierSlot(state) {
+  const current = state.courierSlots || COURIER_BASE_SLOTS;
+  const upgrade = COURIER_SLOT_UPGRADES[current];
+  if (!upgrade) return { ok: false, reason: 'max' };
+  if (state.level < upgrade.unlockLevel) return { ok: false, reason: 'locked', level: upgrade.unlockLevel };
+  if (state.gems < upgrade.cost) return { ok: false, reason: 'funds', cost: upgrade.cost };
+  state.gems -= upgrade.cost;
+  state.courierSlots = current + 1;
+  return { ok: true, slots: state.courierSlots, cost: upgrade.cost };
+}
+
+/**
  * Builds a deterministic best-effort batch using the inventory currently on the
  * board and in storage. The queue is intentionally small (three active orders),
  * so subset search gives the maximum number of complete orders without consuming
@@ -634,8 +699,7 @@ export function autoFulfillOrders(state, expectedOrderIds = null) {
 }
 
 export function fulfillOrder(state, orderId) {
-  const isCourierOrder = state.courierOrder?.id === orderId;
-  const order = isCourierOrder ? state.courierOrder : state.orders.find((x) => x.id === orderId);
+  const order = state.orders.find((x) => x.id === orderId);
   if (!order) return { ok: false, reason: 'missing' };
   if (!canFulfillOrder(state, order)) return { ok: false, reason: 'items' };
   for (const req of order.requires) for (let i = 0; i < req.qty; i++) removeRequiredItem(state, req.chain, req.level);
@@ -651,12 +715,7 @@ export function fulfillOrder(state, orderId) {
   for (const [key, count] of Object.entries(order.reward.keys || {})) state.keys[key] = (state.keys[key] || 0) + count;
   const levelUps = addXp(state, paidReward.xp);
   state.ordersDone += 1;
-  if (isCourierOrder) {
-    state.courierOrder = null;
-    state.deliveryOrdersDone = (state.deliveryOrdersDone || 0) + 1;
-  } else {
-    state.orders = state.orders.filter((x) => x.id !== orderId);
-  }
+  state.orders = state.orders.filter((x) => x.id !== orderId);
   const activeGoal = REGIONS[state.regionIndex].goal;
   const reachedRegionGoal = state.regionProgress < activeGoal && state.regionProgress + 1 >= activeGoal;
   state.regionProgress = Math.min(activeGoal, state.regionProgress + 1);
@@ -691,7 +750,7 @@ export function fulfillOrder(state, orderId) {
   while (state.orders.length < 3) state.orders.push(createOrder(state));
   if (state.ordersDone % 3 === 0) state.keys.bronze += 1;
   if (state.ordersDone % 7 === 0) state.keys.silver += 1;
-  return { ok: true, reward: paidReward, levelUps, channel: isCourierOrder ? 'phone' : 'counter', courier: isCourierOrder ? clone(order.courier || null) : null, completedRegion: reachedRegionGoal, completedGame: state.allRegionsCompleted && state.renovationCycle === 0, completedCycle };
+  return { ok: true, reward: paidReward, levelUps, completedRegion: reachedRegionGoal, completedGame: state.allRegionsCompleted && state.renovationCycle === 0, completedCycle };
 }
 
 export function moveToWarehouse(state, index) {
@@ -939,8 +998,9 @@ export function normalizeState(raw) {
   }
   if (migrated.version === 6) {
     migrated.version = 7;
-    migrated.courierOrder ??= null;
-    migrated.deliveryOrdersDone ??= 0;
+    migrated.courierSlots = COURIER_BASE_SLOTS;
+    migrated.courierJobs = [];
+    migrated.phoneOrders = [];
   }
   if (migrated.version !== SAVE_VERSION) return base;
 
@@ -998,9 +1058,7 @@ export function normalizeState(raw) {
     notifications: safeBoolean(migrated.settings?.notifications),
     notificationAsked: safeBoolean(migrated.settings?.notificationAsked),
     autoDelivery: safeBoolean(migrated.settings?.autoDelivery, true),
-    // Dark mode is the release default. Preserve a light theme only after the player explicitly chose it in this version.
-    theme: migrated.settings?.themePreferenceSet === true && migrated.settings?.theme === 'light' ? 'light' : 'dark',
-    themePreferenceSet: safeBoolean(migrated.settings?.themePreferenceSet),
+    theme: migrated.settings?.theme === 'dark' ? 'dark' : 'light',
   };
   if (!merged.settings.silentModeSet) merged.settings.silent = false;
   merged.collections = Object.fromEntries(Object.keys(CHAINS).map((chain) => [chain, safeBoolean(migrated.collections?.[chain])]));
@@ -1020,17 +1078,13 @@ export function normalizeState(raw) {
   merged.generators = {};
   for (const [chain, defaultGenerator] of Object.entries(base.generators)) {
     const saved = migrated.generators?.[chain] || {};
-    const level = safeNumber(saved.level, 1, 1, 5);
-    const baseCooldown = safeNumber(saved.baseCooldown, safeNumber(saved.cooldown, defaultGenerator.cooldown, 60_000, 3_600_000), 60_000, 3_600_000);
     merged.generators[chain] = {
       ...defaultGenerator,
-      level,
-      baseCooldown,
       readyAt: safeNumber(saved.readyAt, defaultGenerator.readyAt, 0, 9_999_999_999_999),
-      cooldown: Math.max(75_000, Math.round(baseCooldown * Math.pow(0.88, level - 1))),
+      cooldown: safeNumber(saved.cooldown, defaultGenerator.cooldown, 60_000, 3_600_000),
       count: safeNumber(saved.count, 0, 0, 2_000_000_000),
       stored: safeNumber(saved.stored, 0, 0, safeNumber(saved.maxStored, 4, 1, 20)),
-      maxStored: safeNumber(saved.maxStored, 4 + level - 1, 1, 8),
+      maxStored: safeNumber(saved.maxStored, 4, 1, 20),
     };
   }
   merged.orders = Array.isArray(migrated.orders) ? migrated.orders.filter((order) => {
@@ -1062,37 +1116,28 @@ export function normalizeState(raw) {
   }
   while (merged.orders.length < 2) merged.orders.push(createOrder(merged));
   merged.orders = merged.orders.slice(0, 3);
-  merged.courierOrder = null;
-  const rawCourier = migrated.courierOrder;
-  if (rawCourier && typeof rawCourier.id === 'string' && Array.isArray(rawCourier.requires) && rawCourier.requires.length > 0 && rawCourier.requires.every((req) => CHAINS[req?.chain] && Number.isInteger(req.level) && req.level >= 1 && req.level <= 6 && Number.isInteger(req.qty) && req.qty >= 1 && req.qty <= 10)) {
-    const firstReq = rawCourier.requires[0];
-    const compatible = compatibleOrderNpcIndices(firstReq.chain, firstReq.level);
-    const rawNpcIndex = NPCS.findIndex((npc) => npc.name === rawCourier.npc?.name);
-    const npc = compatible.includes(rawNpcIndex) ? NPCS[rawNpcIndex] : orderNpc(firstReq.chain, firstReq.level, merged.deliveryOrdersDone || 0);
-    const safeCourierName = ['امیر پیک', 'سارا پیک', 'علی پیک', 'مهدی پیک'].includes(rawCourier.courier?.name) ? rawCourier.courier.name : 'امیر پیک';
-    merged.courierOrder = {
-      id: rawCourier.id.slice(0, 80),
-      npc: { ...clone(npc), line: typeof rawCourier.npc?.line === 'string' ? rawCourier.npc.line.replace(/[<>\u0000-\u001F]/g, '').slice(0, 180) : 'الو، سلام! یه سفارش دارم؛ با پیک می‌فرستین؟' },
-      requires: rawCourier.requires.map((req) => ({ chain: req.chain, level: req.level, qty: req.qty })),
-      reward: {
-        coins: safeNumber(rawCourier.reward?.coins, 90_000, 0, 2_000_000_000_000),
-        xp: safeNumber(rawCourier.reward?.xp, 15, 0, 1_000_000),
-        gems: safeNumber(rawCourier.reward?.gems, 0, 0, 10_000),
-        keys: { bronze: safeNumber(rawCourier.reward?.keys?.bronze, 0, 0, 100), silver: safeNumber(rawCourier.reward?.keys?.silver, 0, 0, 100), glass: safeNumber(rawCourier.reward?.keys?.glass, 0, 0, 100) },
-      },
-      delivered: false,
-      kind: 'delivery',
-      channel: 'phone',
-      courier: {
-        name: safeCourierName,
-        etaMinutes: safeNumber(rawCourier.courier?.etaMinutes, 5, 2, 20),
-        bonusCoins: safeNumber(rawCourier.courier?.bonusCoins, 0, 0, 100_000_000),
-        packingNote: typeof rawCourier.courier?.packingNote === 'string' ? rawCourier.courier.packingNote.slice(0, 120) : 'سفارش رو مرتب و محکم بسته‌بندی کن.',
-        createdAt: safeNumber(rawCourier.courier?.createdAt, Date.now(), 0, 9_999_999_999_999),
-      },
-    };
-  }
-  merged.deliveryOrdersDone = safeNumber(migrated.deliveryOrdersDone, 0, 0, 2_000_000_000);
+
+  merged.courierSlots = safeNumber(migrated.courierSlots, COURIER_BASE_SLOTS, COURIER_BASE_SLOTS, COURIER_MAX_SLOTS);
+  merged.courierJobs = Array.isArray(migrated.courierJobs) ? migrated.courierJobs.filter((job) => job && typeof job.id === 'string' && Array.isArray(job.requires) && job.requires.length && job.requires.every((r) => CHAINS[r?.chain] && Number.isInteger(r.level) && r.level >= 1 && r.level <= 6) && job.reward).slice(0, COURIER_MAX_SLOTS).map((job) => ({
+    id: String(job.id).slice(0, 80),
+    orderId: typeof job.orderId === 'string' ? job.orderId.slice(0, 80) : String(job.id).slice(0, 80),
+    npc: job.npc && typeof job.npc === 'object' ? clone(job.npc) : clone(NPCS[0]),
+    requires: job.requires.map((r) => ({ chain: r.chain, level: r.level, qty: safeNumber(r.qty, 1, 1, 10) })),
+    reward: { coins: safeNumber(job.reward?.coins, 0, 0, 2_000_000_000_000), xp: safeNumber(job.reward?.xp, 0, 0, 1_000_000), gems: safeNumber(job.reward?.gems, 0, 0, 10_000), keys: {} },
+    dispatchedAt: safeNumber(job.dispatchedAt, Date.now(), 0, 9_999_999_999_999),
+    readyAt: safeNumber(job.readyAt, Date.now(), 0, 9_999_999_999_999),
+  })) : [];
+  merged.phoneOrders = Array.isArray(migrated.phoneOrders) ? migrated.phoneOrders.filter((order) => order && typeof order.id === 'string' && Array.isArray(order.requires) && order.requires.every((req) => CHAINS[req?.chain] && Number.isInteger(req.level) && req.level >= 1 && req.level <= 6 && Number.isInteger(req.qty) && req.qty >= 1 && req.qty <= 10)).slice(0, COURIER_QUEUE_SIZE).map((order) => ({
+    id: String(order.id).slice(0, 80),
+    npc: order.npc && typeof order.npc === 'object' ? clone(order.npc) : clone(NPCS[0]),
+    requires: order.requires.map((r) => ({ chain: r.chain, level: r.level, qty: r.qty })),
+    reward: { coins: safeNumber(order.reward?.coins, 90_000, 0, 2_000_000_000_000), xp: safeNumber(order.reward?.xp, 15, 0, 1_000_000), gems: safeNumber(order.reward?.gems, 0, 0, 10_000), keys: {} },
+    durationMs: safeNumber(order.durationMs, COURIER_MIN_MS, COURIER_MIN_MS, COURIER_MAX_MS),
+    delivered: false,
+    kind: 'phone',
+  })) : [];
+  while (merged.phoneOrders.length < COURIER_QUEUE_SIZE) merged.phoneOrders.push(createPhoneOrder(merged));
+
   merged.cosmetics = { unlocked: Array.isArray(migrated.cosmetics?.unlocked) ? ['default', ...migrated.cosmetics.unlocked.filter((x) => ['lantern', 'turquoise', 'seasonal', 'seasonal-gold'].includes(x))] : ['default'], active: typeof migrated.cosmetics?.active === 'string' ? migrated.cosmetics.active : 'default' };
   if (!merged.cosmetics.unlocked.includes(merged.cosmetics.active)) merged.cosmetics.active = 'default';
   merged.season = {

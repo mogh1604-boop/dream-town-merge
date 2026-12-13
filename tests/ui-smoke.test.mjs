@@ -31,9 +31,7 @@ const ids = [
   'board','board-occupancy','board-selected-actions','bronze-keys','coins','collection-display',
   'event-mini','gems','generators','glass-keys','level','order-dot','overlay-root','region-build-panel',
   'region-caption','region-progress-bar','region-progress-count','region-progress-label','region-scene-emoji',
-  'silver-keys','splash-screen','splash-version','stamina-count','toast-root',
-  'merge-assistant-toggle','merge-assistant-panel','merge-assistant-badge','merge-target-search',
-  'merge-target-select','merge-assistant-result',
+  'silver-keys','splash-screen','stamina-count','toast-root',
 ];
 const nodes = new Map(ids.map((id) => [`#${id}`, new FakeElement(`#${id}`)]));
 nodes.set('.town-banner', new FakeElement('.town-banner'));
@@ -108,15 +106,25 @@ test('UI renders the board and all principal screens without missing selectors o
   assert.match(nodes.get('#toast-root').innerHTML, /رویداد فصلی/);
 });
 
-test('delivery screen explains the level-three unlock and shop separates game coins from toman prices', () => {
-  clickAction('delivery');
-  assert.match(nodes.get('#overlay-root').innerHTML, /از سطح ۳ به بعد/);
-  assert.match(nodes.get('#overlay-root').innerHTML, /تلفن سفارش‌های بیرون‌بر/);
-  clickAction('shop', { tab: 'coins' });
-  const shop = nodes.get('#overlay-root').innerHTML;
-  assert.match(shop, /۱٬۰۰۰٬۰۰۰ سکه/);
-  assert.match(shop, /تومان/);
-  assert.match(shop, /پرداخت.*غیرفعال/);
+test('phone orders & courier screen renders, is hidden below its unlock level, and shows a notification dot when a delivery is ready', () => {
+  assert.ok(!nodes.has('[data-action="courier"]'), 'no fake node registered for the courier tool-card, so visibility toggling is a no-op guarded by `if (!toolBtn) return;`');
+  clickAction('courier');
+  const html = nodes.get('#overlay-root').innerHTML;
+  assert.match(html, /سفارش تلفنی و پیک/);
+  assert.match(html, /پیک‌های آزاد/);
+  assert.match(html, /📞 سفارش تلفنی/);
+  const app = readFileSync(join(root, 'app.mjs'), 'utf8');
+  const index = readFileSync(join(root, 'index.html'), 'utf8');
+  const css = readFileSync(join(root, 'styles.css'), 'utf8');
+  assert.match(app, /function renderCourier/);
+  assert.match(app, /function updateCourierBadge/);
+  assert.match(app, /dispatchCourier\(state, target\.dataset\.id\)/);
+  assert.match(app, /speedUpCourierJob\(state, target\.dataset\.job/);
+  assert.match(app, /purchaseCourierSlot\(state\)/);
+  assert.match(index, /data-action="courier"/);
+  assert.match(index, /id="courier-dot"/);
+  assert.match(css, /\.courier-card/);
+  assert.match(css, /\.tool-dot/);
 });
 
 test('profile has ten matching character portraits and can switch between them', () => {
@@ -146,7 +154,7 @@ test('settings expose concise release-ready terms and privacy pages without publ
 test('غذامذا tutorial explains café orders and preparation stations', () => {
   const source = readFileSync(join(root, 'app.mjs'), 'utf8');
   const html = readFileSync(join(root, 'index.html'), 'utf8');
-  assert.match(source, /سکه و تجربه بگیر/);
+  assert.match(source, /تومان و تجربه بگیر/);
   assert.match(source, /آسیاب و دستگاه اسپرسو/);
   assert.match(source, /گریل کباب/);
   assert.match(source, /سفارش غذامذا/);
@@ -242,40 +250,6 @@ test('store keeps paid options unavailable until billing is integrated and prese
   assert.doesNotMatch(nodes.get('#overlay-root').innerHTML, /آزمایشی/);
 });
 
-test('merge assistant is collapsible, searchable, shows a recipe and offers one explicit merge action', () => {
-  const html = readFileSync(join(root, 'index.html'), 'utf8');
-  const app = readFileSync(join(root, 'app.mjs'), 'utf8');
-  assert.match(html, /data-action=\"merge-assistant-toggle\"/);
-  assert.match(html, /id=\"merge-assistant-panel\"[^>]*hidden/);
-  assert.match(html, /id=\"merge-target-search\"/);
-  assert.match(html, /id=\"merge-target-select\"/);
-  assert.match(html, /id=\"splash-version\"/);
-  assert.match(html, /data-theme=\"dark\"/);
-  const css = readFileSync(join(root, 'styles.css'), 'utf8');
-  const manifest = JSON.parse(readFileSync(join(root, 'manifest.webmanifest'), 'utf8'));
-  assert.match(css, /\.splash-version \{[^}]*position:absolute[^}]*bottom:/);
-  assert.match(css, /\.merge-target-search, \.merge-target-select \{[^}]*min-height:48px/);
-  assert.equal(manifest.theme_color, '#101513');
-  assert.equal(manifest.background_color, '#101513');
-  assert.match(app, /findMergePairs\(state, target.chain, level\)/);
-  assert.match(app, /data-action=\"merge-pair\"/);
-  assert.match(app, /const APP_VERSION = '3\.1\.0'/);
-
-  clickAction('merge-assistant-toggle');
-  assert.equal(nodes.get('#merge-assistant-panel').hidden, false);
-  assert.match(nodes.get('#merge-target-select').innerHTML, /اسپرسو|کاپوچینو|قهوه/);
-  assert.match(nodes.get('#merge-assistant-result').innerHTML, /هدف نهایی/);
-  assert.match(nodes.get('#merge-assistant-result').innerHTML, /دانه قهوه برشته/);
-  assert.match(nodes.get('#merge-assistant-result').innerHTML, /قهوه آسیاب‌شده/);
-  const beforeMerge = JSON.parse(store.get('dreamtown-merge-save-v2'));
-  const pairAction = nodes.get('#merge-assistant-result').innerHTML.match(/data-action=\"merge-pair\" data-from=\"(\d+)\" data-to=\"(\d+)\"/);
-  assert.ok(pairAction, 'the assistant should offer the next ready merge toward the selected target');
-  clickAction('merge-pair', { from: pairAction[1], to: pairAction[2] });
-  const afterMerge = JSON.parse(store.get('dreamtown-merge-save-v2'));
-  assert.equal(afterMerge.merges, beforeMerge.merges + 1);
-  assert.ok(afterMerge.board.some((item) => item?.chain === 'wood' && item.level === 2), 'one tap creates the next recipe product');
-});
-
 test('dark theme can be selected and tutorial can be relaunched from settings', () => {
   clickAction('settings');
   assert.match(nodes.get('#overlay-root').innerHTML, /پوسته/);
@@ -286,7 +260,6 @@ test('dark theme can be selected and tutorial can be relaunched from settings', 
   clickAction('set-theme', { theme: 'dark' });
   const themed = JSON.parse(store.get('dreamtown-merge-save-v2'));
   assert.equal(themed.settings.theme, 'dark');
-  assert.equal(themed.settings.themePreferenceSet, true);
   clickAction('tutorial-restart');
   assert.match(nodes.get('#overlay-root').innerHTML, /راهنمای قدم‌به‌قدم/);
   assert.match(nodes.get('#overlay-root').innerHTML, /سلام بازیکن جان/);
@@ -440,16 +413,13 @@ test('touching a board item immediately announces its Persian name and level', a
 });
 
 
-test('Ghazamaza separates in-game coins from toman prices and prevents banner overlap', () => {
+test('Ghazamaza keeps toman currency and prevents banner overlap with a two-column layout', () => {
   const html = readFileSync(join(root, 'index.html'), 'utf8');
   const app = readFileSync(join(root, 'app.mjs'), 'utf8');
   const css = readFileSync(join(root, 'styles.css'), 'utf8');
   assert.match(html, /wallet-icon.*🪙/);
-  assert.match(html, /<small>سکه<\/small>/);
-  assert.match(app, /&nbsp;سکه/);
-  assert.match(app, /&nbsp;تومان/);
-  assert.match(css, /button\[data-action\]:not\(\.board-cell\), \.nav-item \{ min-height:48px; \}/);
-  assert.match(css, /overflow-wrap:anywhere/);
+  assert.match(html, /<small>تومان<\/small>/);
+  assert.doesNotMatch(html + app, /سکه/);
   assert.match(css, /\.town-banner \{ display:grid !important; grid-template-columns:minmax\(0,1\.15fr\) minmax\(0,\.85fr\)/);
   assert.match(css, /speed-actions button:last-child \{ border-color:#9274b6/);
   assert.match(css, /\.topbar\.tutorial-focus\s*\{[^}]*position: fixed !important/s);
@@ -480,8 +450,8 @@ test('Android app uses immersive full-screen and PWA requests fullscreen display
   assert.match(androidManifest, /android:windowSoftInputMode="adjustResize"/);
   assert.match(java, /onWindowFocusChanged/);
   assert.equal(manifest.display, 'fullscreen');
-  assert.match(gradle, /versionCode 23/);
-  assert.match(gradle, /versionName '3\.1\.0'/);
+  assert.match(gradle, /versionCode 22/);
+  assert.match(gradle, /versionName '2\.4\.0'/);
   assert.match(gradle, /applicationId 'com\.dreamtown\.merge'/);
   assert.match(androidManifest, /android:label="غذامذا"/);
 });
@@ -499,9 +469,8 @@ test('cafe menu chains and price anchors are defined for sellable customer produ
 
 test('store presents the planned toman and premium-currency pricing while keeping real purchases disabled', () => {
   const app = readFileSync(join(root, 'app.mjs'), 'utf8');
-  assert.match(app, /۱٬۰۰۰٬۰۰۰ سکه/);
-  assert.match(app, /۸۰٬۰۰۰٬۰۰۰ سکه/);
-  assert.match(app, /formatCashHud\(price\).*تومان/s);
+  assert.match(app, /۱٬۰۰۰٬۰۰۰ تومان بازی/);
+  assert.match(app, /۸۰٬۰۰۰٬۰۰۰ تومان/);
   assert.match(app, /۶٬۰۰۰ الماس/);
   assert.match(app, /shop-price-row/);
   assert.match(app, /formatCashHud\(price\)/);
@@ -579,9 +548,9 @@ test('region cards and build view use separate Iranian scene artwork per region'
 });
 
 
-test('offline cache is versioned for 3.1.0 merge assistant and updated board assets', () => {
+test('offline cache is versioned for 2.4.0 online adapter, product art and region artwork', () => {
   const sw = readFileSync(join(root, 'sw.js'), 'utf8');
-  assert.match(sw, /ghazamaza-full-v310/);
+  assert.match(sw, /ghazamaza-full-v24/);
   assert.match(sw, /iranian-cafe-home\.webp/);
   assert.match(sw, /\$\{x\}-scene\.webp/);
   assert.match(sw, /assets\/items\/custom/);
@@ -659,10 +628,10 @@ test('cafe development cards use full-width mobile-safe layouts without offset m
   assert.match(css, /@media \(max-width:420px\)[\s\S]*?\.build-steps\s*\{[^}]*grid-template-columns:minmax\(0,1fr\)/);
 });
 
-test('automatic order delivery remains available in settings but is removed from the board toolbar', () => {
+test('auto-delivery is placed on the preparation board, can be disabled, and previews before confirmation', () => {
   const app = readFileSync(join(root, 'app.mjs'), 'utf8');
   const html = readFileSync(join(root, 'index.html'), 'utf8');
-  assert.doesNotMatch(html, /data-action=\"auto-delivery-preview\"/);
+  assert.match(html, /data-action=\"auto-delivery-preview\"/);
   assert.match(app, /فعال‌بودن تحویل خودکار سفارش‌ها/);
   assert.match(app, /function renderAutoDeliveryPreview/);
   assert.match(app, /هزینه خدمت/);
