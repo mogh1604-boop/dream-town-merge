@@ -1967,6 +1967,8 @@ function bootGame() {
     } catch { done(); }
   });
   Promise.all([imageReady, audioReady]).then(() => {
+    // DOM-only test environments may not implement the browser animation API.
+    if (typeof requestAnimationFrame !== 'function') return;
     requestAnimationFrame(() => requestAnimationFrame(finishBootSequence));
   });
 }

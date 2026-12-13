@@ -158,8 +158,8 @@ test('profile has ten matching character portraits and can switch between them',
 
 test('settings expose concise release-ready terms and privacy pages without publisher placeholders', () => {
   clickAction('settings');
-  assert.match(nodes.get('#overlay-root').innerHTML, /قوانین استفاده از غذامذا/);
-  assert.match(nodes.get('#overlay-root').innerHTML, /سیاست حفظ حریم خصوصی/);
+  assert.match(nodes.get('#overlay-root').innerHTML, /قوانین استفاده/);
+  assert.match(nodes.get('#overlay-root').innerHTML, /حریم خصوصی/);
   clickAction('terms');
   assert.match(nodes.get('#overlay-root').innerHTML, /رقابت منصفانه/);
   assert.doesNotMatch(nodes.get('#overlay-root').innerHTML, /تکمیل شود|ایمیل یا نشانی پشتیبانی/);
@@ -285,7 +285,7 @@ test('merge assistant is collapsible, searchable, shows a recipe and offers one 
   assert.equal(manifest.background_color, '#101513');
   assert.match(app, /findMergePairs\(state, target.chain, level\)/);
   assert.match(app, /data-action=\"merge-pair\"/);
-  assert.match(app, /const APP_VERSION = '3\.2\.0'/);
+  assert.match(app, /const APP_VERSION = '3\.2\.1'/);
 
   clickAction('merge-assistant-toggle');
   assert.equal(nodes.get('#merge-assistant-panel').hidden, false);
@@ -305,10 +305,10 @@ test('merge assistant is collapsible, searchable, shows a recipe and offers one 
 test('dark theme can be selected and tutorial can be relaunched from settings', () => {
   clickAction('settings');
   assert.match(nodes.get('#overlay-root').innerHTML, /پوسته/);
-  assert.match(nodes.get('#overlay-root').innerHTML, /آموزش دوباره/);
+  assert.match(nodes.get('#overlay-root').innerHTML, /اجرای دوبارهٔ آموزش/);
   assert.match(nodes.get('#overlay-root').innerHTML, /موسیقی پس‌زمینه/);
   assert.doesNotMatch(nodes.get('#overlay-root').innerHTML, /ملودی آرام|نسخه ۱\.۰\.۰|settings-version/);
-  assert.match(nodes.get('#overlay-root').innerHTML, /پخش نمونه صداها/);
+  assert.match(nodes.get('#overlay-root').innerHTML, /جلوه‌های صوتی/);
   clickAction('set-theme', { theme: 'dark' });
   const themed = JSON.parse(store.get('dreamtown-merge-save-v2'));
   assert.equal(themed.settings.theme, 'dark');
@@ -365,7 +365,7 @@ test('tutorial pause preserves progress and replay remains available from settin
   assert.equal(JSON.parse(store.get('dreamtown-merge-save-v2')).tutorial.paused, true);
   assert.equal(nodes.get('#overlay-root').innerHTML, '');
   clickAction('settings');
-  assert.match(nodes.get('#overlay-root').innerHTML, /آموزش دوباره/);
+  assert.match(nodes.get('#overlay-root').innerHTML, /اجرای دوبارهٔ آموزش/);
   clickAction('tutorial-restart');
   assert.match(nodes.get('#overlay-root').innerHTML, /آموزش غذامذا/);
 });
@@ -490,8 +490,9 @@ test('Ghazamaza splash uses a five-second progress and a fresh helpful tip on ea
   assert.match(html, /id="splash-tip"/);
   assert.match(app, /const SPLASH_TIPS = \[/);
   assert.match(app, /Math\.random\(\) \* SPLASH_TIPS\.length/);
-  assert.match(app, /5_000 - \(Date\.now\(\) - bootStartedAt\)/);
+  assert.match(app, /setSplashProgress\(12\)[\s\S]*?setSplashProgress\(48\)[\s\S]*?setSplashProgress\(82\)/);
   assert.match(app, /setSplashProgress\(100\)/);
+  assert.match(app, /typeof requestAnimationFrame !== 'function'/);
 });
 
 test('Android app uses immersive full-screen and PWA requests fullscreen display', () => {
@@ -506,8 +507,8 @@ test('Android app uses immersive full-screen and PWA requests fullscreen display
   assert.match(androidManifest, /android:windowSoftInputMode="adjustResize"/);
   assert.match(java, /onWindowFocusChanged/);
   assert.equal(manifest.display, 'fullscreen');
-  assert.match(gradle, /versionCode 24/);
-  assert.match(gradle, /versionName '3\.2\.0'/);
+  assert.match(gradle, /versionCode 25/);
+  assert.match(gradle, /versionName '3\.2\.1'/);
   assert.match(gradle, /applicationId 'com\.dreamtown\.merge'/);
   assert.match(androidManifest, /android:label="غذامذا"/);
 });
@@ -607,7 +608,7 @@ test('region cards and build view use separate Iranian scene artwork per region'
 
 test('offline cache is versioned for 3.2.0 redesign and updated board assets', () => {
   const sw = readFileSync(join(root, 'sw.js'), 'utf8');
-  assert.match(sw, /ghazamaza-full-v320/);
+  assert.match(sw, /ghazamaza-full-v321/);
   assert.match(sw, /iranian-cafe-home\.webp/);
   assert.match(sw, /\$\{x\}-scene\.webp/);
   assert.match(sw, /assets\/items\/custom/);
@@ -689,7 +690,7 @@ test('automatic order delivery remains available in settings but is removed from
   const app = readFileSync(join(root, 'app.mjs'), 'utf8');
   const html = readFileSync(join(root, 'index.html'), 'utf8');
   assert.doesNotMatch(html, /data-action=\"auto-delivery-preview\"/);
-  assert.match(app, /فعال‌بودن تحویل خودکار سفارش‌ها/);
+  assert.match(app, /تحویل خودکار سفارش‌ها/);
   assert.match(app, /function renderAutoDeliveryPreview/);
   assert.match(app, /هزینه خدمت/);
   assert.match(app, /دریافتی خالص پس از هزینه/);

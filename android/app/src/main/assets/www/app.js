@@ -1,7 +1,7 @@
 import {
   COLS, CHAINS, REGIONS, NPCS, createInitialState, normalizeState, itemInfo, itemMarketValue, menuPriceToman, countItems,
   mergeAt, spawnFromGenerator, speedUpGenerator, syncGeneratorProduction, syncStamina,
-  collectAllGenerators, fulfillOrder, canFulfillOrder, moveToWarehouse, returnFromWarehouse,
+  collectAllGenerators, fulfillOrder, canFulfillOrder, moveToWarehouse, returnFromWarehouse, mergeAllPairsAtLevel,
   openChest, claimDailyReward, buyWithCurrency, purchaseBaseItem, upgradeBoard,
   claimAchievement, sortBoard, xpToNext, boardSpace, formatFa, formatDuration, baseItemPrice, getAutoDeliveryQuote, autoFulfillOrders,
   purchaseCosmetic, getSeasonProgress, claimSeasonReward, getSeasonalEvent, claimEventReward,
@@ -11,7 +11,7 @@ import { isOnlineConfigured, cleanPlayerHandle, isValidPlayerHandle, checkPlayer
 
 const SAVE_KEY = 'dreamtown-merge-save-v2';
 const LEGACY_SAVE_KEY = 'dreamtown-merge-save-v1';
-const APP_VERSION = '3.2.0';
+const APP_VERSION = '3.2.1';
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 let state = loadState();
@@ -22,6 +22,7 @@ let selectedBoardIndex = null;
 let mergeAssistantOpen = false;
 let mergeAssistantTargetId = '';
 let mergeAssistantQuery = '';
+let pendingMergeBatch = null;
 let timerHandle = null;
 let audioContext = null;
 let toastTimer = null;
@@ -181,7 +182,7 @@ const TUTORIAL_STEPS = [
   { target: '.nav-item[data-action="orders"]', title: 'مشتری‌ها و سفارش‌های واقعی‌نما', text: 'مشتری‌ها با سلیقه‌های مختلف میان؛ یکی لاته و کیک می‌خواد، یکی چلوکباب یا قورمه‌سبزی. روی سفارش بزن تا مواد لازم و راه ساخت هر کدوم رو ببینی. وقتی همه آماده شدن، سفارش رو تحویل بده و سکه و تجربه بگیر.', hint: 'سفارش‌های چندبخشی پاداش بیشتری دارن؛ موادشون رو یکی‌یکی آماده کن.' },
   { page: 'more', target: '.more-tile[data-action="warehouse"]', title: 'انبار برای مواد و محصولات اضافه', text: 'اگه تخته شلوغ شد، محصول‌هایی رو که فعلاً لازم نداری به انبار بفرست. هر وقت یک سفارش بهشون نیاز داشت، می‌تونی دوباره برشون گردونی.', hint: 'محصول‌های سطح بالا رو نگه دار؛ ممکنه سفارش بعدی دقیقاً همون رو بخواد.' },
   { page: 'more', target: '.more-tile[data-action="regions"]', title: 'توسعه غذامذا؛ از کافه کوچک تا رستوران کامل', text: 'با تحویل سفارش‌ها، سکه و تجربه می‌گیری و بخش‌های تازه‌ای از کسب‌وکارت رو راه می‌اندازی؛ اول پیشخوان و دستگاه قهوه، بعد ویترین شیرینی، آشپزخونه ایرانی، بار نوشیدنی سرد و در نهایت سالن پذیرایی.', hint: 'هر سفارش تحویل‌شده یک قدم کافه رو به افتتاح بخش بعدی نزدیک‌تر می‌کنه.' },
-  { page: 'workshop', target: '.stamina-count', title: 'توان کمکی؛ برای کارهای یک‌جایی', text: 'توان کمکی فقط برای مرتب‌کردن تخته و جمع‌آوری یک‌جای محصول ایستگاه‌ها مصرف می‌شه. پنج واحد ظرفیت داری و هر پنج دقیقه یک واحد برمی‌گرده. ادغام دستی و دریافت محصول از هر ایستگاه به‌صورت تکی رایگانه.', hint: 'توان رو برای وقت‌هایی نگه دار که تخته شلوغ شده یا چند محصول با هم آماده‌ان.' },
+  { page: 'board', target: '.stamina-count', title: 'توان کمکی؛ برای کارهای یک‌جایی', text: 'توان کمکی فقط برای مرتب‌کردن تخته و جمع‌آوری یک‌جای محصول ایستگاه‌ها مصرف می‌شه. پنج واحد ظرفیت داری و هر پنج دقیقه یک واحد برمی‌گرده. ادغام دستی و دریافت محصول از هر ایستگاه به‌صورت تکی رایگانه.', hint: 'توان رو برای وقت‌هایی نگه دار که تخته شلوغ شده یا چند محصول با هم آماده‌ان.' },
   { page: 'more', target: '.more-tile[data-action="shop"]', title: 'فروشگاه و خرید مواد اولیه', text: 'از بازار مواد اولیه می‌تونی یک محصول پایه بخری و زنجیره ساختش رو سریع‌تر شروع کنی. فروشگاه هم بسته‌های پیشنهادی و امکانات جانبی رو نشون می‌ده؛ قیمت‌ها قبل از هر خرید مشخصه و خرید واقعی هنوز غیرفعاله.', hint: 'بهترین راه درآمد، آماده‌کردن سفارش‌های مشتری‌هاست؛ خرید محصول فقط یک میان‌بُره.' },
   { page: 'more', target: '.more-tile[data-action="encyclopedia"]', title: 'منوی ساخت و دانشنامه محصول‌ها', text: 'در دانشنامه می‌بینی هر ایستگاه چه محصولی می‌سازه، هر زنجیره چه مراحلی داره و برای رسیدن به محصول نهایی باید کدوم دو محصول رو ترکیب کنی.', hint: 'وقتی محصول تازه‌ای کشف کنی، اینجا ثبت می‌شه تا دستور ساختش یادت بمونه.' },
   { target: '.settings-btn', title: 'هدیه‌ها، رویدادها و تنظیمات', text: 'جایزه روزانه رو از خانه دریافت می‌کنی؛ رویدادها، دستاوردها و گذر فصل هم در بخش «بیشتر» قرار دارن. از تنظیمات می‌تونی صدا، پوسته و اجرای دوباره آموزش رو مدیریت کنی. خب، آماده‌ای اولین سفارش غذامذا رو تحویل بدیم؟', hint: 'هر وقت خواستی، از تنظیمات آموزش رو دوباره ببین.' },
@@ -538,7 +539,7 @@ function renderMergeAssistant() {
   const steps = Array.from({ length: target.level - 1 }, (_, index) => index + 1).map((level) => ({
     level,
     pairs: findMergePairs(state, target.chain, level),
-    boardCount: state.board.filter((item) => item?.chain === target.chain && item.level === level).length,
+    boardCount: state.board.filter((item) => item?.chain === target.chain && item.level === level && item.locked !== true && item.reserved !== true && !item.reservedBy).length,
     warehouseCount: state.inventory.filter((item) => item?.chain === target.chain && item.level === level).length,
   }));
   const nextStep = steps.find((step) => step.pairs.length)
@@ -557,10 +558,18 @@ function renderMergeAssistant() {
     <span class="merge-recipe-arrow" aria-hidden="true">←</span>
     <div class="merge-recipe-step merge-recipe-output"><span class="merge-recipe-kicker">ساخته می‌شود</span><div class="merge-recipe-product">${itemPicture(output, 'merge-recipe-art')}</div><b>${escapeHtml(output.name)}</b><small>سطح ${formatFa(nextStep.level + 1)}</small></div>
   </div>`;
+  const path = steps.map((step) => {
+    const info = itemInfo({ chain: target.chain, level: step.level });
+    const available = step.boardCount + step.warehouseCount;
+    const isCurrent = step.level === nextStep.level;
+    return `<span class="merge-path-step ${isCurrent ? 'current' : available >= 2 ? 'ready' : ''}" title="${escapeHtml(info?.name || '')}"><b>${formatFa(step.level)}</b><small>${formatFa(available)}</small></span>`;
+  }).join('');
   const status = pairs.length
-    ? `<div class="merge-assistant-status is-ready"><span class="merge-status-dot"></span><span>برای رسیدن به ${escapeHtml(goal.name)}، این مرحله آماده‌ست؛ ${formatFa(boardCount)} عدد ${escapeHtml(ingredient.name)} روی تخته داری.</span></div><button class="merge-assistant-do" data-action="merge-pair" data-from="${pairs[0][0]}" data-to="${pairs[0][1]}">✨ ادغام و ساخت ${escapeHtml(output.name)}</button><small class="merge-assistant-note">با هر لمس فقط یک جفت ترکیب می‌شه. راه ساخت محصول نهایی قدم‌به‌قدم جلو می‌ره و هیچ محصولی بی‌اجازه مصرف نمی‌شه.</small>`
-    : `<div class="merge-assistant-status"><span class="merge-status-dot is-waiting"></span><span>برای رسیدن به ${escapeHtml(goal.name)}، دو عدد ${escapeHtml(ingredient.name)} در این مرحله لازمه.</span></div><div class="merge-assistant-counts"><span>روی تخته: <b>${formatFa(boardCount)} از ۲</b></span><span>داخل انبار: <b>${formatFa(warehouseCount)}</b></span></div>${warehouseCount ? '<small class="merge-assistant-note">محصول‌های انبار رو اول به تخته برگردون تا بتونی ادغامشون کنی.</small>' : '<small class="merge-assistant-note">از ایستگاه مربوطه محصول بگیر یا مرحله‌های قبلی زنجیره رو روی تخته بساز.</small>'}`;
-  result.innerHTML = `${recipe}${status}`;
+    ? `<div class="merge-assistant-status is-ready"><span class="merge-status-dot"></span><span><b>${formatFa(pairs.length)} جفت آمادهٔ ادغام</b><br>در این مرحله ${formatFa(boardCount)} عدد ${escapeHtml(ingredient.name)} روی تخته داری؛ هر جفت یک ${escapeHtml(output.name)} می‌سازه.</span></div>
+      <div class="merge-assistant-actions"><button class="merge-assistant-do" data-action="merge-pair" data-from="${pairs[0][0]}" data-to="${pairs[0][1]}">ادغام یک جفت</button>${pairs.length > 1 ? `<button class="merge-assistant-bulk" data-action="merge-pairs" data-chain="${target.chain}" data-level="${nextStep.level}">ادغام همهٔ ${formatFa(pairs.length)} جفت</button>` : ''}</div>
+      <small class="merge-assistant-note">ادغام گروهی فقط جفت‌های دقیقاً مشابهِ همین زنجیره و همین سطح را ترکیب می‌کند؛ هیچ محصولی از انبار یا سفارش‌ها مصرف نمی‌شود.</small>`
+    : `<div class="merge-assistant-status"><span class="merge-status-dot is-waiting"></span><span>برای ساخت ${escapeHtml(output.name)}، دو محصول ${escapeHtml(ingredient.name)} در این مرحله لازم است.</span></div><div class="merge-assistant-counts"><span>روی تخته: <b>${formatFa(boardCount)} عدد</b></span><span>داخل انبار: <b>${formatFa(warehouseCount)} عدد</b></span></div>${warehouseCount ? '<small class="merge-assistant-note">محصول‌های انبار را به تخته برگردان تا در ادغام شرکت کنند.</small>' : '<small class="merge-assistant-note">از ایستگاه مربوطه محصول بگیر یا مرحله‌های قبلی زنجیره را بساز.</small>'}`;
+  result.innerHTML = `${recipe}<div class="merge-assistant-path"><span>مسیر ساخت محصول</span><div class="merge-path-steps">${path}</div></div>${status}`;
 }
 
 function renderGenerators() {
@@ -608,6 +617,7 @@ function openModal(title, body, options = {}) {
 }
 function closeModal() {
   const wasTutorial = currentModal === 'tutorial';
+  if (currentModal === 'merge-batch') pendingMergeBatch = null;
   if (leaderboardCountdownTimer) { clearInterval(leaderboardCountdownTimer); leaderboardCountdownTimer = null; }
   $('#overlay-root').innerHTML = '';
   delete $('#overlay-root').dataset.tutorialOpen;
@@ -1154,23 +1164,61 @@ function renderLeaderboard(period = leaderboardPeriod) {
   }
 }
 function renderSettings() {
-  const body = `<div class="settings-list">
-    <div class="setting-row theme-setting"><span><b>پوسته</b></span><div class="theme-switch"><button data-action="set-theme" data-theme="light" class="${state.settings.theme === 'light' ? 'active' : ''}">روشن</button><button data-action="set-theme" data-theme="dark" class="${state.settings.theme === 'dark' ? 'active' : ''}">تاریک</button></div></div>
-    <label class="setting-row"><span>موسیقی پس‌زمینه</span><input type="range" min="0" max="100" value="${state.settings.music}" data-setting="music"></label>
-    <label class="setting-row"><span>جلوه‌های صوتی</span><input type="range" min="0" max="100" value="${state.settings.sfx}" data-setting="sfx"></label>
-    <label class="setting-row"><span>بی‌صدا کردن بازی</span><input type="checkbox" data-setting="silent" ${state.settings.silent ? 'checked' : ''}></label>
-    <label class="setting-row"><span>اعلان‌ها</span><input type="checkbox" data-setting="notifications" ${state.settings.notifications ? 'checked' : ''}></label>
-    <label class="setting-row"><span>فعال‌بودن تحویل خودکار سفارش‌ها</span><input type="checkbox" data-setting="autoDelivery" ${state.settings.autoDelivery ? 'checked' : ''}></label>
-    <button class="secondary-btn full-btn" data-action="player-name-edit">تغییر نام بازیکن</button><button class="secondary-btn full-btn" data-action="player-handle-edit">تغییر شناسه بازیکن · @${escapeHtml(state.profile?.handle || 'ثبت‌نشده')}</button><button class="secondary-btn full-btn" data-action="leaderboard">🏆 جدول برترین‌ها</button><small class="settings-online-status">${isOnlineConfigured() ? (state.profile?.handleVerified ? 'سرویس آنلاین پیکربندی شده' : 'سرویس آماده است؛ شناسه را ثبت کن') : 'بازی در حالت آفلاین؛ اتصال سرور هنوز انجام نشده'}</small>${isOnlineConfigured() && state.profile?.handleVerified ? '<button class="secondary-btn full-btn danger-btn" data-action="delete-online-account">حذف شناسه و اطلاعات آنلاین</button>' : ''}<button class="secondary-btn full-btn" data-action="tutorial-restart">🎓 آموزش دوباره</button>
-    <button class="secondary-btn full-btn" data-action="preview-audio">پخش نمونه صداها</button>
-    <button class="secondary-btn full-btn" data-action="restore">بازیابی خریدها</button>
-    <button class="secondary-btn full-btn" data-action="terms">📜 قوانین استفاده از غذامذا</button>
-    <button class="secondary-btn full-btn" data-action="privacy">🔒 سیاست حفظ حریم خصوصی</button>
-    <button class="secondary-btn full-btn" data-action="support">پشتیبانی غذامذا</button>
-    <button class="secondary-btn full-btn" data-action="rate">امتیاز دادن به بازی</button>
-    <button class="secondary-btn full-btn" data-action="reset">شروع دوباره از ابتدا</button>
+  const notificationSupported = typeof window.VillaShahrAndroid?.requestNotifications === 'function'
+    && typeof window.VillaShahrAndroid?.scheduleNotification === 'function';
+  const onlineStatus = isOnlineConfigured()
+    ? (state.profile?.handleVerified ? 'حساب آنلاین · شناسه تأیید شده' : 'سرویس آماده است · شناسه هنوز تأیید نشده')
+    : 'آفلاین · پیشرفت روی همین دستگاه ذخیره می‌شود';
+  const theme = state.settings.theme === 'light' ? 'light' : 'dark';
+  const body = `<div class="settings-screen">
+    <section class="settings-group">
+      <header><span class="settings-group-icon">◐</span><div><b>ظاهر بازی</b><small>پوستهٔ موردعلاقه‌ات را انتخاب کن.</small></div></header>
+      <div class="settings-theme-picker" role="group" aria-label="انتخاب پوسته">
+        <button type="button" data-action="set-theme" data-theme="dark" class="${theme === 'dark' ? 'active' : ''}" aria-pressed="${theme === 'dark'}"><span>🌙</span><b>تاریک</b><small>پیش‌فرض غذامذا</small></button>
+        <button type="button" data-action="set-theme" data-theme="light" class="${theme === 'light' ? 'active' : ''}" aria-pressed="${theme === 'light'}"><span>☀️</span><b>روشن</b><small>نمای روشن و ساده</small></button>
+      </div>
+    </section>
+
+    <section class="settings-group">
+      <header><span class="settings-group-icon">♫</span><div><b>صدا و اعلان</b><small>میزان صدا و پیام‌های مهم بازی.</small></div></header>
+      <label class="settings-range-row"><span>موسیقی پس‌زمینه <output data-setting-output="music">${formatFa(state.settings.music)}٪</output></span><input type="range" min="0" max="100" value="${state.settings.music}" data-setting="music" aria-label="میزان موسیقی"></label>
+      <label class="settings-range-row"><span>جلوه‌های صوتی <output data-setting-output="sfx">${formatFa(state.settings.sfx)}٪</output></span><input type="range" min="0" max="100" value="${state.settings.sfx}" data-setting="sfx" aria-label="میزان جلوه‌های صوتی"></label>
+      <label class="settings-toggle-row"><span><b>حالت بی‌صدا</b><small>موسیقی و جلوه‌های صوتی را خاموش می‌کند.</small></span><input type="checkbox" data-setting="silent" ${state.settings.silent ? 'checked' : ''}></label>
+      ${notificationSupported ? `<label class="settings-toggle-row"><span><b>اعلان‌های مهم</b><small>یادآوری آماده‌شدن محصولات کارگاه.</small></span><input type="checkbox" data-setting="notifications" ${state.settings.notifications ? 'checked' : ''}></label>` : `<p class="settings-note">اعلان‌ها در این نسخه از دستگاه پشتیبانی نمی‌شوند.</p>`}
+    </section>
+
+    <section class="settings-group">
+      <header><span class="settings-group-icon">⚙</span><div><b>روش بازی</b><small>رفتار سفارش‌ها را مدیریت کن.</small></div></header>
+      <label class="settings-toggle-row"><span><b>تحویل خودکار سفارش‌ها</b><small>پیش از مصرف محصولات، خلاصه و هزینه را نشان می‌دهد.</small></span><input type="checkbox" data-setting="autoDelivery" ${state.settings.autoDelivery ? 'checked' : ''}></label>
+    </section>
+
+    <section class="settings-group">
+      <header><span class="settings-group-icon">♙</span><div><b>حساب بازیکن</b><small>${escapeHtml(onlineStatus)}</small></div></header>
+      <button class="settings-link-row" data-action="player-name-edit"><span><b>نام بازیکن</b><small>${escapeHtml(playerName() || 'ثبت نام')}</small></span><i>ویرایش ‹</i></button>
+      <button class="settings-link-row" data-action="player-handle-edit"><span><b>شناسهٔ آنلاین</b><small dir="ltr">@${escapeHtml(state.profile?.handle || 'ثبت‌نشده')}</small></span><i>مدیریت ‹</i></button>
+      <button class="settings-link-row" data-action="leaderboard"><span><b>جدول برترین‌ها</b><small>رتبه‌بندی واقعی در صورت اتصال به سرور.</small></span><i>مشاهده ‹</i></button>
+      ${isOnlineConfigured() && state.profile?.handleVerified ? '<button class="settings-link-row is-danger" data-action="delete-online-account"><span><b>حذف اطلاعات آنلاین</b><small>ذخیرهٔ محلی بازی باقی می‌ماند.</small></span><i>حذف ‹</i></button>' : ''}
+    </section>
+
+    <section class="settings-group">
+      <header><span class="settings-group-icon">?</span><div><b>راهنما و پشتیبانی</b><small>دسترسی‌های ضروری بازی.</small></div></header>
+      <div class="settings-shortcuts">
+        <button data-action="tutorial-restart">🎓 اجرای دوبارهٔ آموزش</button>
+        <button data-action="help">📘 راهنمای بازی</button>
+        <button data-action="terms">📜 قوانین استفاده</button>
+        <button data-action="privacy">🔒 حریم خصوصی</button>
+        <button data-action="support">✉️ پشتیبانی</button>
+      </div>
+    </section>
+
+    <section class="settings-group settings-danger-group">
+      <header><span class="settings-group-icon">!</span><div><b>مدیریت داده‌ها</b><small>بازنشانی، پیشرفت محلی این دستگاه را پاک می‌کند.</small></div></header>
+      <button class="settings-reset-button" data-action="reset">بازنشانی بازی</button>
+    </section>
+    <footer class="settings-footer">غذامذا · نسخهٔ ${escapeHtml(APP_VERSION)}</footer>
   </div>`;
-  openModal('تنظیمات', body, { action: 'settings' });
+  openModal('تنظیمات بازی', body, { action: 'settings' });
+  $('#overlay-root .modal')?.classList.add('settings-modal');
 }
 function renderLegalDocument(kind) {
   const isPrivacy = kind === 'privacy';
@@ -1342,7 +1390,7 @@ async function removeOnlinePlayerAccount() {
 
 function runAction(action, target) {
   switch (action) {
-    case 'close': if (currentModal === 'player-name') break; if (currentModal === 'tutorial') { clearTutorialHighlight(); saveState(); closeModal(); } else closeModal(); break;
+    case 'close': if (currentModal === 'player-name') break; if (currentModal === 'merge-batch') pendingMergeBatch = null; if (currentModal === 'tutorial') { clearTutorialHighlight(); saveState(); closeModal(); } else closeModal(); break;
     case 'home': if (currentModal) closeModal(); setMainPage('home'); break;
     case 'board': if (currentModal) closeModal(); setMainPage('board'); break;
     case 'workshop': if (currentModal) closeModal(); setMainPage('workshop'); break;
@@ -1356,10 +1404,45 @@ function runAction(action, target) {
     case 'merge-pair': {
       const from = Number(target.dataset.from), to = Number(target.dataset.to);
       const result = mergeAt(state, from, to);
-      if (!result.ok) { playTone('fail'); toast(result.reason === 'max' ? 'این محصول به بالاترین سطح رسیده.' : 'این جفت دیگه آمادهٔ ادغام نیست؛ تخته به‌روز شد.'); }
+      if (!result.ok) { playTone('fail'); toast(result.reason === 'max' ? 'این محصول به بالاترین سطح رسیده.' : result.reason === 'locked' ? 'این محصول برای سفارش یا عملیات دیگری رزرو شده است.' : 'این جفت دیگه آمادهٔ ادغام نیست؛ تخته به‌روز شد.'); }
       else { lastMergedCell = to; selectedBoardIndex = null; playTone('merge', result.item.level); toast(`${itemInfo(result.item)?.name || 'محصول جدید'} ساخته شد!`, 'gold'); }
       render();
       lastMergedCell = -1;
+      break;
+    }
+    case 'merge-pairs': {
+      const chain = String(target.dataset.chain || '');
+      const level = Number(target.dataset.level);
+      const pairs = findMergePairs(state, chain, level);
+      if (!pairs.length) { toast('در این مرحله دیگر جفت آماده‌ای وجود ندارد.'); renderBoard(); break; }
+      const ingredient = itemInfo({ chain, level });
+      const output = itemInfo({ chain, level: level + 1 });
+      const signature = JSON.stringify(state.board.map((item) => item ? [item.id, item.chain, item.level, item.locked, item.reserved, item.reservedBy] : null));
+      pendingMergeBatch = { chain, level, count: pairs.length, signature };
+      openModal('تأیید ادغام گروهی', `<div class="merge-batch-confirm"><div class="merge-batch-count">${formatFa(pairs.length)} <small>جفت آماده</small></div><p>با تأیید تو، ${formatFa(pairs.length * 2)} عدد <b>${escapeHtml(ingredient?.name || 'محصول')}</b> در همین مرحله مصرف و ${formatFa(pairs.length)} عدد <b>${escapeHtml(output?.name || 'محصول بعدی')}</b> ساخته می‌شود.</p><small>محصول‌های زنجیره‌ها و سطح‌های دیگر، سفارش‌ها و انبار دست‌نخورده می‌مانند.</small></div>`, {
+        action: 'merge-batch',
+        footer: '<button class="secondary-btn" data-action="close">انصراف</button><button class="primary-btn" data-action="confirm-merge-pairs">تأیید و ادغام</button>',
+      });
+      break;
+    }
+    case 'confirm-merge-pairs': {
+      const pending = pendingMergeBatch;
+      pendingMergeBatch = null;
+      if (!pending) { closeModal(); toast('پیش‌نمایش ادغام منقضی شده است.'); break; }
+      const signature = JSON.stringify(state.board.map((item) => item ? [item.id, item.chain, item.level, item.locked, item.reserved, item.reservedBy] : null));
+      const livePairs = findMergePairs(state, pending.chain, pending.level);
+      if (signature !== pending.signature || livePairs.length !== pending.count) {
+        closeModal(); renderBoard(); toast('تخته تغییر کرده؛ پیش‌نمایش تازه را بررسی کن.'); break;
+      }
+      const result = mergeAllPairsAtLevel(state, pending.chain, pending.level);
+      if (!result.ok) { playTone('fail'); toast('ادغام انجام نشد؛ تخته بدون تغییر باقی ماند.'); }
+      else {
+        selectedBoardIndex = null;
+        playTone('merge', pending.level + 1);
+        toast(`${formatFa(result.count)} جفت ترکیب شد؛ ${formatFa(result.count)} عدد ${itemInfo({ chain: pending.chain, level: pending.level + 1 })?.name || 'محصول جدید'} ساخته شد.`, 'gold');
+      }
+      closeModal();
+      render();
       break;
     }
     case 'auto-delivery-confirm': confirmAutoDelivery(); break;
@@ -1581,9 +1664,22 @@ function runAction(action, target) {
     case 'support': openModal('پشتیبانی غذامذا', '<div class="legal-document"><p>برای جلوگیری از پاک‌شدن پیشرفت، فعلاً داده‌های برنامه را حذف نکن و پیش از تعویض گوشی از ذخیره بازی نسخه پشتیبان تهیه کن.</p><p>بخش پشتیبانی آنلاین پس از راه‌اندازی سرویس رسمی فعال می‌شود.</p></div>'); break;
     case 'rate': toast('لینک امتیازدهی پس از انتشار در فروشگاه فعال می‌شود.'); break;
     case 'reset': {
-      if (confirm('همه پیشرفت ذخیره‌شده پاک شود و بازی از ابتدا شروع شود؟')) {
-        state = createInitialState(); selectedBoardIndex = null; closeModal(); setMainPage('home'); render(); toast('غذامذا دوباره آماده شروعه؛ خوش اومدی!'); setTimeout(() => requestPlayerName(false), 350);
-      }
+      openModal('بازنشانی بازی', '<div class="settings-reset-confirm"><span>⚠️</span><b>همهٔ پیشرفت محلی این دستگاه پاک می‌شود.</b><p>سطح، سکه، الماس، تخته، سفارش‌ها و تنظیمات به حالت شروع برمی‌گردند. این کار قابل بازگشت نیست و اطلاعات آنلاین را حذف نمی‌کند.</p></div>', {
+        action: 'reset-confirm',
+        footer: '<button class="secondary-btn" data-action="close">انصراف</button><button class="settings-reset-confirm-button" data-action="confirm-reset">بازنشانی و شروع دوباره</button>',
+      });
+      break;
+    }
+    case 'confirm-reset': {
+      state = createInitialState();
+      selectedBoardIndex = null;
+      pendingMergeBatch = null;
+      saveState();
+      closeModal();
+      setMainPage('home');
+      render();
+      toast('غذامذا دوباره آماده شروعه؛ خوش اومدی!');
+      setTimeout(() => requestPlayerName(false), 350);
       break;
     }
     default: break;
@@ -1733,6 +1829,8 @@ document.addEventListener('input', (event) => {
   const setting = event.target.dataset.setting;
   if (!setting) return;
   state.settings[setting] = event.target.type === 'checkbox' ? event.target.checked : Number(event.target.value);
+  const output = document.querySelector(`[data-setting-output="${setting}"]`);
+  if (output && event.target.type === 'range') output.textContent = `${formatFa(state.settings[setting])}٪`;
   if (setting === 'silent') { state.settings.silentModeSet = true; if (state.settings.silent) stopMusic(); else startMusic(); }
   if (setting === 'music') { if (state.settings.music <= 0) stopMusic(); else startMusic(); }
   saveState();
@@ -1743,7 +1841,15 @@ document.addEventListener('change', (event) => {
   if (!setting) return;
   state.settings[setting] = event.target.type === 'checkbox' ? event.target.checked : Number(event.target.value);
   if (setting === 'silent') { state.settings.silentModeSet = true; if (state.settings.silent) { stopMusic(); } else { resumeGameAudio(); startMusic(); } }
-  if (setting === 'notifications' && state.settings.notifications) { window.VillaShahrAndroid?.requestNotifications?.(); } else if (setting === 'notifications') { window.VillaShahrAndroid?.cancelNotification?.(); }
+  if (setting === 'notifications' && state.settings.notifications) {
+    const supported = typeof window.VillaShahrAndroid?.requestNotifications === 'function'
+      && typeof window.VillaShahrAndroid?.scheduleNotification === 'function';
+    if (!supported) { state.settings.notifications = false; event.target.checked = false; toast('اعلان‌ها در این نسخه از دستگاه پشتیبانی نمی‌شوند.'); }
+    else {
+      const granted = window.VillaShahrAndroid.requestNotifications();
+      if (granted === false) { state.settings.notifications = false; event.target.checked = false; toast('اجازهٔ اعلان‌ها فعال نشد.'); }
+    }
+  } else if (setting === 'notifications') { window.VillaShahrAndroid?.cancelNotification?.(); }
   if (setting === 'music') { if (state.settings.music <= 0) stopMusic(); else startMusic(); }
   saveState();
 });
@@ -1835,40 +1941,35 @@ function finishBootSequence() {
 function bootGame() {
   const versionNode = $('#splash-version');
   if (versionNode) versionNode.textContent = `نسخهٔ ${formatFa(APP_VERSION)}`;
-  const bootStartedAt = Date.now();
   const tip = SPLASH_TIPS[Math.floor(Math.random() * SPLASH_TIPS.length)];
   const tipNode = $('#splash-tip');
   if (tipNode) tipNode.textContent = `نکته امروز: ${tip}`;
-  setSplashProgress(0);
-  const progressTimer = setInterval(() => {
-    const elapsed = Math.min(5_000, Date.now() - bootStartedAt);
-    const eased = 100 * Math.pow(elapsed / 5_000, 0.88);
-    setSplashProgress(Math.min(96, eased));
-  }, 50);
+  setSplashProgress(12); // JavaScript and the saved game state are already initialized.
   const imageReady = new Promise((resolve) => {
     if (typeof Image === 'undefined') return resolve();
     const image = new Image();
-    image.onload = image.onerror = resolve;
-    image.src = 'assets/icon-512.png';
+    image.onload = image.onerror = () => { setSplashProgress(48); resolve(); };
+    image.src = $('#splash-screen .splash-art')?.getAttribute('src') || 'assets/regions/iranian-cafe-home.webp';
+    if (image.complete) { setSplashProgress(48); resolve(); }
   });
   const audioReady = new Promise((resolve) => {
     if (typeof Audio === 'undefined') return resolve();
+    let settled = false;
+    const done = () => { if (settled) return; settled = true; setSplashProgress(82); resolve(); };
     try {
       const probe = new Audio('assets/audio/music/dream-town-theme.ogg');
       probe.preload = 'metadata';
-      probe.addEventListener('loadedmetadata', resolve, { once: true });
-      probe.addEventListener('canplay', resolve, { once: true });
-      probe.addEventListener('error', resolve, { once: true });
+      probe.addEventListener('loadedmetadata', done, { once: true });
+      probe.addEventListener('canplay', done, { once: true });
+      probe.addEventListener('error', done, { once: true });
       probe.load();
-      setTimeout(resolve, 1_800);
-    } catch { resolve(); }
+      setTimeout(done, 1_800);
+    } catch { done(); }
   });
   Promise.all([imageReady, audioReady]).then(() => {
-    const remaining = Math.max(0, 5_000 - (Date.now() - bootStartedAt));
-    setTimeout(() => {
-      clearInterval(progressTimer);
-      finishBootSequence();
-    }, remaining);
+    // DOM-only test environments may not implement the browser animation API.
+    if (typeof requestAnimationFrame !== 'function') return;
+    requestAnimationFrame(() => requestAnimationFrame(finishBootSequence));
   });
 }
 bootGame();

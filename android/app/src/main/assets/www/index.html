@@ -16,15 +16,17 @@
 </head>
 <body>
   <div id="splash-screen" class="splash-screen" aria-label="در حال آماده‌سازی غذامذا">
-    <img class="splash-art" src="assets/regions/iranian-cafe-home.webp" alt="حیاط کافه ایرانی غذامذا" />
-    <h1>غذامذا</h1>
-    <p>از ترکیب مواد تا یه سفارش خوشمزه!</p>
-    <div class="splash-progress" id="splash-progress" role="progressbar" aria-label="بارگذاری بازی" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-      <i id="splash-progress-bar"></i>
+    <div class="splash-content">
+      <img class="splash-art" src="assets/regions/iranian-cafe-home.webp" alt="حیاط کافه ایرانی غذامذا" />
+      <h1>غذامذا</h1>
+      <p class="splash-intro">از ترکیب مواد تا یه سفارش خوشمزه!</p>
+      <div class="splash-progress" id="splash-progress" role="progressbar" aria-label="بارگذاری بازی" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <i id="splash-progress-bar"></i>
+      </div>
+      <span class="splash-progress-value" id="splash-progress-value">۰٪</span>
+      <p class="splash-tip" id="splash-tip" aria-live="polite">نکته امروز: دو محصول یکسان رو با هم ترکیب کن.</p>
     </div>
-    <span class="splash-progress-value" id="splash-progress-value">۰٪</span>
-    <p class="splash-tip" id="splash-tip" aria-live="polite">نکته امروز: دو محصول یکسان رو با هم ترکیب کن.</p>
-    <span class="splash-version" id="splash-version">نسخهٔ ۳.۲.۰</span>
+    <span class="splash-version" id="splash-version">نسخهٔ ۳.۲.۱</span>
   </div>
   <div id="app" class="app-shell">
     <header class="topbar">
@@ -117,12 +119,14 @@
           <p>دو محصول هم‌نوع و هم‌سطح رو ترکیب کن و سفارش مشتری‌ها رو بساز.</p>
         </div>
         <div class="section-heading board-heading">
-          <div><h2>مدیریت تخته</h2></div>
-          <div class="board-actions">
-            <button class="tiny-action merge-assistant-toggle" id="merge-assistant-toggle" data-action="merge-assistant-toggle" type="button" aria-expanded="false" aria-controls="merge-assistant-panel"><span class="auto-delivery-title">✨ دستیار ادغام</span><small id="merge-assistant-badge" class="auto-delivery-status">پیداکردن جفت‌های آماده</small></button>
-            <button class="tiny-action" data-action="upgrade-board">گسترش تخته <span>＋</span></button>
-            <button class="tiny-action" data-action="help">راهنما <span>؟</span></button>
-          </div>
+          <div><h2>مدیریت تخته</h2><small>مواد اولیه را مرتب کن و مرحله‌به‌مرحله بساز.</small></div>
+        </div>
+        <div class="board-actions" aria-label="ابزارهای تخته">
+          <button class="tiny-action merge-assistant-toggle" id="merge-assistant-toggle" data-action="merge-assistant-toggle" type="button" aria-expanded="false" aria-controls="merge-assistant-panel"><span class="auto-delivery-title">✨ دستیار ادغام</span><small id="merge-assistant-badge" class="auto-delivery-status">پیداکردن جفت‌های آماده</small></button>
+          <button class="sort-board" data-action="sort-board" type="button"><span aria-hidden="true">⇅</span> مرتب‌سازی تخته <small>۱ توان کمکی</small></button>
+          <button class="tiny-action" data-action="upgrade-board">گسترش تخته <span>＋</span></button>
+          <button class="stamina-count" id="stamina-count" data-action="stamina-help" type="button" aria-label="راهنمای توان کمکی">توان کمکی ۵/۵ <span class="helper-info" aria-hidden="true">!</span></button>
+          <button class="tiny-action" data-action="help">راهنما <span>؟</span></button>
         </div>
         <section class="merge-assistant-panel" id="merge-assistant-panel" hidden aria-label="دستیار ادغام">
           <div class="merge-assistant-head"><div><b>چی می‌خوای بسازی؟</b><small>محصول مقصد رو انتخاب کن تا مواد لازم رو روی تخته پیدا کنیم.</small></div><span class="merge-assistant-spark" aria-hidden="true">✦</span></div>
@@ -148,8 +152,8 @@
         </div>
         <div class="generator-panel">
           <div class="generator-title">
-            <div><h3>ایستگاه‌های آماده‌سازی</h3><button class="stamina-count" id="stamina-count" data-action="stamina-help" type="button" aria-label="راهنمای توان کمکی">توان کمکی ۵/۵ <span class="helper-info">!</span></button></div>
-            <div class="helper-actions"><button class="sort-board" data-action="sort-board">مرتب‌سازی تخته</button><button class="collect-all" data-action="collect-all">جمع‌آوری آماده‌ها <span>✦</span></button></div>
+            <div><h3>ایستگاه‌های آماده‌سازی</h3><small class="generator-helper-note">محصول‌های آماده را جداگانه یا یک‌جا دریافت کن.</small></div>
+            <div class="helper-actions"><button class="collect-all" data-action="collect-all">جمع‌آوری آماده‌ها <span>✦</span></button><small class="helper-cost-note">۱ توان کمکی</small></div>
           </div>
           <div id="generators" class="generator-list"></div>
         </div>
