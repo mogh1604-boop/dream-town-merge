@@ -260,11 +260,37 @@ export function findMergePairs(state, chain, level) {
   if (!state || !Array.isArray(state.board) || !CHAINS[chain] || !Number.isInteger(level) || level < 1 || level >= CHAINS[chain].items.length) return [];
   const indices = [];
   state.board.forEach((item, index) => {
-    if (item?.chain === chain && item.level === level) indices.push(index);
+    const unavailable = item?.locked === true || item?.reserved === true || Boolean(item?.reservedBy);
+    if (!unavailable && item?.chain === chain && item.level === level) indices.push(index);
   });
   const pairs = [];
   for (let i = 0; i + 1 < indices.length; i += 2) pairs.push([indices[i], indices[i + 1]]);
   return pairs;
+}
+
+// Explicitly merge every exact pair from one selected chain/level. The pair list is
+// captured before mutation so each source item is consumed at most once.
+export function mergeAllPairsAtLevel(state, chain, level) {
+  const pairs = findMergePairs(state, chain, level);
+  if (!pairs.length) return { ok: false, reason: 'noPairs', count: 0 };
+  const results = [];
+  for (const [from, to] of pairs) {
+    const result = mergeAt(state, from, to);
+    if (!result.ok) {
+      // A failure here indicates invalid or concurrently altered state; report it
+      // rather than claiming the full batch succeeded.
+      return { ok: false, reason: result.reason, count: results.length, results };
+    }
+    results.push(result);
+  }
+  return {
+    ok: true,
+    count: results.length,
+    results,
+    xp: results.reduce((sum, result) => sum + result.xp, 0),
+    levelUps: results.flatMap((result) => result.levelUps || []),
+    collectionUnlocked: results.some((result) => result.collectionUnlocked),
+  };
 }
 
 function levelUpRewards(state) {
@@ -308,6 +334,8 @@ export function mergeAt(state, from, to) {
   if (!Number.isInteger(from) || !Number.isInteger(to) || from === to || from < 0 || to < 0 || from >= state.board.length || to >= state.board.length) return { ok: false, reason: 'invalid' };
   const a = state.board[from], b = state.board[to];
   if (!a || !b) return { ok: false, reason: 'empty' };
+  const unavailable = (item) => item.locked === true || item.reserved === true || Boolean(item.reservedBy);
+  if (unavailable(a) || unavailable(b)) return { ok: false, reason: 'locked' };
   if (a.chain !== b.chain || a.level !== b.level) return { ok: false, reason: 'different' };
   const maxLevel = CHAINS[a.chain]?.items.length ?? 0;
   if (a.level >= maxLevel) return { ok: false, reason: 'max' };
@@ -429,17 +457,27 @@ function boardSignature(board) {
 }
 
 export function sortBoard(state) {
+  if (!state || !Array.isArray(state.board)) return { ok: false, reason: 'invalid' };
   const before = boardSignature(state.board);
   if (state.lastSortSignature === before) {
     return { ok: true, count: state.board.filter(Boolean).length, alreadySorted: true, consumed: false };
   }
 
   const chainOrder = Object.keys(CHAINS);
-  const items = state.board.filter(Boolean);
+  const pinned = (item) => Boolean(item && (item.locked === true || item.reserved === true || item.reservedBy));
+  const movableSlots = state.board.map((item, index) => (!pinned(item) ? index : -1)).filter((index) => index >= 0);
+  const items = movableSlots.map((index) => state.board[index]).filter(Boolean);
   if (items.length < 2) return { ok: false, reason: 'fewItems' };
 
-  items.sort((a, b) => chainOrder.indexOf(a.chain) - chainOrder.indexOf(b.chain) || a.level - b.level);
-  const nextBoard = [...items, ...Array(state.board.length - items.length).fill(null)];
+  // Stable sort preserves relative order within identical chain/level groups.
+  items.sort((a, b) => {
+    const chainA = chainOrder.indexOf(a.chain), chainB = chainOrder.indexOf(b.chain);
+    return (chainA < 0 ? chainOrder.length : chainA) - (chainB < 0 ? chainOrder.length : chainB)
+      || a.level - b.level
+      || Number(a.id || 0) - Number(b.id || 0);
+  });
+  const nextBoard = [...state.board];
+  movableSlots.forEach((slot, position) => { nextBoard[slot] = items[position] || null; });
   const changed = boardSignature(nextBoard) !== before;
   if (!changed) {
     state.lastSortSignature = before;
