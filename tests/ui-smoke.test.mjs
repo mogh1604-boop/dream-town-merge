@@ -25,6 +25,7 @@ class FakeElement {
   setPointerCapture() {}
   closest(selector) { return this.matches?.[selector] || null; }
   remove() { this.removed = true; }
+  setAttribute(name, value) { this.attributes ||= {}; this.attributes[name] = String(value); }
 }
 
 const ids = [
@@ -33,24 +34,40 @@ const ids = [
   'region-caption','region-progress-bar','region-progress-count','region-progress-label','region-scene-emoji',
   'silver-keys','splash-screen','splash-version','stamina-count','toast-root',
   'merge-assistant-toggle','merge-assistant-panel','merge-assistant-badge','merge-target-search',
-  'merge-target-select','merge-assistant-result',
+  'merge-target-select','merge-assistant-result','orders-list','orders-summary','page-orders',
 ];
 const nodes = new Map(ids.map((id) => [`#${id}`, new FakeElement(`#${id}`)]));
 nodes.set('.town-banner', new FakeElement('.town-banner'));
-const nav = Array.from({ length: 5 }, (_, i) => new FakeElement(`.nav-item-${i}`));
+const pages = ['home', 'board', 'workshop', 'orders', 'more'].map((page) => {
+  const node = page === 'orders' ? nodes.get('#page-orders') : new FakeElement(`#page-${page}`);
+  node.dataset.page = page;
+  return node;
+});
+const nav = ['home', 'board', 'workshop', 'orders', 'more'].map((action) => {
+  const node = new FakeElement(`.nav-item-${action}`);
+  node.dataset.action = action;
+  return node;
+});
 const listeners = new Map();
 const store = new Map();
 
 globalThis.document = {
   hidden: false,
+  documentElement: { scrollTop: 0 },
   querySelector(selector) { return nodes.get(selector) || null; },
-  querySelectorAll(selector) { return selector === '.nav-item' ? nav : []; },
+  querySelectorAll(selector) {
+    if (selector === '.nav-item') return nav;
+    if (selector === '.app-page') return pages;
+    return [];
+  },
   addEventListener(type, callback) {
     if (!listeners.has(type)) listeners.set(type, []);
     listeners.get(type).push(callback);
   },
 };
 globalThis.window = {
+  scrollY: 0,
+  scrollTo() {},
   addEventListener() {},
   AudioContext: undefined,
   webkitAudioContext: undefined,
@@ -71,6 +88,9 @@ const { createInitialState } = await import('../game.mjs');
 const seeded = createInitialState(1_800_000_000_000);
 seeded.playerName = 'بازیکن';
 store.set('dreamtown-merge-save-v2', JSON.stringify(seeded));
+document.documentElement ??= {};
+document.documentElement.dataset ??= {};
+
 await import('../app.mjs');
 
 function clickAction(action, dataset = {}) {
@@ -100,10 +120,16 @@ test('UI renders the board and all principal screens without missing selectors o
     ['market','بازار مواد اولیه'], ['season','گذر فصل'], ['achievements','دستاوردها'], ['encyclopedia','دانشنامه محصول‌ها'],
   ]) {
     clickAction(action);
-    assert.ok(nodes.get('#overlay-root').innerHTML.includes(expected), `screen ${action} should render`);
+    if (action === 'orders') {
+      assert.equal(nodes.get('#page-orders').hidden, false, 'orders page should become visible');
+      assert.match(nodes.get('#orders-list').innerHTML, /order-card|empty-state/);
+    } else {
+      assert.ok(nodes.get('#overlay-root').innerHTML.includes(expected), `screen ${action} should render`);
+    }
   }
   clickAction('orders');
-  assert.match(nodes.get('#overlay-root').innerHTML, /روش ساخت/);
+  assert.equal(nodes.get('#page-orders').hidden, false);
+  assert.match(nodes.get('#orders-list').innerHTML, /روش ساخت/);
   clickAction('event');
   assert.match(nodes.get('#toast-root').innerHTML, /رویداد فصلی/);
 });
@@ -207,7 +233,7 @@ test('two-finger board gesture applies bounded zoom and pan', () => {
 test('original art appears in board, region and resident order cards', () => {
   assert.match(nodes.get('#board').innerHTML, /item-raster-art/);
   clickAction('orders');
-  assert.match(nodes.get('#overlay-root').innerHTML, /assets\/npcs\//);
+  assert.match(nodes.get('#orders-list').innerHTML, /assets\/npcs\//);
   clickAction('regions');
   assert.match(nodes.get('#overlay-root').innerHTML, /assets\/regions\/bazaar-scene\.webp/);
 });
@@ -259,7 +285,7 @@ test('merge assistant is collapsible, searchable, shows a recipe and offers one 
   assert.equal(manifest.background_color, '#101513');
   assert.match(app, /findMergePairs\(state, target.chain, level\)/);
   assert.match(app, /data-action=\"merge-pair\"/);
-  assert.match(app, /const APP_VERSION = '3\.1\.0'/);
+  assert.match(app, /const APP_VERSION = '3\.2\.0'/);
 
   clickAction('merge-assistant-toggle');
   assert.equal(nodes.get('#merge-assistant-panel').hidden, false);
@@ -480,8 +506,8 @@ test('Android app uses immersive full-screen and PWA requests fullscreen display
   assert.match(androidManifest, /android:windowSoftInputMode="adjustResize"/);
   assert.match(java, /onWindowFocusChanged/);
   assert.equal(manifest.display, 'fullscreen');
-  assert.match(gradle, /versionCode 23/);
-  assert.match(gradle, /versionName '3\.1\.0'/);
+  assert.match(gradle, /versionCode 24/);
+  assert.match(gradle, /versionName '3\.2\.0'/);
   assert.match(gradle, /applicationId 'com\.dreamtown\.merge'/);
   assert.match(androidManifest, /android:label="غذامذا"/);
 });
@@ -579,9 +605,9 @@ test('region cards and build view use separate Iranian scene artwork per region'
 });
 
 
-test('offline cache is versioned for 3.1.0 merge assistant and updated board assets', () => {
+test('offline cache is versioned for 3.2.0 redesign and updated board assets', () => {
   const sw = readFileSync(join(root, 'sw.js'), 'utf8');
-  assert.match(sw, /ghazamaza-full-v310/);
+  assert.match(sw, /ghazamaza-full-v320/);
   assert.match(sw, /iranian-cafe-home\.webp/);
   assert.match(sw, /\$\{x\}-scene\.webp/);
   assert.match(sw, /assets\/items\/custom/);

@@ -11,7 +11,7 @@ import { isOnlineConfigured, cleanPlayerHandle, isValidPlayerHandle, checkPlayer
 
 const SAVE_KEY = 'dreamtown-merge-save-v2';
 const LEGACY_SAVE_KEY = 'dreamtown-merge-save-v1';
-const APP_VERSION = '3.1.0';
+const APP_VERSION = '3.2.0';
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 let state = loadState();
@@ -45,6 +45,9 @@ let leaderboardCountdownTimer = null;
 let leaderboardServerOffsetMs = 0;
 let leaderboardDailyEndsAt = '';
 let pendingAutoDeliveryOrderIds = [];
+let currentMainPage = 'home';
+const mainPageScroll = { home: 0, board: 0, workshop: 0, more: 0 };
+const CAFE_NAME_UNLOCK_LEVEL = 5;
 
 function escapeHtml(value = '') {
   return String(value).replace(/[&<>"']/g, (char) => ({
@@ -173,15 +176,15 @@ async function savePlayerHandle() {
 }
 const TUTORIAL_STEPS = [
   { target: '.topbar', title: 'سطح، درآمد و دارایی‌های کافه', text: 'سلام {name} جان! من نرگسم. این نوار بالای صفحه همیشه همراهته؛ سطح کافه، سکه‌ها و الماس‌هات رو از همین‌جا می‌بینی. هر سفارش موفق هم به درآمد و پیشرفت غذامذا کمک می‌کنه.', hint: 'هرچه سفارش‌های بیشتری آماده کنی، بخش‌های تازه‌ای از کافه باز می‌شن.' },
-  { target: '#board', title: 'تخته آماده‌سازی؛ قلب غذامذا', text: 'اینجا مواد اولیه و محصولات نیمه‌آماده رو می‌سازی. دو محصول دقیقاً هم‌نام و هم‌سطح رو روی هم بکش تا مرحله بعدی ساخته بشه. اگه خواستی سریع‌تر پیش بری، «ادغام خودکار» رو باز کن، محصول مقصد رو انتخاب کن و جفت آماده رو با یک لمس بساز. ادغام دستی همیشه رایگانه.', hint: 'قبل از ترکیب، اسم و عکس محصول‌ها رو ببین؛ دستیار ادغام فقط همون دو محصولی رو ترکیب می‌کنه که خودت انتخاب کردی.' },
-  { target: '#generators', title: 'ایستگاه‌های آماده‌سازی', text: 'آسیاب و دستگاه اسپرسو، قنادی، گریل کباب، کتری چای، آشپزخونه ایرانی و بار شیک هرکدوم مواد اولیه مخصوص خودشون رو تولید می‌کنن. با گذشت زمان محصول آماده می‌شه؛ روی دریافت بزن تا وارد تخته بشه. با ارتقای هر دستگاه، تولیدش سریع‌تر می‌شه و محصول بیشتری نگه می‌داره.', hint: 'هر ایستگاه رو می‌تونی تا سطح ۵ ارتقا بدی؛ سرعت و ظرفیتش هم بیشتر می‌شه.' },
+  { page: 'board', target: '#board', title: 'تخته آماده‌سازی؛ قلب غذامذا', text: 'اینجا مواد اولیه و محصولات نیمه‌آماده رو می‌سازی. دو محصول دقیقاً هم‌نام و هم‌سطح رو روی هم بکش تا مرحله بعدی ساخته بشه. اگه خواستی سریع‌تر پیش بری، «دستیار ادغام» رو باز کن، محصول مقصد رو انتخاب کن و جفت آماده رو با یک لمس بساز. ادغام دستی همیشه رایگانه.', hint: 'قبل از ترکیب، اسم و عکس محصول‌ها رو ببین؛ دستیار ادغام فقط همون دو محصولی رو ترکیب می‌کنه که خودت انتخاب کردی.' },
+  { page: 'workshop', target: '#generators', title: 'ایستگاه‌های آماده‌سازی', text: 'آسیاب و دستگاه اسپرسو، قنادی، گریل کباب، کتری چای، آشپزخونه ایرانی و بار شیک هرکدوم مواد اولیه مخصوص خودشون رو تولید می‌کنن. با گذشت زمان محصول آماده می‌شه؛ روی دریافت بزن تا وارد تخته بشه. با ارتقای هر دستگاه، تولیدش سریع‌تر می‌شه و محصول بیشتری نگه می‌داره.', hint: 'هر ایستگاه رو می‌تونی تا سطح ۵ ارتقا بدی؛ سرعت و ظرفیتش هم بیشتر می‌شه.' },
   { target: '.nav-item[data-action="orders"]', title: 'مشتری‌ها و سفارش‌های واقعی‌نما', text: 'مشتری‌ها با سلیقه‌های مختلف میان؛ یکی لاته و کیک می‌خواد، یکی چلوکباب یا قورمه‌سبزی. روی سفارش بزن تا مواد لازم و راه ساخت هر کدوم رو ببینی. وقتی همه آماده شدن، سفارش رو تحویل بده و سکه و تجربه بگیر.', hint: 'سفارش‌های چندبخشی پاداش بیشتری دارن؛ موادشون رو یکی‌یکی آماده کن.' },
-  { target: '.nav-item[data-action="warehouse"]', title: 'انبار برای مواد و محصولات اضافه', text: 'اگه تخته شلوغ شد، محصول‌هایی رو که فعلاً لازم نداری به انبار بفرست. هر وقت یک سفارش بهشون نیاز داشت، می‌تونی دوباره برشون گردونی.', hint: 'محصول‌های سطح بالا رو نگه دار؛ ممکنه سفارش بعدی دقیقاً همون رو بخواد.' },
-  { target: '.nav-item[data-action="regions"]', title: 'توسعه غذامذا؛ از کافه کوچک تا رستوران کامل', text: 'با تحویل سفارش‌ها، سکه و تجربه می‌گیری و بخش‌های تازه‌ای از کسب‌وکارت رو راه می‌اندازی؛ اول پیشخوان و دستگاه قهوه، بعد ویترین شیرینی، آشپزخونه ایرانی، بار نوشیدنی سرد و در نهایت سالن پذیرایی.', hint: 'هر سفارش تحویل‌شده یک قدم کافه رو به افتتاح بخش بعدی نزدیک‌تر می‌کنه.' },
-  { target: '.stamina-count', title: 'توان کمکی؛ برای کارهای یک‌جایی', text: 'توان کمکی فقط برای مرتب‌کردن تخته و جمع‌آوری یک‌جای محصول ایستگاه‌ها مصرف می‌شه. پنج واحد ظرفیت داری و هر پنج دقیقه یک واحد برمی‌گرده. ادغام دستی و دریافت محصول از هر ایستگاه به‌صورت تکی رایگانه.', hint: 'توان رو برای وقت‌هایی نگه دار که تخته شلوغ شده یا چند محصول با هم آماده‌ان.' },
-  { target: '.nav-item[data-action="shop"]', title: 'فروشگاه و خرید مواد اولیه', text: 'از بازار مواد اولیه می‌تونی یک محصول پایه بخری و زنجیره ساختش رو سریع‌تر شروع کنی. فروشگاه هم بسته‌های پیشنهادی و امکانات جانبی رو نشون می‌ده؛ قیمت‌ها قبل از هر خرید مشخصه و خرید واقعی هنوز غیرفعاله.', hint: 'بهترین راه درآمد، آماده‌کردن سفارش‌های مشتری‌هاست؛ خرید محصول فقط یک میان‌بُره.' },
-  { target: '.encyclopedia-tool', title: 'منوی ساخت و دانشنامه محصول‌ها', text: 'در دانشنامه می‌بینی هر ایستگاه چه محصولی می‌سازه، هر زنجیره چه مراحلی داره و برای رسیدن به محصول نهایی باید کدوم دو محصول رو ترکیب کنی.', hint: 'وقتی محصول تازه‌ای کشف کنی، اینجا ثبت می‌شه تا دستور ساختش یادت بمونه.' },
-  { target: '.settings-btn', title: 'هدیه‌ها، رویدادها و تنظیمات', text: 'هدیه روزانه، رویداد نوروز و یلدا، دستاوردها و گذر فصل، جایزه‌های اضافه‌ای برای کافه دارن. از تنظیمات هم می‌تونی صدا، پوسته و اجرای دوباره آموزش رو مدیریت کنی. خب، آماده‌ای اولین سفارش غذامذا رو تحویل بدیم؟', hint: 'هر وقت خواستی، از تنظیمات آموزش رو دوباره ببین.' },
+  { page: 'more', target: '.more-tile[data-action="warehouse"]', title: 'انبار برای مواد و محصولات اضافه', text: 'اگه تخته شلوغ شد، محصول‌هایی رو که فعلاً لازم نداری به انبار بفرست. هر وقت یک سفارش بهشون نیاز داشت، می‌تونی دوباره برشون گردونی.', hint: 'محصول‌های سطح بالا رو نگه دار؛ ممکنه سفارش بعدی دقیقاً همون رو بخواد.' },
+  { page: 'more', target: '.more-tile[data-action="regions"]', title: 'توسعه غذامذا؛ از کافه کوچک تا رستوران کامل', text: 'با تحویل سفارش‌ها، سکه و تجربه می‌گیری و بخش‌های تازه‌ای از کسب‌وکارت رو راه می‌اندازی؛ اول پیشخوان و دستگاه قهوه، بعد ویترین شیرینی، آشپزخونه ایرانی، بار نوشیدنی سرد و در نهایت سالن پذیرایی.', hint: 'هر سفارش تحویل‌شده یک قدم کافه رو به افتتاح بخش بعدی نزدیک‌تر می‌کنه.' },
+  { page: 'workshop', target: '.stamina-count', title: 'توان کمکی؛ برای کارهای یک‌جایی', text: 'توان کمکی فقط برای مرتب‌کردن تخته و جمع‌آوری یک‌جای محصول ایستگاه‌ها مصرف می‌شه. پنج واحد ظرفیت داری و هر پنج دقیقه یک واحد برمی‌گرده. ادغام دستی و دریافت محصول از هر ایستگاه به‌صورت تکی رایگانه.', hint: 'توان رو برای وقت‌هایی نگه دار که تخته شلوغ شده یا چند محصول با هم آماده‌ان.' },
+  { page: 'more', target: '.more-tile[data-action="shop"]', title: 'فروشگاه و خرید مواد اولیه', text: 'از بازار مواد اولیه می‌تونی یک محصول پایه بخری و زنجیره ساختش رو سریع‌تر شروع کنی. فروشگاه هم بسته‌های پیشنهادی و امکانات جانبی رو نشون می‌ده؛ قیمت‌ها قبل از هر خرید مشخصه و خرید واقعی هنوز غیرفعاله.', hint: 'بهترین راه درآمد، آماده‌کردن سفارش‌های مشتری‌هاست؛ خرید محصول فقط یک میان‌بُره.' },
+  { page: 'more', target: '.more-tile[data-action="encyclopedia"]', title: 'منوی ساخت و دانشنامه محصول‌ها', text: 'در دانشنامه می‌بینی هر ایستگاه چه محصولی می‌سازه، هر زنجیره چه مراحلی داره و برای رسیدن به محصول نهایی باید کدوم دو محصول رو ترکیب کنی.', hint: 'وقتی محصول تازه‌ای کشف کنی، اینجا ثبت می‌شه تا دستور ساختش یادت بمونه.' },
+  { target: '.settings-btn', title: 'هدیه‌ها، رویدادها و تنظیمات', text: 'جایزه روزانه رو از خانه دریافت می‌کنی؛ رویدادها، دستاوردها و گذر فصل هم در بخش «بیشتر» قرار دارن. از تنظیمات می‌تونی صدا، پوسته و اجرای دوباره آموزش رو مدیریت کنی. خب، آماده‌ای اولین سفارش غذامذا رو تحویل بدیم؟', hint: 'هر وقت خواستی، از تنظیمات آموزش رو دوباره ببین.' },
 ];
 function applyTheme() {
   if (!document.documentElement) return;
@@ -196,6 +199,7 @@ function renderTutorialStep() {
   tutorialCollapsed = false;
   clearTutorialHighlight();
   if (!step) { state.tutorial.completed = true; state.tutorial.step = 0; saveState(); closeModal(); toast('آفرین! حالا می‌تونی غذامذا رو بچرخونی و سفارش‌ها رو آماده کنی.'); return; }
+  if (step.page) setMainPage(step.page);
   const target = document.querySelector(step.target);
   if (target) {
     tutorialTarget = target;
@@ -253,7 +257,31 @@ function toast(message, type = '') {
   toastTimer = setTimeout(() => { root.innerHTML = ''; }, 2500);
 }
 function activeNav(action) {
-  $$('.nav-item').forEach((el) => el.classList.toggle('active', el.dataset.action === action));
+  $$('.nav-item').forEach((el) => {
+    const active = el.dataset.action === action;
+    el.classList.toggle('active', active);
+    if (active) el.setAttribute('aria-current', 'page');
+    else if (typeof el.removeAttribute === 'function') el.removeAttribute('aria-current');
+  });
+}
+function setMainPage(page) {
+  const allowed = ['home', 'board', 'workshop', 'orders', 'more'];
+  if (!allowed.includes(page)) return;
+  const samePage = currentMainPage === page;
+  if (!samePage) {
+    mainPageScroll[currentMainPage] = Math.max(0, window.scrollY || document.documentElement.scrollTop || 0);
+    currentMainPage = page;
+  } else {
+    mainPageScroll[page] = 0;
+  }
+  $$('.app-page').forEach((view) => {
+    const active = view.dataset.page === page;
+    view.classList.toggle('active', active);
+    view.hidden = !active;
+    view.setAttribute('aria-hidden', active ? 'false' : 'true');
+  });
+  activeNav(page);
+  window.scrollTo?.({ top: samePage ? 0 : (mainPageScroll[page] || 0), behavior: 'auto' });
 }
 function ensureAudio() {
   try {
@@ -373,6 +401,8 @@ function renderHud() {
   if (modalWallet) modalWallet.innerHTML = `<span>${moneyPhrase(state.coins, '🪙')}</span><span>💎 ${formatFa(state.gems)}</span>`;
   $('#stamina-count').innerHTML = `توان کمکی ${formatFa(state.stamina.value)}/${formatFa(state.stamina.max)} <span class=\"helper-info\" aria-hidden=\"true\">!</span>`;
   $('#order-dot')?.classList.toggle('show', state.orders.some((o) => canFulfillOrder(state, o)) || Boolean(state.courierOrder && canFulfillOrder(state, state.courierOrder)));
+  $('#workshop-dot')?.classList.toggle('show', Object.values(state.generators || {}).some((generator) => Number(generator?.stored) > 0));
+  $('#home-order-dot')?.classList.toggle('show', state.orders.some((o) => canFulfillOrder(state, o)) || Boolean(state.courierOrder && canFulfillOrder(state, state.courierOrder)));
 }
 function currentRegion() { return REGIONS[Math.min(state.regionIndex, REGIONS.length - 1)]; }
 function renderTown() {
@@ -399,6 +429,25 @@ function renderTown() {
     eventButton.hidden = !event;
     if (event) eventButton.textContent = `${event.emoji} ${event.name}`;
   }
+  const cafeName = String(state.cafeName || 'غذامذا');
+  const cafeNameDisplay = $('#cafe-name-display');
+  const cafeNameCurrent = $('#cafe-name-current');
+  if (cafeNameDisplay) cafeNameDisplay.textContent = cafeName;
+  if (cafeNameCurrent) cafeNameCurrent.textContent = cafeName;
+  const cafeNameButton = $('#cafe-name-button');
+  const cafeNameStatus = $('#cafe-name-status');
+  const cafeNameUnlocked = state.level >= CAFE_NAME_UNLOCK_LEVEL;
+  if (cafeNameButton) cafeNameButton.textContent = cafeNameUnlocked ? 'انتخاب نام' : `سطح ${formatFa(CAFE_NAME_UNLOCK_LEVEL)}`;
+  if (cafeNameStatus) cafeNameStatus.textContent = cafeNameUnlocked ? 'اسم مغازه‌ات رو هر زمان خواستی تغییر بده.' : `با رسیدن به سطح ${formatFa(CAFE_NAME_UNLOCK_LEVEL)} تابلوی اختصاصی کافه باز می‌شه.`;
+  const todayClaimed = state.daily?.lastClaim === localDateKey();
+  const dailyStatus = $('#home-daily-status');
+  const dailyButton = $('#home-daily-button');
+  if (dailyStatus) dailyStatus.textContent = todayClaimed ? `جایزه روز ${formatFa(state.daily.nextDay === 1 ? 7 : state.daily.nextDay - 1)} رو گرفتی؛ فردا دوباره سر بزن.` : `روز ${formatFa(state.daily.nextDay)} از ۷ · جایزه‌ات آماده دریافت است.`;
+  if (dailyButton) dailyButton.textContent = todayClaimed ? 'مشاهده چرخه' : 'دریافت هدیه';
+  const orderReady = state.orders.some((order) => canFulfillOrder(state, order)) || Boolean(state.courierOrder && canFulfillOrder(state, state.courierOrder));
+  $('#home-order-dot')?.classList.toggle('show', orderReady);
+  const eventTile = $('#more-event-tile');
+  if (eventTile) eventTile.hidden = !event;
 }
 function renderRegionBuild() {
   const region = currentRegion();
@@ -539,7 +588,9 @@ function renderGenerators() {
   }).join('');
 }
 function render() {
-  renderHud(); renderTown(); renderBoard(); renderGenerators(); renderRegionBuild(); saveState();
+  renderHud(); renderTown(); renderBoard(); renderGenerators(); renderRegionBuild();
+  if (currentMainPage === 'orders') renderOrderList();
+  saveState();
 }
 function openModal(title, body, options = {}) {
   currentModal = options.action || 'modal';
@@ -564,7 +615,7 @@ function closeModal() {
   tutorialCollapsed = false;
   currentModal = null;
   if (wasTutorial && !state.tutorial.completed) { state.tutorial.paused = true; saveState(); }
-  activeNav('home');
+  activeNav(currentMainPage);
   if (selectedBoardIndex !== null) renderBoard();
 }
 
@@ -576,7 +627,7 @@ function recipeHint(chain, level) {
   const current = chainData.items[level - 1]?.[1] || 'محصول نهایی';
   return `روش ساخت: ۲ × ${previous} ← ${current}`;
 }
-function renderOrders() {
+function renderOrderList() {
   const cards = state.orders.map((order) => {
     const req = order.requires.map((r) => {
       const info = itemInfo({ chain: r.chain, level: r.level });
@@ -598,9 +649,17 @@ function renderOrders() {
       </div>
     </article>`;
   }).join('');
-  const intro = '<p class="shop-note order-intro">مشتری‌ها سفارش می‌دن؛ تو از ایستگاه‌ها محصول می‌گیری، توی تخته ادغام می‌کنی و آماده تحویلشون می‌کنی.</p>';
-  const phoneShortcut = `<button class="delivery-shortcut" data-action="delivery"><span>🛵</span><span><b>سفارش تلفنی و ارسال با پیک</b><small>یه سفارش بیرون‌بر بگیر و برای مشتری بفرست.</small></span><span>‹</span></button>`;
-  openModal('سفارش‌های مشتری‌ها', `${intro}<div class="order-list">${cards || '<div class="empty-state">فعلاً سفارشی نیست؛ کمی بعد دوباره سر بزن.</div>'}</div>${phoneShortcut}`, { action: 'orders' }); activeNav('orders');
+  const list = $('#orders-list');
+  if (list) list.innerHTML = cards || '<div class="empty-state">فعلاً سفارشی نیست؛ کمی بعد دوباره سر بزن.</div>';
+  const readyCount = state.orders.filter((order) => canFulfillOrder(state, order)).length;
+  const summary = $('#orders-summary');
+  if (summary) summary.textContent = readyCount
+    ? `${formatFa(readyCount)} سفارش آماده تحویل · ${formatFa(state.orders.length)} سفارش فعال`
+    : `${formatFa(state.orders.length)} سفارش فعال · برای آماده‌سازی، تخته و کارگاه رو ببین`;
+}
+function renderOrders() {
+  renderOrderList();
+  setMainPage('orders');
 }
 
 function renderDelivery() {
@@ -715,7 +774,7 @@ function renderShop(tab = shopTab) {
     note = 'زینت‌ها با الماس داخل بازی باز می‌شوند و هر زمان بخواهی می‌توانی آن‌ها را عوض کنی.';
   }
   openModal('فروشگاه غذامذا', `<div class="store-intro"><b>یک انتخاب برای پیشرفت راحت‌تر</b><span>سکه خرج بازیه؛ تومان فقط قیمت پیشنهادی پرداخت واقعی رو نشون می‌ده.</span></div>${shopTabs(tab)}<div class="shop-grid">${cards}</div><div class="shop-note store-note">${note} خرید واقعی هنوز فعال نیست؛ هیچ پرداختی انجام نمی‌شود و همه زنجیره‌های اصلی بدون پرداخت هم قابل تکمیل‌اند.</div>`, { action: 'shop' });
-  activeNav('shop');
+  activeNav(currentMainPage);
 }
 function grantDemoShopPack(pack) {
   state.testShop ||= { starter: false, purchases: [] };
@@ -757,7 +816,7 @@ function renderRegions() {
     const starRow = `<div class="region-stars">${Array.from({length:3},(_,i)=>`<span class="${i < stars ? 'earned' : ''}">★</span>`).join('')}</div>`;
     return `<article class="region-card ${unlocked ? '' : 'locked'} ${active ? 'active-region' : ''}"><div class="region-art"><img src="assets/regions/${region.id}-scene.webp" alt="${region.name}" loading="lazy" decoding="async"></div><div class="region-copy"><b>${region.name}</b><p>${region.subtitle}</p><small>${unlocked ? (index === REGIONS.length - 1 && state.renovationCycle > 0 ? `دوره ${formatFa(state.renovationCycle)} · توسعه ${formatFa(progress)} از ${formatFa(region.goal)}` : `توسعه ${formatFa(progress)} از ${formatFa(region.goal)}`) : 'با تکمیل بخش قبلی باز می‌شه'}</small>${starRow}<small class="region-story">${unlocked ? (completed ? 'این بخش آماده بهره‌برداریه.' : `ساخت بعدی: ${nextBuild}`) : region.story}</small></div><span class="region-status">${status}</span></article>`;
   }).join('');
-  openModal('بخش‌های کافه', `<p class="shop-note" style="margin-top:0">شش بخش غذامذا رو مرحله‌به‌مرحله راه‌اندازی کن؛ بعد از افتتاح شعبه ویژه هم می‌تونی دوره‌های توسعه تازه رو با پاداش‌های جدید ادامه بدی.</p><div class="region-map-route"><div class="region-list">${cards}</div></div>`, { action: 'regions' }); activeNav('regions');
+  openModal('بخش‌های کافه', `<p class="shop-note" style="margin-top:0">شش بخش غذامذا رو مرحله‌به‌مرحله راه‌اندازی کن؛ بعد از افتتاح شعبه ویژه هم می‌تونی دوره‌های توسعه تازه رو با پاداش‌های جدید ادامه بدی.</p><div class="region-map-route"><div class="region-list">${cards}</div></div>`, { action: 'regions' }); activeNav(currentMainPage);
 }
 function renderEncyclopedia() {
   const chains = Object.entries(CHAINS).map(([key, chain]) => {
@@ -795,7 +854,7 @@ function renderWarehouse() {
   }).join('');
   const sortTabs = `<div class="tab-row"><button class="tab-btn ${warehouseSort === 'category' ? 'active' : ''}" data-action="warehouse-sort" data-sort="category">مرتب‌سازی دسته‌ای</button><button class="tab-btn ${warehouseSort === 'level' ? 'active' : ''}" data-action="warehouse-sort" data-sort="level">مرتب‌سازی سطحی</button></div>`;
   const body = state.inventory.length ? `${sortTabs}<div class="warehouse-grid">${cards}</div>` : `<div class="empty-state">انبار هنوز خالی است.<br>برای خالی کردن تخته، یک محصول را انتخاب و به انبار منتقل کن.</div>`;
-  openModal(`انبار (${formatFa(state.inventory.length)}/${formatFa(state.inventoryCapacity)})`, `<p class="shop-note" style="margin-top:0">محصول‌های مهم را اینجا نگه دار تا فضای تخته برای ادغام‌های تازه باز شود.</p>${body}`, { action: 'warehouse' }); activeNav('warehouse');
+  openModal(`انبار (${formatFa(state.inventory.length)}/${formatFa(state.inventoryCapacity)})`, `<p class="shop-note" style="margin-top:0">محصول‌های مهم را اینجا نگه دار تا فضای تخته برای ادغام‌های تازه باز شود.</p>${body}`, { action: 'warehouse' }); activeNav(currentMainPage);
 }
 function renderChests() {
   const configs = [
@@ -806,6 +865,22 @@ function renderChests() {
   const cards = configs.map(([type, art, name, desc, key]) => `<article class="chest-card chest-${type}"><div class="chest-emoji">${art}</div><div><b>${name}</b><p>${desc}</p><small>کلید موجود: ${formatFa(state.keys[key])}</small></div><button data-action="open-chest" data-type="${type}" ${state.keys[key] <= 0 || boardSpace(state) <= 0 ? 'disabled' : ''}>باز کردن</button></article>`).join('');
   openModal('صندوقچه‌ها و کلیدها', `<p class="shop-note" style="margin-top:0">هر صندوقچه یک محصول روی تخته می‌گذارد. برای صندوقچه شیشه‌ای، محصول سطح بالا تضمین شده است.</p><div class="chest-grid">${cards}</div>`, { action: 'chests' });
 }
+function requestCafeName() {
+  if (state.level < CAFE_NAME_UNLOCK_LEVEL) {
+    const remaining = CAFE_NAME_UNLOCK_LEVEL - state.level;
+    openModal('تابلوی اختصاصی کافه', `<div class="cafe-name-locked"><span aria-hidden="true">🏷️</span><b>این امکان در سطح ${formatFa(CAFE_NAME_UNLOCK_LEVEL)} باز می‌شه.</b><p>با آماده‌کردن و تحویل سفارش‌های مشتری‌ها تجربه بگیر. بعد از رسیدن به سطح ${formatFa(CAFE_NAME_UNLOCK_LEVEL)} می‌تونی اسم دلخواهت رو روی تابلوی مغازه ثبت کنی.</p><div class="cafe-name-lock-progress"><i style="width:${Math.min(100, state.level / CAFE_NAME_UNLOCK_LEVEL * 100)}%"></i></div><small>${formatFa(remaining)} سطح تا بازشدن نام اختصاصی باقی مونده.</small></div>`, { action: 'cafe-name-locked', footer: '<button class="primary-btn full-btn" data-action="close">متوجه شدم</button>' });
+    return;
+  }
+  const current = String(state.cafeName || 'غذامذا');
+  openModal('اسم مغازه‌ات رو انتخاب کن', `<div class="cafe-name-entry"><span class="cafe-name-preview">🏪</span><p>اسم کافه فقط تابلوی مغازه‌ات رو تغییر می‌ده؛ نام بازی و دنیای غذامذا همون غذامذا باقی می‌مونه.</p><label class="identity-field" for="cafe-name-input"><span>نام دلخواه مغازه</span><input id="cafe-name-input" class="player-name-input" type="text" maxlength="24" autocomplete="off" value="${escapeHtml(current)}" placeholder="مثلاً کافه نارنج" aria-label="نام دلخواه مغازه"></label><small>۳ تا ۲۴ نویسه؛ می‌تونی از حروف فارسی و فاصله استفاده کنی.</small></div>`, { action: 'cafe-name-edit', footer: '<button class="secondary-btn" data-action="close">انصراف</button><button class="primary-btn" data-action="save-cafe-name">ذخیره نام</button>' });
+  const input = $('#cafe-name-input');
+  input?.focus?.();
+  input?.setSelectionRange?.(input.value.length, input.value.length);
+}
+function cleanCafeName(value) {
+  return String(value || '').replace(/[<>\u0000-\u001F]/g, '').replace(/\s+/g, ' ').trim().slice(0, 24);
+}
+
 function renderDaily() {
   const todayClaimed = state.daily.lastClaim === localDateKey();
   const day = state.daily.nextDay;
@@ -1165,7 +1240,10 @@ function showLevelUps(levelUps) {
   if (!levelUps?.length) return;
   playTone('levelup');
   const rewards = levelUps.map((x) => `سطح ${formatFa(x.level)}: ${moneyPhrase(x.coins)} و ${formatFa(x.gems)} الماس`).join('<br>');
-  openModal('غذامذا یه قدم حرفه‌ای‌تر شد!', `<div class="levelup-hero">🎉<b>آفرین! سطح غذامذا بالاتر رفت.</b><p>${rewards}</p><small>با بالا رفتن سطح، زنجیره‌های تازه و امکانات بیشتری در دسترس قرار می‌گیرند.</small></div>`, { footer: '<button class="primary-btn full-btn" data-action="close">ادامه</button>' });
+  const cafeNameUnlocked = levelUps.some((entry) => entry.level >= CAFE_NAME_UNLOCK_LEVEL) && state.cafeName === 'غذامذا';
+  const unlockNote = cafeNameUnlocked ? `<div class="cafe-name-levelup"><b>🎉 جایزه تازه باز شد!</b><p>از حالا می‌تونی برای مغازه‌ات یک اسم اختصاصی انتخاب کنی.</p></div>` : '';
+  const footer = cafeNameUnlocked ? '<button class="secondary-btn" data-action="close">بعداً</button><button class="primary-btn" data-action="cafe-name-edit">نام‌گذاری کافه</button>' : '<button class="primary-btn full-btn" data-action="close">ادامه</button>';
+  openModal('غذامذا یه قدم حرفه‌ای‌تر شد!', `<div class="levelup-hero">🎉<b>آفرین! سطح غذامذا بالاتر رفت.</b><p>${rewards}</p><small>با بالا رفتن سطح، زنجیره‌های تازه و امکانات بیشتری در دسترس قرار می‌گیرند.</small>${unlockNote}</div>`, { footer });
 }
 function handleBoardTap(index) {
   const clicked = state.board[index];
@@ -1217,7 +1295,7 @@ function handleBoardDrop(from, to) {
 }
 function rerenderCurrentModal() {
   switch (currentModal) {
-    case 'orders': renderOrders(); break;
+    case 'orders': if (currentModal) closeModal(); renderOrders(); break;
     case 'delivery': renderDelivery(); break;
     case 'leaderboard': renderLeaderboard(leaderboardPeriod); break;
     case 'online-setup': renderOnlineSetup(); break;
@@ -1265,8 +1343,11 @@ async function removeOnlinePlayerAccount() {
 function runAction(action, target) {
   switch (action) {
     case 'close': if (currentModal === 'player-name') break; if (currentModal === 'tutorial') { clearTutorialHighlight(); saveState(); closeModal(); } else closeModal(); break;
-    case 'home': closeModal(); activeNav('home'); break;
-    case 'orders': renderOrders(); break;
+    case 'home': if (currentModal) closeModal(); setMainPage('home'); break;
+    case 'board': if (currentModal) closeModal(); setMainPage('board'); break;
+    case 'workshop': if (currentModal) closeModal(); setMainPage('workshop'); break;
+    case 'more': if (currentModal) closeModal(); setMainPage('more'); break;
+    case 'orders': if (currentModal) closeModal(); renderOrders(); break;
     case 'delivery': renderDelivery(); break;
     case 'leaderboard': renderLeaderboard(); break;
     case 'leaderboard-period': renderLeaderboard(target.dataset.period); break;
@@ -1325,6 +1406,7 @@ function runAction(action, target) {
     case 'choose-avatar-photo': $('#profile-photo-input')?.click(); break;
     case 'reset-avatar': state.profile.photoData = ''; state.profile.avatarId = 'boy-child'; saveState(); renderHud(); renderProfile(); break;
     case 'player-name-edit': requestPlayerName(true); break;
+    case 'cafe-name-edit': requestCafeName(); break;
     case 'player-handle-edit': requestPlayerHandle(true); break;
     case 'delete-online-account': void removeOnlinePlayerAccount(); break;
     case 'save-player-name': {
@@ -1337,6 +1419,11 @@ function runAction(action, target) {
       break;
     }
     case 'save-player-handle': void savePlayerHandle(); break;
+    case 'save-cafe-name': {
+      const name = cleanCafeName($('#cafe-name-input')?.value);
+      if (name.length < 3) { toast('برای تابلوی کافه یک اسم حداقل سه‌حرفی بنویس.'); $('#cafe-name-input')?.focus?.(); break; }
+      state.cafeName = name; saveState(); closeModal(); renderTown(); toast(`اسم مغازه به «${escapeHtml(name)}» تغییر کرد.`, 'gold'); playTone('reward'); break;
+    }
     case 'use-handle-suggestion': {
       const input = $('#player-handle-input');
       if (input) { input.value = cleanPlayerHandle(target.dataset.handle); showHandleFeedback('این پیشنهاد انتخاب شد؛ حالا ثبتش کن.'); input.focus(); }
@@ -1383,7 +1470,7 @@ function runAction(action, target) {
       const result = fulfillOrder(state, target.dataset.id);
       if (!result.ok) toast('همه محصولات سفارش هنوز آماده نیستن.');
       else {
-        animateCoinFlight(target); playTone('order'); render(); if (result.channel === 'phone') renderDelivery(); else renderOrders();
+        animateCoinFlight(target); playTone('order'); render(); if (result.channel === 'phone') renderDelivery(); else renderOrderList();
         toast(result.channel === 'phone' ? `پیک ${result.courier?.name || ''} راه افتاد؛ ${formatCashHud(result.reward.coins)} سکه به دخل غذامذا اضافه شد! 🛵` : `سفارش با موفقیت تحویل شد؛ ${formatCashHud(result.reward.coins)} سکه به دخل غذامذا اضافه شد.`, 'gold');
         if (result.levelUps.length) showLevelUps(result.levelUps);
         if (result.completedRegion) {
@@ -1495,7 +1582,7 @@ function runAction(action, target) {
     case 'rate': toast('لینک امتیازدهی پس از انتشار در فروشگاه فعال می‌شود.'); break;
     case 'reset': {
       if (confirm('همه پیشرفت ذخیره‌شده پاک شود و بازی از ابتدا شروع شود؟')) {
-        state = createInitialState(); selectedBoardIndex = null; closeModal(); activeNav('home'); render(); toast('غذامذا دوباره آماده شروعه؛ خوش اومدی!'); setTimeout(() => requestPlayerName(false), 350);
+        state = createInitialState(); selectedBoardIndex = null; closeModal(); setMainPage('home'); render(); toast('غذامذا دوباره آماده شروعه؛ خوش اومدی!'); setTimeout(() => requestPlayerName(false), 350);
       }
       break;
     }
@@ -1708,7 +1795,7 @@ window.addEventListener('online', () => { toast('اتصال اینترنت بر�
 applyTheme();
 render();
 updateHomeDailyCountdown();
-activeNav('home');
+setMainPage('home');
 queueOnlineSync();
 
 const SPLASH_TIPS = [

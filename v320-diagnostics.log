@@ -1,0 +1,404 @@
+
+> ghazamaza@3.1.0 test
+> node --test tests/*.test.mjs
+
+✔ all 36 cafe and restaurant merge products have non-empty raster artwork (2.423942ms)
+✔ six named customers have neutral, happy and surprised portraits (0.356938ms)
+✔ Ghazamaza logo, cafe stages, six shop icons, music and SFX are packaged (0.810876ms)
+✔ offline font files and service worker are bundled for the new brand (0.574246ms)
+✔ ten profile portraits remain available offline (0.284791ms)
+✔ all merge products are documented in the Persian asset map and coffee chain uses dedicated photorealistic art (0.525991ms)
+✔ new real-food item replacements are loaded directly as WebP files in Android WebView (1.163937ms)
+✔ progress synchronization serializes each player before locking the progress snapshot (2.732999ms)
+✔ atomic progress RPC is service-role only and the legacy score-only RPC is dropped (0.639386ms)
+✔ Edge Function uses the authenticated user ID and calls the atomic progress RPC (0.276909ms)
+✔ activity limits are evaluated before any leaderboard points are awarded (0.220164ms)
+✔ suspicious progress is rebased without awarding leaderboard points (0.43926ms)
+✔ new save has a 7 by 6 board, starter items, resources and starter orders (3.291121ms)
+✔ new games start dark and an explicit light-mode choice survives save normalization (2.019044ms)
+✔ merge assistant finds exact matching board pairs without changing inventory or state (0.933611ms)
+✔ all merge chains contain six levels and the six themed regions exist (0.194546ms)
+✔ merge combines only identical chain and level items (0.496405ms)
+✔ merge rejects different items, same cell, invalid cells and max-level items (0.677587ms)
+✔ merge collection is permanently unlocked at the sixth level (0.224372ms)
+✔ generators accumulate idle output after elapsed time and cap stored items (0.386034ms)
+✔ generator output can be collected once and then respects its cooldown (0.276828ms)
+✔ generator speed-up spends the selected currency and makes an item ready (0.311344ms)
+✔ generator upgrades spend coins, improve output speed and storage, and stop at level five (0.448139ms)
+✔ generator upgrade fails safely when funds are low and does not change the device (0.270384ms)
+✔ phone orders unlock at level three, award a bonus, and are separate from counter orders (1.011924ms)
+✔ active phone orders survive save normalization with a safe customer line and courier details (0.476072ms)
+✔ v6 saves migrate generator levels and courier progress while preserving existing board and wallet (0.328378ms)
+✔ new kitchen and craft chains unlock their generators at the intended levels (0.317936ms)
+✔ collecting all ready generators uses one helper stamina and leaves manual merge available (0.337105ms)
+✔ stamina regenerates elapsed intervals and caps at its maximum (0.141706ms)
+✔ order delivery consumes required item and grants currency and XP (0.215774ms)
+✔ orders can consume exact quantities from both board and warehouse (0.267979ms)
+✔ order is not consumed when requirements are missing (0.104928ms)
+✔ automatic delivery quotes the largest complete batch from board and warehouse without consuming items (1.055349ms)
+✔ automatic delivery charges once and atomically consumes exact requested items (1.150943ms)
+✔ automatic delivery refuses stale previews and insufficient funds without partial changes (0.435245ms)
+✔ repeated order deliveries complete all six regions in sequence (1.782836ms)
+✔ warehouse round trip preserves an item and respects capacity (0.274755ms)
+✔ bronze, silver and glass chests guarantee items from the correct level ranges (0.296331ms)
+✔ chests require matching keys and free board space (0.093634ms)
+✔ daily reward cannot be claimed twice on a single local date and missed days do not reset cycle (0.326411ms)
+✔ Nowruz and Yalda events are date-bounded and have one-time rewards (0.27738ms)
+✔ season XP progresses and free rewards can be claimed only once at each threshold (0.204368ms)
+✔ board upgrade costs currency, adds one row and cannot exceed ten rows (0.178932ms)
+✔ in-game key purchases use the matching wallet and reject unknown cash bundles (0.299136ms)
+✔ market sells only unlocked base items and checks space and balance (0.284693ms)
+✔ jewelry unlocks distinct gameplay perks through active order rewards (0.654069ms)
+✔ achievements grant staged gem rewards and a glass key at the last chest milestone (0.220864ms)
+✔ old version-one saves migrate and malformed saves reset safely (0.514535ms)
+✔ leaderboard reward receipt IDs survive saves and reject malformed IDs (0.411499ms)
+✔ board capacity helper and helper sorting are consistent and never double-charge unchanged boards (0.472551ms)
+✔ legacy village saves keep progress but receive the cafe tutorial and fresh menu orders (0.435459ms)
+✔ damaged version-two saves are normalized into a safe playable state (0.316058ms)
+✔ v2 save migration preserves progress while adding player identity and sort marker (0.247895ms)
+✔ generated orders match the new cafe menu and do not ask customers for raw ingredients (0.850039ms)
+✔ kitchen and craft product lines unlock progressively and stay out of early orders and chests (2.07541ms)
+✔ merges and generators record discovered products for the item encyclopedia (0.215811ms)
+✔ legacy v3 save migration preserves progress and seeds encyclopedia discoveries (0.327636ms)
+✔ some midgame orders request two distinct product lines and include both in dialogue (1.892413ms)
+✔ palace renovations continue after the six-region story and reward repeat cycles (0.175256ms)
+✔ season pass renews after each four-week period and resets the free track (0.122628ms)
+✔ toman economy values products by chain and merge level and keeps the early hourly target in range (0.401578ms)
+✔ automatic delivery setting defaults on for old saves and preserves an explicit opt-out (1.36154ms)
+✔ profile defaults are added to existing v5 saves without resetting progress (0.309299ms)
+✔ online handle metadata migrates safely and survives profile normalization (0.407743ms)
+✔ profile avatar and compressed local photo survive save normalization (0.317923ms)
+✔ v4 saves migrate legacy coin balances and pending orders without losing progress (0.18855ms)
+✔ customer orders become more varied at higher levels and VIP orders pay a clear bonus (1.753408ms)
+✔ special cafe decorations unlock by level before they can be obtained with gems (0.175865ms)
+✔ five fixed main navigation destinations are present (2.264258ms)
+✔ all five destinations have independent views and route handlers (1.223679ms)
+✔ daily gift is a separate home card, not part of the greeting banner (0.234129ms)
+✔ cafe name is a backward-compatible saved field and stays separate from the game title (2.514756ms)
+✔ service worker cache is versioned and points to the source modules (0.149008ms)
+✔ online progress sync is serialized in the database and called by the Edge Function (1.932014ms)
+✔ the daily Tehran countdown remains visible on the home screen and period timers use periodEndsAt (1.443093ms)
+✔ leaderboard API returns the current player score and the live points gap to fifth place (1.185329ms)
+✔ leaderboard reward cycles finalize once and can be acknowledged by the owning player only (1.410388ms)
+✔ player handles are normalized to the public 3–16 character format (0.932463ms)
+✔ online service remains disabled until a Supabase URL and public key are configured (0.208378ms)
+✔ invalid handles are rejected locally without attempting a network request (0.631681ms)
+✖ UI renders the board and all principal screens without missing selectors or runtime errors (4.099316ms)
+✔ delivery screen explains the level-three unlock and shop separates game coins from toman prices (1.560852ms)
+✔ profile has ten matching character portraits and can switch between them (0.934101ms)
+✔ settings expose concise release-ready terms and privacy pages without publisher placeholders (0.663125ms)
+✔ غذامذا tutorial explains café orders and preparation stations (1.194668ms)
+✔ Android profile image selection uses the system photo picker without broad gallery permissions (0.291545ms)
+✔ nature chain uses its correct fourth sprite row and chest shows the received item artwork (1.0582ms)
+✔ touch-style board selection and merge persist the resulting game state (1.429158ms)
+✔ two-finger board gesture applies bounded zoom and pan (1.284332ms)
+✖ original art appears in board, region and resident order cards (1.002877ms)
+✔ item encyclopedia explains merge recipes and tracks discovered items (1.243411ms)
+✔ store keeps paid options unavailable until billing is integrated and preserves real in-game purchases (2.448683ms)
+✖ merge assistant is collapsible, searchable, shows a recipe and offers one explicit merge action (3.376092ms)
+✔ dark theme can be selected and tutorial can be relaunched from settings (0.926337ms)
+✔ tutorial can only be replayed from settings and cannot be dismissed by the backdrop (1.558719ms)
+✔ mobile scrolling and Persian UI badges have explicit readability safeguards (2.315306ms)
+✔ mission panel gives a live order target and item-by-item progress (0.314991ms)
+✔ helper stamina explains its use, capacity and regeneration (0.119651ms)
+✔ tutorial pause preserves progress and replay remains available from settings only (0.480701ms)
+✔ Persian typography prioritizes BYekan-like system fonts and mobile-friendly sizing (1.050089ms)
+✔ board allows vertical page scrolling and keeps the HUD fixed above the scroll area (2.539547ms)
+✔ first-run player name is saved and used by Narges onboarding (1.31288ms)
+✔ main music autoplays by default, pauses in background and resumes in Android WebView (2.604313ms)
+✔ Android sync rewrites cached module URLs to the generated JavaScript filenames (0.363265ms)
+✔ startup screen shows town artwork and a real 0–100 progress indicator (1.659337ms)
+✔ bottom navigation has five permanent destinations and no tutorial continuation button (0.997413ms)
+✔ paused tutorial state survives save normalization for the next app launch (1.082145ms)
+✔ tutorial coach hint no longer overlays the target and HUD stays sticky (0.988501ms)
+✔ touching a board item immediately announces its Persian name and level (1.050453ms)
+✔ Ghazamaza separates in-game coins from toman prices and prevents banner overlap (2.260947ms)
+✔ Ghazamaza splash uses a five-second progress and a fresh helpful tip on each entry (1.1457ms)
+✔ Android app uses immersive full-screen and PWA requests fullscreen display (0.383814ms)
+✔ cafe menu chains and price anchors are defined for sellable customer products (0.37795ms)
+✔ store presents the planned toman and premium-currency pricing while keeping real purchases disabled (1.716337ms)
+✔ mobile orders and shop cards keep copy and artwork inside responsive frames (2.096522ms)
+✔ Android name entry leaves Backspace available for text editing (1.462649ms)
+✔ dark preparation stations use dark surfaces in both ready and waiting states (0.938595ms)
+✔ store keeps payments clearly disabled and advertises optional fair progress (0.977013ms)
+✔ tutorial panel can collapse to the bottom bar and expand again (0.211134ms)
+✔ customer dialogue has multiple natural variants for the same menu item (0.274768ms)
+✔ duplicate and mismatched item artwork is routed to distinct semantic illustrations (0.967546ms)
+✔ region cards and build view use separate Iranian scene artwork per region (0.945163ms)
+✖ offline cache is versioned for 3.1.0 merge assistant and updated board assets (0.297968ms)
+✔ tutorial has a backward step control and disables it at the first page (0.961327ms)
+✔ encyclopedia always shows each product name and semantic artwork instead of unknown placeholders (0.935129ms)
+✔ leaderboard UI and optional Supabase backend are wired without pretending offline scores are online (1.226442ms)
+✔ player identifiers are checked online when configured and editable from settings/profile (1.479738ms)
+✔ leaderboard has honest offline state when no backend configuration is present (0.70736ms)
+✔ shop prices have a separate final line and all card labels are kept in distinct rows (1.65421ms)
+✔ cafe development cards use full-width mobile-safe layouts without offset margins (0.975311ms)
+✔ automatic order delivery remains available in settings but is removed from the board toolbar (1.194347ms)
+✔ monthly leaderboard exposes a server-based period countdown in Tehran time (0.241467ms)
+✔ Android asset sync ships the online module beside app.js (1.290236ms)
+✔ online identity deletion is server-side and preserves local game progress (1.319783ms)
+ℹ tests 135
+ℹ suites 0
+ℹ pass 131
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 734.618413
+
+✖ failing tests:
+
+test at tests/ui-smoke.test.mjs:92:1
+✖ UI renders the board and all principal screens without missing selectors or runtime errors (4.099316ms)
+  AssertionError [ERR_ASSERTION]: screen orders should render
+      at TestContext.<anonymous> (file:///workspaces/dream-town-merge/tests/ui-smoke.test.mjs:103:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests/ui-smoke.test.mjs:207:1
+✖ original art appears in board, region and resident order cards (1.002877ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /assets\/npcs\//. Input:
+
+  '<section class="modal" role="dialog" aria-modal="true" aria-label="سیاست حفظ حریم خصوصی غذامذا">\n' +
+    '    <header class="modal-head"><div class="modal-title-group"><h2>سیاست حفظ حریم خصوصی غذامذا</h2></div>\n' +
+    '      <div class="modal-head-tools"><div class="modal-wallet"><span><span class="money-phrase" dir="rtl">🪙 ۳۲۰ هزار&nbsp;سکه</span></span><span>💎 ۱۲</span></div>\n' +
+    '      <button class="close-btn" data-action="close" aria-label="بستن" type="button">×</button></div>\n' +
+    '    </header>\n' +
+    '    <div class="modal-body">\n' +
+    '    <article class="legal-document">\n' +
+    '      <p class="legal-lead">غذامذا تلاش می‌کند فقط اطلاعات لازم برای اجرای بازی و قابلیت‌هایی را که خودت فعال می‌کنی نگهداری کند.</p>\n' +
+    '      <h3>۱. اطلاعات روی دستگاه</h3><p>نام نمایشی، شناسه محلی، پیشرفت، موجودی، سفارش‌ها، تنظیمات و تصویر انتخابی پروفایل در حافظه برنامه ذخیره می‌شوند. پاک‌کردن داده‌های برنامه یا حذف آن ممکن است این اطلاعات را از بین ببرد.</p>\n' +
+    '      <h3>۲. شناسه و رتبه‌بندی آنلاین</h3><p>پس از فعال‌شدن سرویس آنلاین، شناسه بازیکن، نام نمایشی، سطح و آمار لازم برای جدول برترین‌ها به سرور ارسال می‌شوند. شناسه و نام نمایشی انتخابی ممکن است در جدول رتبه‌بندی برای دیگر بازیکنان قابل مشاهده باشد؛ از نام واقعی، شماره تماس یا اطلاعات خصوصی به‌عنوان شناسه استفاده نکن.</p>\n' +
+    '      <h3>۳. تصویر و فایل‌های شخصی</h3><p>انتخاب عکس پروفایل فقط با اقدام خودت و از طریق انتخاب‌گر سیستم انجام می‌شود. تصویر پس از فشرده‌سازی روی دستگاه می‌ماند و برای رتبه‌بندی آنلاین ارسال نمی‌شود.</p>\n' +
+    '      <h3>۴. ورود ناشناس و امنیت</h3><p>نسخه آماده اتصال از شناسه ناشناس سرویس آنلاین برای مالکیت شناسه بازیکن استفاده می‌کند و برای این قابلیت به ایمیل یا شماره تلفن نیاز ندارد. اطلاعات محرمانه سرور هرگز نباید در فایل برنامه یا نسخه عمومی کد قرار بگیرند.</p>\n' +
+    '      <h3>۵. اعلان‌ها و داده‌های فنی</h3><p>اعلان‌ها اختیاری‌اند و با اجازه سیستم‌عامل فعال می‌شوند. بازی در این نسخه ابزار تبلیغات شخصی‌سازی‌شده یا فروش اطلاعات شخصی ندارد. سرویس میزبان آنلاین ممکن است داده‌های فنی لازم برای امنیت و پایداری درخواست‌ها را پردازش کند.</p>\n' +
+    '      <h3>۶. حذف و نگهداری اطلاعات</h3><p>پاک‌کردن برنامه، نشست ناشناس ذخیره‌شده روی دستگاه را حذف می‌کند اما لزوماً پروفایل آنلاین را از سرور پاک نمی‌کند. در صورت اتصال سرور، گزینه «حذف شناسه و اطلاعات آنلاین» در تنظیمات، پروفایل، snapshot و امتیازهای رتبه‌بندی را حذف می‌کند؛ پیشرفت محلی بازی روی دستگاه باقی می‌ماند.</p>\n' +
+    '      <h3>۷. تغییرات سیاست</h3><p>با فعال‌شدن سرویس‌های تازه، این سیاست پیش از انتشار رسمی بازبینی می‌شود. نسخه ۲.۳.۰ · ۲۱ آذر ۱۴۰۵.</p>\n' +
+    '    </article></div>\n' +
+    '    \n' +
+    '  </section>'
+
+      at TestContext.<anonymous> (file:///workspaces/dream-town-merge/tests/ui-smoke.test.mjs:210:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '<section class="modal" role="dialog" aria-modal="true" aria-label="سیاست حفظ حریم خصوصی غذامذا">\n    <header class="modal-head"><div class="modal-title-group"><h2>سیاست حفظ حریم خصوصی غذامذا</h2></div>\n      <div class="modal-head-tools"><div class="modal-wallet"><span><span class="money-phrase" dir="rtl">🪙 ۳۲۰ هزار&nbsp;سکه</span></span><span>💎 ۱۲</span></div>\n      <button class="close-btn" data-action="close" aria-label="بستن" type="button">×</button></div>\n    </header>\n    <div class="modal-body">\n    <article class="legal-document">\n      <p class="legal-lead">غذامذا تلاش می‌کند فقط اطلاعات لازم برای اجرای بازی و قابلیت‌هایی را که خودت فعال می‌کنی نگهداری کند.</p>\n      <h3>۱. اطلاعات روی دستگاه</h3><p>نام نمایشی، شناسه محلی، پیشرفت، موجودی، سفارش‌ها، تنظیمات و تصویر انتخابی پروفایل در حافظه برنامه ذخیره می‌شوند. پاک‌کردن داده‌های برنامه یا حذف آن ممکن است این اطلاعات را از بین ببرد.</p>\n      <h3>۲. شناسه و رتبه‌بندی آنلاین</h3><p>پس از فعال‌شدن سرویس آنلاین، شناسه بازیکن، نام نمایشی، سطح و آمار لازم برای جدول برترین‌ها به سرور ارسال می‌شوند. شناسه و نام نمایشی انتخابی ممکن است در جدول رتبه‌بندی برای دیگر بازیکنان قابل مشاهده باشد؛ از نام واقعی، شماره تماس یا اطلاعات خصوصی به‌عنوان شناسه استفاده نکن.</p>\n      <h3>۳. تصویر و فایل‌های شخصی</h3><p>انتخاب عکس پروفایل فقط با اقدام خودت و از طریق انتخاب‌گر سیستم انجام می‌شود. تصویر پس از فشرده‌سازی روی دستگاه می‌ماند و برای رتبه‌بندی آنلاین ارسال نمی‌شود.</p>\n      <h3>۴. ورود ناشناس و امنیت</h3><p>نسخه آماده اتصال از شناسه ناشناس سرویس آنلاین برای مالکیت شناسه بازیکن استفاده می‌کند و برای این قابلیت به ایمیل یا شماره تلفن نیاز ندارد. اطلاعات محرمانه سرور هرگز نباید در فایل برنامه یا نسخه عمومی کد قرار بگیرند.</p>\n      <h3>۵. اعلان‌ها و داده‌های فنی</h3><p>اعلان‌ها اختیاری‌اند و با اجازه سیستم‌عامل فعال می‌شوند. بازی در این نسخه ابزار تبلیغات شخصی‌سازی‌شده یا فروش اطلاعات شخصی ندارد. سرویس میزبان آنلاین ممکن است داده‌های فنی لازم برای امنیت و پایداری درخواست‌ها را پردازش کند.</p>\n      <h3>۶. حذف و نگهداری اطلاعات</h3><p>پاک‌کردن برنامه، نشست ناشناس ذخیره‌شده روی دستگاه را حذف می‌کند اما لزوماً پروفایل آنلاین را از سرور پاک نمی‌کند. در صورت اتصال سرور، گزینه «حذف شناسه و اطلاعات آنلاین» در تنظیمات، پروفایل، snapshot و امتیازهای رتبه‌بندی را حذف می‌کند؛ پیشرفت محلی بازی روی دستگاه باقی می‌ماند.</p>\n      <h3>۷. تغییرات سیاست</h3><p>با فعال‌شدن سرویس‌های تازه، این سیاست پیش از انتشار رسمی بازبینی می‌شود. نسخه ۲.۳.۰ · ۲۱ آذر ۱۴۰۵.</p>\n    </article></div>\n    \n  </section>',
+    expected: /assets\/npcs\//,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at tests/ui-smoke.test.mjs:245:1
+✖ merge assistant is collapsible, searchable, shows a recipe and offers one explicit merge action (3.376092ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /const APP_VERSION = '3\.1\.0'/. Input:
+
+  'import {\n' +
+    '  COLS, CHAINS, REGIONS, NPCS, createInitialState, normalizeState, itemInfo, itemMarketValue, menuPriceToman, countItems,\n' +
+    '  mergeAt, spawnFromGenerator, speedUpGenerator, syncGeneratorProduction, syncStamina,\n' +
+    '  collectAllGenerators, fulfillOrder, canFulfillOrder, moveToWarehouse, returnFromWarehouse,\n' +
+    '  openChest, claimDailyReward, buyWithCurrency, purchaseBaseItem, upgradeBoard,\n' +
+    '  claimAchievement, sortBoard, xpToNext, boardSpace, formatFa, formatDuration, baseItemPrice, getAutoDeliveryQuote, autoFulfillOrders,\n' +
+    '  purchaseCosmetic, getSeasonProgress, claimSeasonReward, getSeasonalEvent, claimEventReward,\n' +
+    '  generatorUpgradeCost, upgradeGenerator, createCourierOrder, findMergePairs,\n' +
+    "} from './game.mjs';\n" +
+    "import { isOnlineConfigured, cleanPlayerHandle, isValidPlayerHandle, checkPlayerHandle, claimPlayerHandle, changePlayerHandle, syncPlayerProgress, loadLeaderboard, acknowledgeLeaderboardRewards, deleteOnlinePlayerAccount } from './online.mjs';\n" +
+    '\n' +
+    "const SAVE_KEY = 'dreamtown-merge-save-v2';\n" +
+    "const LEGACY_SAVE_KEY = 'dreamtown-merge-save-v1';\n" +
+    "const APP_VERSION = '3.2.0';\n" +
+    'const $ = (selector, root = document) => root.querySelector(selector);\n' +
+    'const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];\n' +
+    'let state = loadState();\n' +
+    'let currentModal = null;\n' +
+    "let shopTab = 'gems';\n" +
+    "let warehouseSort = 'category';\n" +
+    'let selectedBoardIndex = null;\n' +
+    'let mergeAssistantOpen = false;\n' +
+    "let mergeAssistantTargetId = '';\n" +
+    "let mergeAssistantQuery = '';\n" +
+    'let timerHandle = null;\n' +
+    'let audioContext = null;\n' +
+    'let toastTimer = null;\n' +
+    'let gameAudioActive = true;\n' +
+    'const activeSfxPlayers = new Set();\n' +
+    'let pointerGesture = null;\n' +
+    'let pinchGesture = null;\n' +
+    'const activeBoardPointers = new Map();\n' +
+    'let boardZoom = 1;\n' +
+    'let boardPanX = 0;\n' +
+    'let boardPanY = 0;\n' +
+    'let suppressBoardClickUntil = 0;\n' +
+    'let lastMergedCell = -1;\n' +
+    'let lastStoreNudgeAt = 0;\n' +
+    'let tutorialTarget = null;\n' +
+    'let tutorialCollapsed = false;\n' +
+    'let onlineSyncTimer = null;\n' +
+    'let onlineSyncBusy = false;\n' +
+    "let leaderboardPeriod = 'daily';\n" +
+    'let leaderboardCountdownTimer = null;\n' +
+    'let leaderboardServerOffsetMs = 0;\n' +
+    "let leaderboardDailyEndsAt = '';\n" +
+    'let pendingAutoDeliveryOrderIds = [];\n' +
+    "let currentMainPage = 'home';\n" +
+    'const mainPageScroll = { home: 0, board: 0, workshop: 0, more: 0 };\n' +
+    'const CAFE_NAME_UNLOCK_LEVEL = 5;\n' +
+    '\n' +
+    "function escapeHtml(value = '') {\n" +
+    `  return String(value).replace(/[&<>"']/g, (char) => ({\n` +
+    `    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',\n` +
+    '  })[char]);\n' +
+    '}\n' +
+    "function playerName() { return String(state.playerName || '').trim(); }\n" +
+    'function personalize(message) {\n' +
+    "  return String(message || '').replaceAll('{name}', escapeHtml(playerName() || 'دوست من'));\n" +
+    '}\n' +
+    'function cleanPlayerName(value) {\n' +
+    "  return String(value || '').replace(/[<>\\u0000-\\u001F]/g, '').replace(/\\s+/g, ' ').trim().slice(0, 18);\n" +
+    '}\n' +
+    'function requestPlayerName(editing = false) {\n' +
+    '  const current = playerName();\n' +
+    '  const handleField = editing ? \'\' : `<label class="identity-field"><span>شناسه بازیکن</span><input id="player-handle-input" class="player-name-input handle-input" type="text" maxlength="16" minlength="3" autocomplete="off" placeholder="مثلاً mohammad_23" value="${escapeHtml(state.profile?.handle || \'\')}" aria-label="شناسه بازیکن" inputmode="latin" autocapitalize="none" spellcheck="false"><small>۳ تا ۱۶ حرف انگلیسی، عدد یا زیرخط؛ ${isOnlineConfigured() ? \'آنلاین بررسی می‌شه.\' : \'فعلاً روی این دستگاه ذخیره می‌شه و بعد از اتصال سرور یکتا می‌شه.\'}</small><div id="handle-feedback" class="handle-feedback" aria-live="polite"></div></label>`;\n' +
+    '  const body = `<div class="name-entry">\n' +
+    '    <img src="assets/npcs/narges-happy.webp" alt="نرگس، مدیر غذامذا">\n' +
+    "    <h3>${editing ? 'اسمت رو عوض کنیم؟' : 'سلام! من نرگسم، مدیر غذامذا ☕'}</h3>\n" +
+    "    <p>${editing ? 'اسم تازه‌ات رو بنویس تا از این به بعد با همون صدات کنم.' : 'قراره با هم یه کافه‌رستوران ایرانی بسازیم؛ اول اسمت و شناسه بازیکنت رو انتخاب کن.'}</p>\n" +
+    '    <label class="identity-field"><span>نام بازیکن</span><input id="player-name-input" class="player-name-input" type="text" maxlength="18" autocomplete="given-name" placeholder="مثلاً محمد" value="${escapeHtml(current)}" aria-label="اسم بازیکن" inputmode="text" enterkeyhint="done" autocapitalize="words" spellcheck="false"></label>\n' +
+    '    ${handleField}\n' +
+    '    <small>پیشرفت بازی روی همین دستگاه ذخیره می‌شه؛ شناسه برای رتبه‌بندی آنلاین استفاده می‌شه.</small>\n' +
+    '  </div>`;\n' +
+    "  openModal(editing ? 'نام بازیکن' : 'آشنایی با هم', body, {\n" +
+    "    action: 'player-name', hideClose: !editing, lock: !editing,\n" +
+    '    footer: `<button class="primary-btn full-btn" data-action="save-player-name">${editing ? \'ذخیره اسم\' : \'ثبت و شروع بازی\'}</button>`,\n' +
+    '  });\n' +
+    "  const input = $('#player-name-input');\n" +
+    '  input?.focus?.();\n' +
+    '  input?.setSelectionRange?.(input.value.length, input.value.length);\n' +
+    '}\n' +
+    '\n' +
+    'function requestPlayerHandle(editing = false) {\n' +
+    '  const body = `<div class="name-entry handle-entry"><img src="assets/npcs/narges-happy.webp" alt="نرگس، مدیر غذامذا"><h3>${editing ? \'شناسه تازه انتخاب کن\' : \'برای کافه‌ات شناسه بساز\'}</h3><p>شناسه‌ات در جدول برترین‌ها نمایش داده می‌شه؛ از نام و اطلاعات خصوصی استفاده نکن.</p><label class="identity-field"><span>شناسه بازیکن</span><input id="player-handle-input" class="player-name-input handle-input" type="text" minlength="3" maxlength="16" autocomplete="off" placeholder="مثلاً ghazamaza_23" value="${escapeHtml(state.profile?.handle || \'\')}" aria-label="شناسه بازیکن" inputmode="latin" autocapitalize="none" spellcheck="false"><small>۳ تا ۱۶ حرف انگلیسی، عدد یا زیرخط.</small><div id="handle-feedback" class="handle-feedback" aria-live="polite"></div></label><small>${isOnlineConfigured() ? \'قبل از ثبت، موجودبودن شناسه در سرور بررسی می‌شه.\' : \'اتصال سرور هنوز انجام نشده؛ شناسه فعلاً محلی و تأییدنشده است.\'}</small></div>`;\n' +
+    '  openModal(\'شناسه بازیکن\', body, { action: \'player-handle\', hideClose: !editing, lock: !editing, footer: `<button class="primary-btn full-btn" data-action="save-player-handle">${editing ? \'بررسی و ذخیره شناسه\' : \'ثبت شناسه و ادامه\'}</button>` });\n' +
+    "  $('#player-handle-input')?.focus?.();\n" +
+    '}\n' +
+    '\n' +
+    'function currentOnlineStats() {\n' +
+    '  return { level: state.level, ordersDone: state.ordersDone, merges: state.merges, totalCoinsEarned: state.stats?.totalCoinsEarned || 0 };\n' +
+    '}\n' +
+    'function queueOnlineSync() {\n' +
+    '  if (!state.profile?.handleVerified || !isOnlineConfigured() || !navigator.onLine || onlineSyncTimer || onlineSyncBusy) return;\n' +
+    '  onlineSyncTimer = setTimeout(async () => {\n' +
+    '    onlineSyncTimer = null;\n' +
+    '    onlineSyncBusy = true;\n' +
+    "    try { await syncPlayerProgress({ displayName: playerName() || 'بازیکن غذامذا', stats: currentOnlineStats() }); }\n" +
+    "    catch (error) { console.warn('Online progress sync deferred:', error?.code || error?.message); }\n" +
+    '    finally { onlineSyncBusy = false; }\n' +
+    '  }, 5_000);\n' +
+    '}\n' +
+    'function showHandleFeedback(message, suggestions = []) {\n' +
+    "  const node = $('#handle-feedback');\n" +
+    '  if (!node) return;\n' +
+    '  node.innerHTML = `<span>${escapeHtml(message)}</span>${suggestions.length ? `<div class="handle-suggestions">${suggestions.slice(0, 3).map((value) => `<button type="button" class="handle-suggestion" data-action="use-handle-suggestion" data-handle="${escapeHtml(value)}">@${escapeHtml(value)}</button>`).join(\'\')}</div>` : \'\'}`;\n' +
+    '}\n' +
+    'async function saveInitialIdentity(name, rawHandle) {\n' +
+    '  const handle = cleanPlayerHandle(rawHandle);\n' +
+    `  const button = $('#overlay-root [data-action="save-player-name"]');\n` +
+    "  if (!name) { toast('یه اسم کوتاه برام بنویس.'); $('#player-name-input')?.focus?.(); return; }\n" +
+    "  if (!isValidPlayerHandle(handle)) { showHandleFeedback('شناسه باید ۳ تا ۱۶ حرف انگلیسی، عدد یا زیرخط داشته باشه.'); $('#player-handle-input')?.focus?.(); return; }\n" +
+    "  if (button) { button.disabled = true; button.textContent = 'در حال بررسی شناسه…'; }\n" +
+    '  let verified = false;\n' +
+    '  if (isOnlineConfigured()) {\n' +
+    '    try {\n' +
+    '      const check = await checkPlayerHandle(handle);\n' +
+    '      if (!check.available) {\n' +
+    "        showHandleFeedback('این شناسه قبلاً گرفته شده؛ یکی از پیشنهادها رو انتخاب کن.', check.suggestions || []);\n" +
+    "        if (button) { button.disabled = false; button.textContent = 'بررسی و ثبت شناسه'; }\n" +
+    '        return;\n' +
+    '      }\n' +
+    '      await claimPlayerHandle({ handle, displayName: name, stats: currentOnlineStats() });\n' +
+    '      verified = true;\n' +
+    '    } catch (error) {\n' +
+    "      if (error?.code === 'handle-taken' || error?.code === '23505') {\n" +
+    "        showHandleFeedback('این شناسه هم‌زمان توسط بازیکن دیگری ثبت شد؛ یکی از پیشنهادها رو انتخاب کن.', error?.details?.suggestions || []);\n" +
+    "        if (button) { button.disabled = false; button.textContent = 'بررسی و ثبت شناسه'; }\n" +
+    '        return;\n' +
+    '      }\n' +
+    "      showHandleFeedback('ارتباط با سرور برقرار نشد؛ شناسه فعلاً محلی ذخیره می‌شه و بعداً می‌تونی دوباره ثبتش کنی.');\n" +
+    '    }\n' +
+    '  }\n' +
+    '  state.playerName = name;\n' +
+    '  state.profile.handle = handle;\n' +
+    '  state.profile.handleVerified = verified;\n' +
+    '  saveState(); closeModal(); renderTown();\n' +
+    "  toast(verified ? `شناسه @${handle} با موفقیت ثبت شد.` : `خوش اومدی ${name} جان! شناسه فعلاً روی همین دستگاه ذخیره شد.`, verified ? 'gold' : '');\n" +
+    '  continueAfterIdentity();\n' +
+    '}\n' +
+    'function continueAfterIdentity() {\n' +
+    '  if (!state.settings.notificationAsked && window.VillaShahrAndroid?.requestNotifications) {\n' +
+    `    setTimeout(() => openModal('خبرهای خوب غذامذا 🔔', '<div class="help-list"><p>دوست داری وقتی ایستگاه‌های آماده‌سازی محصولشون رو آماده کردن یا هدیه روزانه منتظرته، بهت خبر بدیم؟</p></div>', { action: 'notification-consent', footer: '<button class="secondary-btn" data-action="notifications-later">فعلاً نه</button><button class="primary-btn" data-action="notifications-enable">آره، خبرم کن</button>' }), 220);\n` +
+    '  } else if (!state.tutorial.completed && !state.tutorial.paused) setTimeout(() => startTutorial(false), 350);\n' +
+    '}\n' +
+    'async function savePlayerHandle() {\n' +
+    "  const handle = cleanPlayerHandle($('#player-handle-input')?.value);\n" +
+    `  const button = $('#overlay-root [data-action="save-player-handle"]');\n` +
+    "  if (!isValidPlayerHandle(handle)) { showHandleFeedback('شناسه باید ۳ تا ۱۶ حرف انگلیسی، عدد یا زیرخط داشته باشه.'); $('#player-handle-input')?.focus?.(); return; }\n" +
+    '  if (button) { button.disabled = true; butto'... 135380 more characters
+
+      at TestContext.<anonymous> (file:///workspaces/dream-town-merge/tests/ui-smoke.test.mjs:262:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'import {\n  COLS, CHAINS, REGIONS, NPCS, createInitialState, normalizeState, itemInfo, itemMarketValue, menuPriceToman, countItems,\n  mergeAt, spawnFromGenerator, speedUpGenerator, syncGeneratorProduction, syncStamina,\n  collectAllGenerators, fulfillOrder, canFulfillOrder, moveToWarehouse, returnFromWarehouse,\n  openChest, claimDailyReward, buyWithCurrency, purchaseBaseItem, upgradeBoard,\n  claimAchievement, sortBoard, xpToNext, boardSpace, formatFa, formatDuration, baseItemPrice, getAutoDeliveryQuote, autoFulfillOrders,\n  purchaseCosmetic, getSeasonProgress, claimSeasonReward, getSeasonalEvent, claimEventReward,\n  generatorUpgradeCost, upgradeGenerator, createCourierOrder, findMergePairs,\n} from \'./game.mjs\';\nimport { isOnlineConfigured, cleanPlayerHandle, isValidPlayerHandle, checkPlayerHandle, claimPlayerHandle, changePlayerHandle, syncPlayerProgress, loadLeaderboard, acknowledgeLeaderboardRewards, deleteOnlinePlayerAccount } from \'./online.mjs\';\n\nconst SAVE_KEY = \'dreamtown-merge-save-v2\';\nconst LEGACY_SAVE_KEY = \'dreamtown-merge-save-v1\';\nconst APP_VERSION = \'3.2.0\';\nconst $ = (selector, root = document) => root.querySelector(selector);\nconst $$ = (selector, root = document) => [...root.querySelectorAll(selector)];\nlet state = loadState();\nlet currentModal = null;\nlet shopTab = \'gems\';\nlet warehouseSort = \'category\';\nlet selectedBoardIndex = null;\nlet mergeAssistantOpen = false;\nlet mergeAssistantTargetId = \'\';\nlet mergeAssistantQuery = \'\';\nlet timerHandle = null;\nlet audioContext = null;\nlet toastTimer = null;\nlet gameAudioActive = true;\nconst activeSfxPlayers = new Set();\nlet pointerGesture = null;\nlet pinchGesture = null;\nconst activeBoardPointers = new Map();\nlet boardZoom = 1;\nlet boardPanX = 0;\nlet boardPanY = 0;\nlet suppressBoardClickUntil = 0;\nlet lastMergedCell = -1;\nlet lastStoreNudgeAt = 0;\nlet tutorialTarget = null;\nlet tutorialCollapsed = false;\nlet onlineSyncTimer = null;\nlet onlineSyncBusy = false;\nlet leaderboardPeriod = \'daily\';\nlet leaderboardCountdownTimer = null;\nlet leaderboardServerOffsetMs = 0;\nlet leaderboardDailyEndsAt = \'\';\nlet pendingAutoDeliveryOrderIds = [];\nlet currentMainPage = \'home\';\nconst mainPageScroll = { home: 0, board: 0, workshop: 0, more: 0 };\nconst CAFE_NAME_UNLOCK_LEVEL = 5;\n\nfunction escapeHtml(value = \'\') {\n  return String(value).replace(/[&<>"\']/g, (char) => ({\n    \'&\': \'&amp;\', \'<\': \'&lt;\', \'>\': \'&gt;\', \'"\': \'&quot;\', "\'": \'&#39;\',\n  })[char]);\n}\nfunction playerName() { return String(state.playerName || \'\').trim(); }\nfunction personalize(message) {\n  return String(message || \'\').replaceAll(\'{name}\', escapeHtml(playerName() || \'دوست من\'));\n}\nfunction cleanPlayerName(value) {\n  return String(value || \'\').replace(/[<>\\u0000-\\u001F]/g, \'\').replace(/\\s+/g, \' \').trim().slice(0, 18);\n}\nfunction requestPlayerName(editing = false) {\n  const current = playerName();\n  const handleField = editing ? \'\' : `<label class="identity-field"><span>شناسه بازیکن</span><input id="player-handle-input" class="player-name-input handle-input" type="text" maxlength="16" minlength="3" autocomplete="off" placeholder="مثلاً mohammad_23" value="${escapeHtml(state.profile?.handle || \'\')}" aria-label="شناسه بازیکن" inputmode="latin" autocapitalize="none" spellcheck="false"><small>۳ تا ۱۶ حرف انگلیسی، عدد یا زیرخط؛ ${isOnlineConfigured() ? \'آنلاین بررسی می‌شه.\' : \'فعلاً روی این دستگاه ذخیره می‌شه و بعد از اتصال سرور یکتا می‌شه.\'}</small><div id="handle-feedback" class="handle-feedback" aria-live="polite"></div></label>`;\n  const body = `<div class="name-entry">\n    <img src="assets/npcs/narges-happy.webp" alt="نرگس، مدیر غذامذا">\n    <h3>${editing ? \'اسمت رو عوض کنیم؟\' : \'سلام! من نرگسم، مدیر غذامذا ☕\'}</h3>\n    <p>${editing ? \'اسم تازه‌ات رو بنویس تا از این به بعد با همون صدات کنم.\' : \'قراره با هم یه کافه‌رستوران ایرانی بسازیم؛ اول اسمت و شناسه بازیکنت رو انتخاب کن.\'}</p>\n    <label class="identity-field"><span>نام بازیکن</span><input id="player-name-input" class="player-name-input" type="text" maxlength="18" autocomplete="given-name" placeholder="مثلاً محمد" value="${escapeHtml(current)}" aria-label="اسم بازیکن" inputmode="text" enterkeyhint="done" autocapitalize="words" spellcheck="false"></label>\n    ${handleField}\n    <small>پیشرفت بازی روی همین دستگاه ذخیره می‌شه؛ شناسه برای رتبه‌بندی آنلاین استفاده می‌شه.</small>\n  </div>`;\n  openModal(editing ? \'نام بازیکن\' : \'آشنایی با هم\', body, {\n    action: \'player-name\', hideClose: !editing, lock: !editing,\n    footer: `<button class="primary-btn full-btn" data-action="save-player-name">${editing ? \'ذخیره اسم\' : \'ثبت و شروع بازی\'}</button>`,\n  });\n  const input = $(\'#player-name-input\');\n  input?.focus?.();\n  input?.setSelectionRange?.(input.value.length, input.value.length);\n}\n\nfunction requestPlayerHandle(editing = false) {\n  const body = `<div class="name-entry handle-entry"><img src="assets/npcs/narges-happy.webp" alt="نرگس، مدیر غذامذا"><h3>${editing ? \'شناسه تازه انتخاب کن\' : \'برای کافه‌ات شناسه بساز\'}</h3><p>شناسه‌ات در جدول برترین‌ها نمایش داده می‌شه؛ از نام و اطلاعات خصوصی استفاده نکن.</p><label class="identity-field"><span>شناسه بازیکن</span><input id="player-handle-input" class="player-name-input handle-input" type="text" minlength="3" maxlength="16" autocomplete="off" placeholder="مثلاً ghazamaza_23" value="${escapeHtml(state.profile?.handle || \'\')}" aria-label="شناسه بازیکن" inputmode="latin" autocapitalize="none" spellcheck="false"><small>۳ تا ۱۶ حرف انگلیسی، عدد یا زیرخط.</small><div id="handle-feedback" class="handle-feedback" aria-live="polite"></div></label><small>${isOnlineConfigured() ? \'قبل از ثبت، موجودبودن شناسه در سرور بررسی می‌شه.\' : \'اتصال سرور هنوز انجام نشده؛ شناسه فعلاً محلی و تأییدنشده است.\'}</small></div>`;\n  openModal(\'شناسه بازیکن\', body, { action: \'player-handle\', hideClose: !editing, lock: !editing, footer: `<button class="primary-btn full-btn" data-action="save-player-handle">${editing ? \'بررسی و ذخیره شناسه\' : \'ثبت شناسه و ادامه\'}</button>` });\n  $(\'#player-handle-input\')?.focus?.();\n}\n\nfunction currentOnlineStats() {\n  return { level: state.level, ordersDone: state.ordersDone, merges: state.merges, totalCoinsEarned: state.stats?.totalCoinsEarned || 0 };\n}\nfunction queueOnlineSync() {\n  if (!state.profile?.handleVerified || !isOnlineConfigured() || !navigator.onLine || onlineSyncTimer || onlineSyncBusy) return;\n  onlineSyncTimer = setTimeout(async () => {\n    onlineSyncTimer = null;\n    onlineSyncBusy = true;\n    try { await syncPlayerProgress({ displayName: playerName() || \'بازیکن غذامذا\', stats: currentOnlineStats() }); }\n    catch (error) { console.warn(\'Online progress sync deferred:\', error?.code || error?.message); }\n    finally { onlineSyncBusy = false; }\n  }, 5_000);\n}\nfunction showHandleFeedback(message, suggestions = []) {\n  const node = $(\'#handle-feedback\');\n  if (!node) return;\n  node.innerHTML = `<span>${escapeHtml(message)}</span>${suggestions.length ? `<div class="handle-suggestions">${suggestions.slice(0, 3).map((value) => `<button type="button" class="handle-suggestion" data-action="use-handle-suggestion" data-handle="${escapeHtml(value)}">@${escapeHtml(value)}</button>`).join(\'\')}</div>` : \'\'}`;\n}\nasync function saveInitialIdentity(name, rawHandle) {\n  const handle = cleanPlayerHandle(rawHandle);\n  const button = $(\'#overlay-root [data-action="save-player-name"]\');\n  if (!name) { toast(\'یه اسم کوتاه برام بنویس.\'); $(\'#player-name-input\')?.focus?.(); return; }\n  if (!isValidPlayerHandle(handle)) { showHandleFeedback(\'شناسه باید ۳ تا ۱۶ حرف انگلیسی، عدد یا زیرخط داشته باشه.\'); $(\'#player-handle-input\')?.focus?.(); return; }\n  if (button) { button.disabled = true; button.textContent = \'در حال بررسی شناسه…\'; }\n  let verified = false;\n  if (isOnlineConfigured()) {\n    try {\n      const check = await checkPlayerHandle(handle);\n      if (!check.available) {\n        showHandleFeedback(\'این شناسه قبلاً گرفته شده؛ یکی از پیشنهادها رو انتخاب کن.\', check.suggestions || []);\n        if (button) { button.disabled = false; button.textContent = \'بررسی و ثبت شناسه\'; }\n        return;\n      }\n      await claimPlayerHandle({ handle, displayName: name, stats: currentOnlineStats() });\n      verified = true;\n    } catch (error) {\n      if (error?.code === \'handle-taken\' || error?.code === \'23505\') {\n        showHandleFeedback(\'این شناسه هم‌زمان توسط بازیکن دیگری ثبت شد؛ یکی از پیشنهادها رو انتخاب کن.\', error?.details?.suggestions || []);\n        if (button) { button.disabled = false; button.textContent = \'بررسی و ثبت شناسه\'; }\n        return;\n      }\n      showHandleFeedback(\'ارتباط با سرور برقرار نشد؛ شناسه فعلاً محلی ذخیره می‌شه و بعداً می‌تونی دوباره ثبتش کنی.\');\n    }\n  }\n  state.playerName = name;\n  state.profile.handle = handle;\n  state.profile.handleVerified = verified;\n  saveState(); closeModal(); renderTown();\n  toast(verified ? `شناسه @${handle} با موفقیت ثبت شد.` : `خوش اومدی ${name} جان! شناسه فعلاً روی همین دستگاه ذخیره شد.`, verified ? \'gold\' : \'\');\n  continueAfterIdentity();\n}\nfunction continueAfterIdentity() {\n  if (!state.settings.notificationAsked && window.VillaShahrAndroid?.requestNotifications) {\n    setTimeout(() => openModal(\'خبرهای خوب غذامذا 🔔\', \'<div class="help-list"><p>دوست داری وقتی ایستگاه‌های آماده‌سازی محصولشون رو آماده کردن یا هدیه روزانه منتظرته، بهت خبر بدیم؟</p></div>\', { action: \'notification-consent\', footer: \'<button class="secondary-btn" data-action="notifications-later">فعلاً نه</button><button class="primary-btn" data-action="notifications-enable">آره، خبرم کن</button>\' }), 220);\n  } else if (!state.tutorial.completed && !state.tutorial.paused) setTimeout(() => startTutorial(false), 350);\n}\nasync function savePlayerHandle() {\n  const handle = cleanPlayerHandle($(\'#player-handle-input\')?.value);\n  const button = $(\'#overlay-root [data-action="save-player-handle"]\');\n  if (!isValidPlayerHandle(handle)) { showHandleFeedback(\'شناسه باید ۳ تا ۱۶ حرف انگلیسی، عدد یا زیرخط داشته باشه.\'); $(\'#player-handle-input\')?.focus?.(); return; }\n  if (button) { button.disabled = true; butto'... 135380 more characters,
+    expected: /const APP_VERSION = '3\.1\.0'/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at tests/ui-smoke.test.mjs:582:1
+✖ offline cache is versioned for 3.1.0 merge assistant and updated board assets (0.297968ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /ghazamaza-full-v310/. Input:
+
+  "const CACHE = 'ghazamaza-full-v320';\n" +
+    "const FILES = ['./', './index.html', './app.mjs', './game.mjs', './online.mjs', './styles.css', './manifest.webmanifest', './assets/icon-192.png', './assets/icon-512.png', './assets/fonts/Vazirmatn-Regular.woff2', './assets/fonts/Vazirmatn-Medium.woff2', './assets/fonts/Vazirmatn-SemiBold.woff2', './assets/fonts/Vazirmatn-Bold.woff2', './assets/fonts/OFL-Vazirmatn.txt', './assets/avatars/boy-child.webp', './assets/avatars/girl-child.webp', './assets/avatars/boy-teen.webp', './assets/avatars/girl-teen.webp', './assets/avatars/young-man.webp', './assets/avatars/young-woman.webp', './assets/avatars/middle-man.webp', './assets/avatars/middle-woman.webp', './assets/avatars/elder-man.webp', './assets/avatars/elder-woman.webp', ...Array.from({length:18},(_,i)=>`./assets/npcs/${['narges','arman','rahim','raha','mahtab','bahram'][i%6]}-${['neutral','happy','surprised'][Math.floor(i/6)]}.webp`), ...['wood','farm','decor','nature','kitchen','craft'].flatMap(c=>Array.from({length:6},(_,i)=>`./assets/items/${c}_${i+1}.webp`)), ...['bazaar','garden','mountain','desert','coast','palace'].map(x=>`./assets/regions/${x}.svg`), ...['bazaar','garden','mountain','desert','coast','palace'].map(x=>`./assets/regions/${x}-scene.webp`), './assets/regions/iranian-cafe-home.webp', './assets/regions/welcome-cafe.svg', './assets/regions/ghazamaza-interior.svg', ...['wood_2','wood_5','wood_6','nature_5','decor_1','decor_2','decor_5','decor_6','kitchen_3','kitchen_4','kitchen_5','kitchen_6'].map(x=>`./assets/items/custom/${x}.svg`), './assets/audio/music/dream-town-theme.ogg', ...['gem','coin','chest','key','pass','cosmetic'].map(x=>`./assets/shop/${x}.svg`), ...['starter','crystal','coins','key','season','lantern'].map(x=>`./assets/shop/2026/${x}.webp`), ...Array.from({length:6},(_,i)=>Array.from({length:4},(_,j)=>`./assets/audio/music/region-${i}-${j}.ogg`)).flat(), ...['tap','merge','reward','chest','order','levelup','coin','fail','notification'].map(x=>`./assets/audio/sfx/${x}.ogg`), ...Array.from({length:6},(_,i)=>`./assets/audio/sfx/merge-${i+1}.ogg`)];\n" +
+    "self.addEventListener('install', (event) => event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES))));\n" +
+    "self.addEventListener('activate', (event) => event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key))))));\n" +
+    "self.addEventListener('fetch', (event) => {\n" +
+    "  if (event.request.method !== 'GET' || new URL(event.request.url).origin !== self.location.origin) return;\n" +
+    '  event.respondWith(caches.match(event.request).then((cached) => cached || fetch(event.request).then((response) => {\n' +
+    '    if (response.ok) caches.open(CACHE).then((cache) => cache.put(event.request, response.clone()));\n' +
+    '    return response;\n' +
+    "  }).catch(() => event.request.mode === 'navigate' ? caches.match('./index.html') : Response.error())));\n" +
+    '});\n'
+
+      at TestContext.<anonymous> (file:///workspaces/dream-town-merge/tests/ui-smoke.test.mjs:584:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: "const CACHE = 'ghazamaza-full-v320';\nconst FILES = ['./', './index.html', './app.mjs', './game.mjs', './online.mjs', './styles.css', './manifest.webmanifest', './assets/icon-192.png', './assets/icon-512.png', './assets/fonts/Vazirmatn-Regular.woff2', './assets/fonts/Vazirmatn-Medium.woff2', './assets/fonts/Vazirmatn-SemiBold.woff2', './assets/fonts/Vazirmatn-Bold.woff2', './assets/fonts/OFL-Vazirmatn.txt', './assets/avatars/boy-child.webp', './assets/avatars/girl-child.webp', './assets/avatars/boy-teen.webp', './assets/avatars/girl-teen.webp', './assets/avatars/young-man.webp', './assets/avatars/young-woman.webp', './assets/avatars/middle-man.webp', './assets/avatars/middle-woman.webp', './assets/avatars/elder-man.webp', './assets/avatars/elder-woman.webp', ...Array.from({length:18},(_,i)=>`./assets/npcs/${['narges','arman','rahim','raha','mahtab','bahram'][i%6]}-${['neutral','happy','surprised'][Math.floor(i/6)]}.webp`), ...['wood','farm','decor','nature','kitchen','craft'].flatMap(c=>Array.from({length:6},(_,i)=>`./assets/items/${c}_${i+1}.webp`)), ...['bazaar','garden','mountain','desert','coast','palace'].map(x=>`./assets/regions/${x}.svg`), ...['bazaar','garden','mountain','desert','coast','palace'].map(x=>`./assets/regions/${x}-scene.webp`), './assets/regions/iranian-cafe-home.webp', './assets/regions/welcome-cafe.svg', './assets/regions/ghazamaza-interior.svg', ...['wood_2','wood_5','wood_6','nature_5','decor_1','decor_2','decor_5','decor_6','kitchen_3','kitchen_4','kitchen_5','kitchen_6'].map(x=>`./assets/items/custom/${x}.svg`), './assets/audio/music/dream-town-theme.ogg', ...['gem','coin','chest','key','pass','cosmetic'].map(x=>`./assets/shop/${x}.svg`), ...['starter','crystal','coins','key','season','lantern'].map(x=>`./assets/shop/2026/${x}.webp`), ...Array.from({length:6},(_,i)=>Array.from({length:4},(_,j)=>`./assets/audio/music/region-${i}-${j}.ogg`)).flat(), ...['tap','merge','reward','chest','order','levelup','coin','fail','notification'].map(x=>`./assets/audio/sfx/${x}.ogg`), ...Array.from({length:6},(_,i)=>`./assets/audio/sfx/merge-${i+1}.ogg`)];\nself.addEventListener('install', (event) => event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES))));\nself.addEventListener('activate', (event) => event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key))))));\nself.addEventListener('fetch', (event) => {\n  if (event.request.method !== 'GET' || new URL(event.request.url).origin !== self.location.origin) return;\n  event.respondWith(caches.match(event.request).then((cached) => cached || fetch(event.request).then((response) => {\n    if (response.ok) caches.open(CACHE).then((cache) => cache.put(event.request, response.clone()));\n    return response;\n  }).catch(() => event.request.mode === 'navigate' ? caches.match('./index.html') : Response.error())));\n});\n",
+    expected: /ghazamaza-full-v310/,
+    operator: 'match',
+    diff: 'simple'
+  }
