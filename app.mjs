@@ -262,7 +262,7 @@ function activeNav(action) {
     const active = el.dataset.action === action;
     el.classList.toggle('active', active);
     if (active) el.setAttribute('aria-current', 'page');
-    else el.removeAttribute?.('aria-current');
+    else if (typeof el.removeAttribute === 'function') el.removeAttribute('aria-current');
   });
 }
 function setMainPage(page) {
