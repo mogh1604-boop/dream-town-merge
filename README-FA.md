@@ -11,10 +11,10 @@ npm test
 bash scripts/sync-android-assets.sh
 ```
 
-مبنای طراحی و منابع: `DESIGN_RATIONALE_3.3.0_FA.md`
-گزارش انتشار: `RELEASE_NOTES_3.3.0_FA.md`
-گزارش تست و محدودیت‌های تأیید: `TEST_REPORT_3.3.0_FA.md`
-راهنمای اعمال ZIP در Codespaces و ساخت APK: `APPLY_IN_CODESPACES_3.3.0_FA.md`
+مبنای طراحی و منابع: `DESIGN_RATIONALE_3.3.1_FA.md`
+گزارش انتشار: `RELEASE_NOTES_3.3.1_FA.md`
+گزارش تست و محدودیت‌های تأیید: `TEST_REPORT_3.3.1_FA.md`
+راهنمای اعمال ZIP در Codespaces و ساخت APK: `APPLY_IN_CODESPACES_3.3.1_FA.md`
 
 ## خلاصهٔ نسخه
 
@@ -22,7 +22,7 @@ bash scripts/sync-android-assets.sh
 - سقف مالکیت: ۱۲۰ وسیله؛ سقف چیدمان هم‌زمان: ۲۴ وسیله
 - ارتقای هر وسیله: سه سطح
 - Save schema: v8، مهاجرت از v7
-- Web / Android versionName: `3.3.0`
+- Web / Android versionName: `3.3.1`
 - Android versionCode: `26`
 - نسخهٔ تست: ۱۶۱ تست موفق از ۱۶۱ تست
 

@@ -3215,3 +3215,30 @@ button[data-action]:not(.board-cell), .nav-item { min-height:48px; }
 @media (prefers-reduced-motion: reduce) {
   .cafe-object,.home-cafe-entry { transition:none; }
 }
+
+
+/* Ghazamaza 3.3.1 — scene-first café equipment presentation */
+.cafe-room-scene { aspect-ratio: 1.48 / 1; min-height: 238px; max-height: 470px; background:#b68b5c; }
+.cafe-room-backdrop { object-position:center 56%; }
+.cafe-room-objects { pointer-events:none; }
+.cafe-object {
+  pointer-events:auto; width:clamp(46px,12vw,72px); height:clamp(48px,12vw,76px);
+  display:grid; grid-template-rows:minmax(0,1fr) auto; gap:0; padding:0; overflow:visible;
+  border:0; border-radius:0; background:transparent; color:#fff8e8;
+  box-shadow:none; filter:drop-shadow(0 3px 3px rgba(20,27,22,.55));
+  transition:transform .22s cubic-bezier(.2,.8,.2,1),filter .22s ease;
+}
+.cafe-object-art { width:100%; height:100%; padding:0; transform:translateY(2px); }
+.cafe-object-art svg { width:100%; height:100%; max-height:none; overflow:visible; filter:drop-shadow(0 2px 2px rgba(20,25,20,.25)); }
+.cafe-object-level { position:absolute; top:-5px; inset-inline-end:-5px; padding:2px 5px; border:1px solid rgba(255,255,255,.82); border-radius:99px; background:rgba(37,66,51,.92); color:#ffe7a9; font-size:7px; font-weight:950; letter-spacing:0; line-height:1.35; box-shadow:0 2px 5px rgba(0,0,0,.2); }
+.cafe-object-name { justify-self:center; width:max-content; max-width:100%; padding:2px 5px; border:1px solid rgba(255,244,218,.35); border-radius:99px; background:rgba(29,43,34,.78); color:#fff8e8; font-size:clamp(7px,1.9vw,9px); font-weight:900; line-height:1.4; text-shadow:0 1px 2px rgba(0,0,0,.4); }
+.cafe-object.level-2 .cafe-object-art svg { filter:drop-shadow(0 0 3px rgba(235,204,139,.75)) drop-shadow(0 3px 3px rgba(20,25,20,.35)); }
+.cafe-object.level-3 .cafe-object-art svg { filter:drop-shadow(0 0 5px rgba(255,218,139,.95)) drop-shadow(0 3px 3px rgba(20,25,20,.4)); }
+.cafe-object.level-2 .cafe-object-level { background:#667f70; }
+.cafe-object.level-3 .cafe-object-level { background:linear-gradient(120deg,#a77b38,#e3c47c); color:#26352c; }
+.cafe-object.selected { outline:2px solid #f5d58e; outline-offset:3px; border-radius:12px; background:rgba(255,235,184,.12); filter:drop-shadow(0 0 6px rgba(255,214,129,.8)); }
+.cafe-object.is-editable { border:1px dashed rgba(255,243,210,.85); border-radius:12px; background:rgba(36,52,41,.16); cursor:grab; touch-action:none; }
+.cafe-object.is-dragging { z-index:1000 !important; transform:translate(-50%,-58%) scale(1.13); }
+.cafe-room-grid { background-image:linear-gradient(rgba(255,248,225,.22) 1px,transparent 1px),linear-gradient(90deg,rgba(255,248,225,.22) 1px,transparent 1px); }
+.cafe-scene-label { inset-inline-start:7px; inset-inline-end:auto; bottom:7px; max-width:70%; font-size:8px; }
+@media (max-width:380px) { .cafe-object { width:43px; height:48px; } .cafe-object-name { font-size:6px; padding:1px 4px; } }

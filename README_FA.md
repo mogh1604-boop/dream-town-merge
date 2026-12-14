@@ -23,10 +23,10 @@ bash scripts/sync-android-assets.sh
 
 ## راهنماها
 
-- `RELEASE_NOTES_3.3.0_FA.md` — قابلیت‌ها و اقتصاد نسخه
-- `DESIGN_RATIONALE_3.3.0_FA.md` — مبانی طراحی از منابع حرفه‌ای و پژوهشی
-- `TEST_REPORT_3.3.0_FA.md` — خروجی تست‌ها و محدودیت‌های اعتبارسنجی
-- `APPLY_IN_CODESPACES_3.3.0_FA.md` — اعمال بسته و دریافت APK از GitHub Actions
+- `RELEASE_NOTES_3.3.1_FA.md` — قابلیت‌ها و اقتصاد نسخه
+- `DESIGN_RATIONALE_3.3.1_FA.md` — مبانی طراحی از منابع حرفه‌ای و پژوهشی
+- `TEST_REPORT_3.3.1_FA.md` — خروجی تست‌ها و محدودیت‌های اعتبارسنجی
+- `APPLY_IN_CODESPACES_3.3.1_FA.md` — اعمال بسته و دریافت APK از GitHub Actions
 
 ## وضعیت آنلاین و پرداخت
 

@@ -47,7 +47,7 @@ test('cafe name is a backward-compatible saved field and stays separate from the
 });
 
 test('service worker cache is versioned and points to the source modules', () => {
-  assert.match(worker, /ghazamaza-full-v330/);
+  assert.match(worker, /ghazamaza-full-v331/);
   assert.match(worker, /\.\/app\.mjs/);
   assert.match(worker, /\.\/game\.mjs/);
   assert.match(worker, /\.\/online\.mjs/);

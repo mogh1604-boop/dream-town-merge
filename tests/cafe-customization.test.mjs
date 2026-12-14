@@ -197,3 +197,16 @@ test('decoration score and showcase contain only placed visual progress, never r
   assert.ok(!('leaderboardPoints' in snapshot));
   assert.ok(!('ownerName' in snapshot) && !('handle' in snapshot), 'public identity must require a future explicit server-side consent flow');
 });
+
+test('cafe equipment rendering supports distinct level tiers and scene-first transparent objects', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const app = await readFile(new URL('../app.mjs', import.meta.url), 'utf8');
+  const css = await readFile(new URL('../styles.css', import.meta.url), 'utf8');
+  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(app, /level-\$\{item\.level\}/);
+  assert.match(app, /premiumDetails/);
+  assert.match(css, /\.cafe-object\.level-2/);
+  assert.match(css, /\.cafe-object\.level-3/);
+  assert.match(css, /scene-first café equipment presentation/);
+  assert.match(html, /assets\/cafe\/interior\.webp/);
+});

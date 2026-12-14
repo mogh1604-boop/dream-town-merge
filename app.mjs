@@ -16,7 +16,7 @@ import { isOnlineConfigured, cleanPlayerHandle, isValidPlayerHandle, checkPlayer
 
 const SAVE_KEY = 'dreamtown-merge-save-v2';
 const LEGACY_SAVE_KEY = 'dreamtown-merge-save-v1';
-const APP_VERSION = '3.3.0';
+const APP_VERSION = '3.3.1';
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 let state = loadState();
@@ -530,7 +530,12 @@ function cafeEquipmentArt(def, item) {
     sculpture: `<path d="M50 14Q73 25 61 45L75 65H25L39 45Q27 25 50 14Z" fill="#c9a46c"/><path d="M32 70H68" stroke="#6f5540" stroke-width="6" stroke-linecap="round"/>`,
     proofer: `<rect x="24" y="15" width="52" height="58" rx="6" fill="#9aa99d"/><rect x="31" y="22" width="38" height="39" rx="3" fill="#40564a"/><circle cx="40" cy="67" r="2.5" fill="#e8cb8c"/><circle cx="60" cy="67" r="2.5" fill="#e8cb8c"/>`,
   }[def.kind] || `<rect x="22" y="19" width="56" height="52" rx="10" fill="url(#${safeId}-metal)"/><text x="50" y="53" text-anchor="middle" font-size="26">${def.icon}</text>`;
-  return `<svg viewBox="0 0 100 88" aria-hidden="true" focusable="false"><defs><linearGradient id="${safeId}-metal" x2="1" y2="1"><stop stop-color="#e4e7da"/><stop offset=".48" stop-color="#95a69a"/><stop offset="1" stop-color="#566b5d"/></linearGradient><linearGradient id="${safeId}-wood" x2="0" y2="1"><stop stop-color="#d4ac7d"/><stop offset="1" stop-color="#785037"/></linearGradient></defs><ellipse cx="50" cy="78" rx="34" ry="6" fill="#1c2822" opacity=".28"/>${body}<path d="M8 80H92" stroke="${gold}" stroke-opacity=".65" stroke-width="1.5" stroke-linecap="round"/></svg>`;
+  const premiumDetails = item.level >= 3
+    ? '<path d="M18 18H82M22 22V68M78 22V68" stroke="#e7c77f" stroke-width="2.5" stroke-linecap="round" opacity=".9"/><path d="M50 4L54 11L62 12L56 18L58 26L50 22L42 26L44 18L38 12L46 11Z" fill="#f1d58f" stroke="#9c7744" stroke-width="1"/>'
+    : item.level === 2
+      ? '<path d="M23 27H77M23 68H77" stroke="#d9bd80" stroke-width="2" stroke-linecap="round" opacity=".85"/>'
+      : '';
+  return `<svg viewBox="0 0 100 88" aria-hidden="true" focusable="false"><defs><linearGradient id="${safeId}-metal" x2="1" y2="1"><stop stop-color="#e4e7da"/><stop offset=".48" stop-color="#95a69a"/><stop offset="1" stop-color="#566b5d"/></linearGradient><linearGradient id="${safeId}-wood" x2="0" y2="1"><stop stop-color="#d4ac7d"/><stop offset="1" stop-color="#785037"/></linearGradient></defs><ellipse cx="50" cy="78" rx="34" ry="6" fill="#1c2822" opacity=".28"/>${body}${premiumDetails}<path d="M8 80H92" stroke="${gold}" stroke-opacity=".65" stroke-width="1.5" stroke-linecap="round"/></svg>`;
 }
 
 function renderCafeObjects() {
@@ -541,7 +546,7 @@ function renderCafeObjects() {
     const def = getCafeDefinition(item.sku);
     if (!def) return '';
     const selected = cafeSelectedId === item.instanceId;
-    return `<button type="button" class="cafe-object kind-${def.kind} ${selected ? 'selected' : ''} ${cafeEditing ? 'is-editable' : ''}" data-action="cafe-select" data-cafe-id="${escapeHtml(item.instanceId)}" style="left:${item.x}%;top:${item.y}%;z-index:${Math.round(item.y)};" aria-label="${escapeHtml(def.name)}، سطح ${formatFa(item.level)}" title="${escapeHtml(def.name)}"><span class="cafe-object-art">${cafeEquipmentArt(def, item)}</span><span class="cafe-object-level">${'★'.repeat(item.level)}</span><span class="cafe-object-name">${escapeHtml(def.name)}</span></button>`;
+    return `<button type="button" class="cafe-object kind-${def.kind} level-${item.level} ${selected ? 'selected' : ''} ${cafeEditing ? 'is-editable' : ''}" data-action="cafe-select" data-cafe-id="${escapeHtml(item.instanceId)}" style="left:${item.x}%;top:${item.y}%;z-index:${Math.round(item.y)};" aria-label="${escapeHtml(def.name)}، سطح ${formatFa(item.level)}" title="${escapeHtml(def.name)}"><span class="cafe-object-art">${cafeEquipmentArt(def, item)}</span><span class="cafe-object-level">سطح ${formatFa(item.level)}</span><span class="cafe-object-name">${escapeHtml(def.name)}</span></button>`;
   }).join('');
   const empty = $('#cafe-scene-empty');
   if (empty) empty.hidden = placed.length > 0;
