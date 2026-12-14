@@ -233,11 +233,12 @@ test('v6 saves migrate generator levels and courier progress while preserving ex
   delete old.generators.wood.level;
   delete old.generators.wood.baseCooldown;
   const migrated = normalizeState(old);
-  assert.equal(migrated.version, 7);
+  assert.equal(migrated.version, 8);
   assert.equal(migrated.level, 4);
   assert.equal(migrated.coins, 987_654);
   assert.equal(migrated.generators.wood.level, 1);
   assert.equal(migrated.generators.wood.maxStored, 4);
+  assert.ok(migrated.cafe.items.length >= 10, 'older saves receive the starter cafe without losing game progress');
   assert.equal(migrated.deliveryOrdersDone, 0);
   assert.equal(migrated.courierOrder, null);
 });
@@ -528,11 +529,11 @@ test('old version-one saves migrate and malformed saves reset safely', () => {
   delete old.generators.nature;
   delete old.collections.nature;
   const migrated = normalizeState(old);
-  assert.equal(migrated.version, 7);
+  assert.equal(migrated.version, 8);
   assert.ok(migrated.generators.nature);
   assert.equal(migrated.board.length, 42);
   const bad = normalizeState({ version: 999, board: [] });
-  assert.equal(bad.version, 7);
+  assert.equal(bad.version, 8);
   assert.equal(bad.board.length, 42);
 });
 
@@ -628,7 +629,7 @@ test('v2 save migration preserves progress while adding player identity and sort
   old.settings.silent = true;
   old.settings.silentModeSet = true;
   const migrated = normalizeState(old);
-  assert.equal(migrated.version, 7);
+  assert.equal(migrated.version, 8);
   assert.equal(migrated.playerName, 'مریم');
   assert.equal(migrated.coins, 987_000);
   assert.equal(migrated.settings.silent, true);
@@ -705,7 +706,7 @@ test('legacy v3 save migration preserves progress and seeds encyclopedia discove
   delete old.discoveredItems;
   delete old.renovationCycle;
   const migrated = normalizeState(old);
-  assert.equal(migrated.version, 7);
+  assert.equal(migrated.version, 8);
   assert.equal(migrated.coins, 1_234_000);
   assert.equal(migrated.renovationCycle, 0);
   assert.ok(migrated.discoveredItems.includes('wood_3'));
@@ -825,7 +826,7 @@ test('v4 saves migrate legacy coin balances and pending orders without losing pr
   old.stats.totalCoinsEarned = 120;
   old.orders[0].reward.coins = 70;
   const migrated = normalizeState(old);
-  assert.equal(migrated.version, 7);
+  assert.equal(migrated.version, 8);
   assert.equal(migrated.coins, 250_000);
   assert.equal(migrated.stats.totalCoinsEarned, 120_000);
   assert.equal(migrated.orders[0].reward.coins, 70_000);

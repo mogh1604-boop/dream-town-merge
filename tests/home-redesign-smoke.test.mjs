@@ -20,7 +20,8 @@ test('all five destinations have independent views and route handlers', () => {
     assert.match(app, new RegExp(`case '${page}':[\\s\\S]*setMainPage\\('${page}'\\)`));
   }
   assert.match(app, /function renderOrders\(\)[\s\S]*setMainPage\('orders'\)/);
-  assert.match(app, /const allowed = \['home', 'board', 'workshop', 'orders', 'more'\]/);
+  assert.match(app, /const allowed = \['home', 'cafe', 'board', 'workshop', 'orders', 'more'\]/);
+  assert.match(html, /data-action="cafe"/);
   assert.match(app, /view\.hidden = !active/);
 });
 
@@ -46,7 +47,7 @@ test('cafe name is a backward-compatible saved field and stays separate from the
 });
 
 test('service worker cache is versioned and points to the source modules', () => {
-  assert.match(worker, /ghazamaza-full-v321/);
+  assert.match(worker, /ghazamaza-full-v330/);
   assert.match(worker, /\.\/app\.mjs/);
   assert.match(worker, /\.\/game\.mjs/);
   assert.match(worker, /\.\/online\.mjs/);

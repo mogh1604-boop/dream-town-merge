@@ -36,7 +36,7 @@ test('offline font files and service worker are bundled for the new brand', () =
   for (const weight of ['Regular','Medium','SemiBold','Bold']) assert.ok(statSync(join(root,'fonts',`Vazirmatn-${weight}.woff2`)).size > 10000);
   assert.ok(existsSync(join(root,'fonts','OFL-Vazirmatn.txt')));
   const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-  assert.match(sw, /ghazamaza-full-v321/);
+  assert.match(sw, /ghazamaza-full-v330/);
   assert.match(sw, /items\/\$\{c\}_\$\{i\+1\}\.webp/);
   assert.match(sw, /Vazirmatn-Regular\.woff2/);
   assert.match(sw, /assets\/shop\/2026\/\$\{x\}\.webp/);
@@ -66,4 +66,14 @@ test('new real-food item replacements are loaded directly as WebP files in Andro
   for (const key of ['wood_2','wood_5','wood_6','farm_3','farm_5','nature_3','nature_6','decor_1','decor_3','decor_4','decor_5','kitchen_5','kitchen_6']) {
     assert.match(app, new RegExp(`${key}:'assets/items/${key}\\.webp'`));
   }
+});
+
+
+test('customizable cafe room includes an optimized scene image and 74 catalog entries', async () => {
+  const { CAFE_CATALOG } = await import('../cafe.mjs');
+  const scene = readFileSync(join(root, 'cafe/interior.webp'));
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.equal(CAFE_CATALOG.length, 74);
+  assert.ok(scene.length > 50_000);
+  assert.match(html, /assets\/cafe\/interior\.webp/);
 });

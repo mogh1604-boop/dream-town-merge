@@ -17,3 +17,5 @@ android/build/
 
 # Local source bundles should not be committed into the repository.
 Ghazamaza-*.zip
+# Lowercase source bundles uploaded to Codespaces are local handoff files.
+ghazamaza-*.zip

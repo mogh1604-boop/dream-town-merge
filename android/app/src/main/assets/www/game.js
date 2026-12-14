@@ -1,10 +1,12 @@
+import { createInitialCafeState, normalizeCafeState } from './cafe.js';
+
 export const COLS = 7;
 export const START_ROWS = 6;
 export const MAX_BOARD = 70;
 export const START_COINS = 320_000;
 export const START_GEMS = 12;
 export const GENERATOR_COOLDOWN_MS = 180_000;
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 
 export const CHAINS = {
   wood: {
@@ -203,6 +205,7 @@ export function createInitialState(now = Date.now()) {
     keys: { bronze: 2, silver: 0, glass: 0 },
     level: 1,
     cafeName: 'غذامذا',
+    cafe: createInitialCafeState(),
     xp: 0,
     merges: 0,
     ordersDone: 0,
@@ -981,9 +984,14 @@ export function normalizeState(raw) {
     migrated.courierOrder ??= null;
     migrated.deliveryOrdersDone ??= 0;
   }
+  if (migrated.version === 7) {
+    migrated.version = 8;
+    migrated.cafe ??= createInitialCafeState();
+  }
   if (migrated.version !== SAVE_VERSION) return base;
 
   const merged = { ...base, ...migrated };
+  merged.cafe = normalizeCafeState(migrated.cafe, base.cafe);
   if (migrated.conceptVersion !== 2) { merged.tutorial = { completed: false, step: 0, paused: false }; }
   merged.conceptVersion = 2;
   merged.playerName = typeof migrated.playerName === 'string'

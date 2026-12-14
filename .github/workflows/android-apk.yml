@@ -12,6 +12,7 @@ on:
       - 'app.mjs'
       - 'game.mjs'
       - 'online.mjs'
+      - 'cafe.mjs'
       - 'supabase/**'
       - 'sw.js'
       - 'package.json'

@@ -74,6 +74,12 @@
           </div>
         </div>
 
+        <button type="button" class="home-cafe-entry" data-action="cafe" aria-label="ورود به کافه من">
+          <span class="home-cafe-preview" aria-hidden="true"><i>☕</i><b>GH</b></span>
+          <span class="home-cafe-copy"><small>هدف اصلی ماجراجویی تو</small><strong>کافهٔ من</strong><em id="home-cafe-summary">کافه‌ات رو بساز، بچین و ارتقا بده.</em><span class="home-cafe-stats"><b id="home-cafe-item-count">۱۰ وسیله</b><b id="home-cafe-rating">★ کافهٔ نوپا</b></span></span>
+          <span class="home-cafe-arrow" aria-hidden="true">‹</span>
+        </button>
+
         <div class="home-shortcuts" aria-label="دسترسی سریع">
           <button type="button" class="home-shortcut" data-action="board"><span>🧩</span><b>تخته</b><small>ادغام محصولات</small></button>
           <button type="button" class="home-shortcut" data-action="workshop"><span>⚙️</span><b>کارگاه</b><small>تولید مواد اولیه</small></button>
@@ -109,6 +115,39 @@
             <small id="cafe-name-status">در سطح ۵ می‌تونی اسم دلخواهت رو انتخاب کنی.</small>
           </div>
           <button type="button" id="cafe-name-button" data-action="cafe-name-edit">قفل تا سطح ۵</button>
+        </section>
+      </section>
+
+      <section class="app-page cafe-page" id="page-cafe" data-page="cafe" aria-label="کافه من" hidden>
+        <header class="cafe-page-heading">
+          <button type="button" class="cafe-back-button" data-action="home"><span aria-hidden="true">→</span> خانه</button>
+          <div class="cafe-heading-copy"><span class="eyebrow">سرمایه‌گذاری و سلیقهٔ تو</span><h2>کافهٔ من</h2><p>با درآمد سفارش‌ها، کافه‌ات رو قدم‌به‌قدم به یک شعبهٔ خاص تبدیل کن.</p></div>
+          <div class="cafe-rating-chip"><span>★</span><b id="cafe-rating-title">کافهٔ نوپا</b><small id="cafe-rating-score">۰ امتیاز دکور</small></div>
+        </header>
+        <section class="cafe-room-card" aria-label="فضای قابل چیدمان کافه">
+          <div class="cafe-room-topline"><div><b id="cafe-room-name">غذامذا</b><small><span class="cafe-status-dot"></span> شعبهٔ اصلی · ذخیرهٔ خودکار</small></div><div class="cafe-room-count"><b id="cafe-room-placed">۱۰</b><small>جایگاه‌های پرشده</small></div></div>
+          <div class="cafe-room-scene" id="cafe-scene">
+            <img class="cafe-room-backdrop" src="assets/cafe/interior.webp" alt="نمای داخلی کافه غذامذا با فضای آزاد برای چیدمان تجهیزات" draggable="false" />
+            <div class="cafe-room-objects" id="cafe-scene-objects"></div>
+            <div class="cafe-scene-empty" id="cafe-scene-empty" hidden><span>🏡</span><b>سالن آمادهٔ چیدمانه</b><small>از فروشگاه یک وسیله انتخاب کن.</small></div>
+            <div class="cafe-room-grid" id="cafe-room-grid" hidden aria-hidden="true"></div>
+            <span class="cafe-scene-label">نمای داخلی کافه · برای جزئیات روی هر وسیله بزن</span>
+          </div>
+          <div class="cafe-room-actions">
+            <button type="button" class="cafe-layout-button" id="cafe-edit-button" data-action="cafe-edit-toggle"><span>↔</span><b>چیدمان وسایل</b><small>جابجایی با لمس و کشیدن</small></button>
+            <button type="button" class="cafe-store-button" data-action="cafe-open-store"><span>🛍️</span><b>فروشگاه تجهیزات</b><small>۷۴ مدل قابل خرید و ارتقا</small></button>
+            <button type="button" class="cafe-inventory-button" data-action="cafe-open-inventory"><span>📦</span><b>انبار مغازه</b><small id="cafe-inventory-count">۰ وسیله</small></button>
+          </div>
+          <p class="cafe-layout-hint" id="cafe-layout-hint">روی دستگاه یا وسیله بزن تا جزئیات، هزینهٔ ارتقا و امکان قراردادن آن را ببینی.</p>
+        </section>
+        <section class="cafe-progress-card">
+          <div><span class="cafe-progress-icon">🏅</span><div><b>اعتبار طراحی کافه</b><small>با خرید و چیدمان تجهیزات، امتیاز دکور بیشتری جمع کن.</small></div></div>
+          <strong id="cafe-decoration-score">۰</strong>
+        </section>
+        <section class="cafe-panel" id="cafe-store-panel" hidden aria-label="فروشگاه تجهیزات کافه"></section>
+        <section class="cafe-panel" id="cafe-inventory-panel" hidden aria-label="انبار تجهیزات کافه"></section>
+        <section class="cafe-social-preview">
+          <span>🌐</span><div><b>کافه‌های بازیکن‌ها</b><small>بازدید و جست‌وجوی کافه‌های برتر پس از راه‌اندازی سرویس آنلاین عمومی.</small></div><button type="button" data-action="cafe-visitor">آشنایی با این بخش</button>
         </section>
       </section>
 
@@ -182,6 +221,7 @@
         </div>
         <div class="more-section-title">مدیریت کافه</div>
         <div class="more-grid">
+          <button class="more-tile" data-action="cafe"><span class="more-icon">☕</span><span><b>کافهٔ من</b><small>خرید و چیدمان تجهیزات</small></span><i>‹</i></button>
           <button class="more-tile" data-action="regions"><span class="more-icon">🏪</span><span><b>توسعه کافه</b><small>راه‌اندازی بخش‌های تازه</small></span><i>‹</i></button>
           <button class="more-tile" data-action="shop"><span class="more-icon">🛍️</span><span><b>فروشگاه</b><small>سکه، الماس و امکانات</small></span><i>‹</i></button>
           <button class="more-tile" data-action="warehouse"><span class="more-icon">📦</span><span><b>انبار</b><small>مدیریت محصولات ذخیره‌شده</small></span><i>‹</i></button>

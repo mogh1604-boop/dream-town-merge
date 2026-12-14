@@ -33,13 +33,16 @@ const ids = [
   'event-mini','gems','generators','glass-keys','level','order-dot','overlay-root','region-build-panel',
   'region-caption','region-progress-bar','region-progress-count','region-progress-label','region-scene-emoji',
   'silver-keys','splash-screen','splash-version','stamina-count','toast-root',
+  'page-cafe','cafe-room-name','cafe-room-placed','cafe-inventory-count','cafe-rating-title','cafe-rating-score','cafe-decoration-score',
+  'cafe-scene','cafe-scene-objects','cafe-scene-empty','cafe-room-grid','cafe-edit-button','cafe-layout-hint','cafe-store-panel','cafe-inventory-panel',
+  'home-cafe-item-count','home-cafe-rating','home-cafe-summary',
   'merge-assistant-toggle','merge-assistant-panel','merge-assistant-badge','merge-target-search',
   'merge-target-select','merge-assistant-result','orders-list','orders-summary','page-orders',
 ];
 const nodes = new Map(ids.map((id) => [`#${id}`, new FakeElement(`#${id}`)]));
 nodes.set('.town-banner', new FakeElement('.town-banner'));
-const pages = ['home', 'board', 'workshop', 'orders', 'more'].map((page) => {
-  const node = page === 'orders' ? nodes.get('#page-orders') : new FakeElement(`#page-${page}`);
+const pages = ['home', 'cafe', 'board', 'workshop', 'orders', 'more'].map((page) => {
+  const node = ['orders', 'cafe'].includes(page) ? nodes.get(`#page-${page}`) : new FakeElement(`#page-${page}`);
   node.dataset.page = page;
   return node;
 });
@@ -132,6 +135,48 @@ test('UI renders the board and all principal screens without missing selectors o
   assert.match(nodes.get('#orders-list').innerHTML, /روش ساخت/);
   clickAction('event');
   assert.match(nodes.get('#toast-root').innerHTML, /رویداد فصلی/);
+});
+
+
+test('cafe destination opens independently with a real starter room, catalog and honest future-only services', () => {
+  clickAction('cafe');
+  assert.equal(nodes.get('#page-cafe').hidden, false);
+  assert.match(nodes.get('#cafe-scene-objects').innerHTML, /cafe-select/);
+  clickAction('cafe-open-store');
+  assert.equal(nodes.get('#cafe-store-panel').hidden, false);
+  assert.match(nodes.get('#cafe-store-panel').innerHTML, /میز گرد دونفره/);
+  clickAction('cafe-buy', { sku: 'table-round' });
+  assert.match(nodes.get('#home-cafe-item-count').textContent, /۱۱ وسیله/);
+  clickAction('cafe-category', { category: 'coffee' });
+  assert.match(nodes.get('#cafe-store-panel').innerHTML, /اسپرسوساز کامپکت/);
+  assert.match(nodes.get('#cafe-store-panel').innerHTML, /خرید ریالی.*غیرفعال|خرید ریالی · به‌زودی/);
+  assert.match(nodes.get('#cafe-store-panel').innerHTML, /پرداخت واقعی انجام نمی‌شود/);
+  clickAction('cafe-close-panel');
+  clickAction('home');
+  assert.equal(nodes.get('#page-cafe').hidden, true);
+});
+
+test('cafe touch drag stores the new room position without consuming or duplicating the item', () => {
+  clickAction('cafe');
+  clickAction('cafe-edit-toggle');
+  assert.match(nodes.get('#toast-root').innerHTML, /حالت چیدمان فعاله/);
+  nodes.get('#cafe-scene').getBoundingClientRect = () => ({ left: 0, top: 0, width: 300, height: 200 });
+  const object = new FakeElement('.cafe-object');
+  object.dataset.cafeId = 'cafe-1';
+  object.matches = { '.cafe-object': object };
+  const send = (type, extra = {}) => {
+    const event = { target: object, pointerId: 31, clientX: 24, clientY: 60, pointerType: 'touch', cancelable: true, preventDefault() {}, ...extra };
+    for (const listener of listeners.get(type) || []) listener(event);
+  };
+  const before = JSON.parse(store.get('dreamtown-merge-save-v2')).cafe.items.length;
+  send('pointerdown', { clientX: 150, clientY: 130 });
+  send('pointermove', { clientX: 276, clientY: 60 });
+  send('pointerup', { clientX: 276, clientY: 60 });
+  const saved = JSON.parse(store.get('dreamtown-merge-save-v2'));
+  assert.equal(saved.cafe.items.length, before);
+  assert.equal(saved.cafe.items[0].x, 92);
+  assert.equal(saved.cafe.items[0].y, 30);
+  clickAction('cafe-edit-toggle');
 });
 
 test('delivery screen explains the level-three unlock and shop separates game coins from toman prices', () => {
@@ -285,7 +330,7 @@ test('merge assistant is collapsible, searchable, shows a recipe and offers one 
   assert.equal(manifest.background_color, '#101513');
   assert.match(app, /findMergePairs\(state, target.chain, level\)/);
   assert.match(app, /data-action=\"merge-pair\"/);
-  assert.match(app, /const APP_VERSION = '3\.2\.1'/);
+  assert.match(app, /const APP_VERSION = '3\.3\.0'/);
 
   clickAction('merge-assistant-toggle');
   assert.equal(nodes.get('#merge-assistant-panel').hidden, false);
@@ -420,6 +465,8 @@ test('Android sync rewrites cached module URLs to the generated JavaScript filen
   const script = readFileSync(new URL('../scripts/sync-android-assets.sh', import.meta.url), 'utf8');
   assert.match(script, /s#'\.\/app\.mjs'#'\.\/app\.js'#g/);
   assert.match(script, /s#'\.\/game\.mjs'#'\.\/game\.js'#g/);
+  assert.match(script, /s#'\.\/cafe\.mjs'#'\.\/cafe\.js'#g/);
+  assert.match(script, /s#'\.\/cafe\.mjs'#'\.\/cafe\.js'#g/);
 });
 
 test('startup screen shows town artwork and a real 0–100 progress indicator', async () => {
@@ -507,8 +554,8 @@ test('Android app uses immersive full-screen and PWA requests fullscreen display
   assert.match(androidManifest, /android:windowSoftInputMode="adjustResize"/);
   assert.match(java, /onWindowFocusChanged/);
   assert.equal(manifest.display, 'fullscreen');
-  assert.match(gradle, /versionCode 25/);
-  assert.match(gradle, /versionName '3\.2\.1'/);
+  assert.match(gradle, /versionCode 26/);
+  assert.match(gradle, /versionName '3\.3\.0'/);
   assert.match(gradle, /applicationId 'com\.dreamtown\.merge'/);
   assert.match(androidManifest, /android:label="غذامذا"/);
 });
@@ -608,7 +655,7 @@ test('region cards and build view use separate Iranian scene artwork per region'
 
 test('offline cache is versioned for 3.2.0 redesign and updated board assets', () => {
   const sw = readFileSync(join(root, 'sw.js'), 'utf8');
-  assert.match(sw, /ghazamaza-full-v321/);
+  assert.match(sw, /ghazamaza-full-v330/);
   assert.match(sw, /iranian-cafe-home\.webp/);
   assert.match(sw, /\$\{x\}-scene\.webp/);
   assert.match(sw, /assets\/items\/custom/);
@@ -710,12 +757,14 @@ test('monthly leaderboard exposes a server-based period countdown in Tehran time
   assert.match(edge, /weekStartsOn: 'saturday'/);
 });
 
-test('Android asset sync ships the online module beside app.js', () => {
+test('Android asset sync ships the cafe and online modules beside app.js', () => {
   const script = readFileSync(join(root, 'scripts/sync-android-assets.sh'), 'utf8');
   const app = readFileSync(join(root, 'app.mjs'), 'utf8');
   assert.match(app, /from '\.\/online\.mjs'/);
   assert.match(script, /cp "\$ROOT\/online\.mjs" "\$DEST\/online\.js"/);
+  assert.match(script, /cp "\$ROOT\/cafe\.mjs" "\$DEST\/cafe\.js"/);
   assert.match(script, /online\.mjs.*online\.js/);
+  assert.match(script, /cafe\.mjs.*cafe\.js/);
 });
 
 test('online identity deletion is server-side and preserves local game progress', () => {

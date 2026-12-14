@@ -7,11 +7,16 @@ import {
   purchaseCosmetic, getSeasonProgress, claimSeasonReward, getSeasonalEvent, claimEventReward,
   generatorUpgradeCost, upgradeGenerator, createCourierOrder, findMergePairs,
 } from './game.mjs';
+import {
+  CAFE_CATEGORIES, CAFE_CATALOG, CAFE_MAX_OWNED, CAFE_MAX_PLACED, getCafeDefinition, getCafeItem, cafePurchaseCost, cafeUpgradeCost,
+  purchaseCafeItem, upgradeCafeItem, moveCafeItem, storeCafeItem, placeCafeItem,
+  getCafeDecorationScore, getCafeRating,
+} from './cafe.mjs';
 import { isOnlineConfigured, cleanPlayerHandle, isValidPlayerHandle, checkPlayerHandle, claimPlayerHandle, changePlayerHandle, syncPlayerProgress, loadLeaderboard, acknowledgeLeaderboardRewards, deleteOnlinePlayerAccount } from './online.mjs';
 
 const SAVE_KEY = 'dreamtown-merge-save-v2';
 const LEGACY_SAVE_KEY = 'dreamtown-merge-save-v1';
-const APP_VERSION = '3.2.1';
+const APP_VERSION = '3.3.0';
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 let state = loadState();
@@ -47,7 +52,13 @@ let leaderboardServerOffsetMs = 0;
 let leaderboardDailyEndsAt = '';
 let pendingAutoDeliveryOrderIds = [];
 let currentMainPage = 'home';
-const mainPageScroll = { home: 0, board: 0, workshop: 0, more: 0 };
+const mainPageScroll = { home: 0, cafe: 0, board: 0, workshop: 0, more: 0 };
+let cafeCategory = 'furniture';
+let cafeEditing = false;
+let cafeSelectedId = null;
+let cafePanel = 'none';
+let cafePointerGesture = null;
+let cafeSuppressClickUntil = 0;
 const CAFE_NAME_UNLOCK_LEVEL = 5;
 
 function escapeHtml(value = '') {
@@ -266,7 +277,7 @@ function activeNav(action) {
   });
 }
 function setMainPage(page) {
-  const allowed = ['home', 'board', 'workshop', 'orders', 'more'];
+  const allowed = ['home', 'cafe', 'board', 'workshop', 'orders', 'more'];
   if (!allowed.includes(page)) return;
   const samePage = currentMainPage === page;
   if (!samePage) {
@@ -281,7 +292,8 @@ function setMainPage(page) {
     view.hidden = !active;
     view.setAttribute('aria-hidden', active ? 'false' : 'true');
   });
-  activeNav(page);
+  activeNav(page === 'cafe' ? 'home' : page);
+  if (page === 'cafe') renderCafePage();
   window.scrollTo?.({ top: samePage ? 0 : (mainPageScroll[page] || 0), behavior: 'auto' });
 }
 function ensureAudio() {
@@ -404,6 +416,7 @@ function renderHud() {
   $('#order-dot')?.classList.toggle('show', state.orders.some((o) => canFulfillOrder(state, o)) || Boolean(state.courierOrder && canFulfillOrder(state, state.courierOrder)));
   $('#workshop-dot')?.classList.toggle('show', Object.values(state.generators || {}).some((generator) => Number(generator?.stored) > 0));
   $('#home-order-dot')?.classList.toggle('show', state.orders.some((o) => canFulfillOrder(state, o)) || Boolean(state.courierOrder && canFulfillOrder(state, state.courierOrder)));
+  renderCafeHomeCard();
 }
 function currentRegion() { return REGIONS[Math.min(state.regionIndex, REGIONS.length - 1)]; }
 function renderTown() {
@@ -460,6 +473,149 @@ function renderRegionBuild() {
   const building = `<div class="build-visual stage-${stage}" aria-label="نمای پیشرفت کافه غذامذا"><img src="assets/regions/${region.id}-scene.webp" alt="نمای توسعه‌یافته ${region.name} غذامذا" loading="lazy" decoding="async"><div class="build-visual-shade"></div><span class="build-stage-pill">${stage===4?'بخش آماده بهره‌برداری ✓':stage===0?'شروع راه‌اندازی':`مرحله ${formatFa(stage)} از ۴`}</span><div class="build-visual-sparkles" aria-hidden="true">✦ ✧ ✦</div></div>`
   panel.innerHTML = `<div class="section-heading"><div><span class="eyebrow">توسعه کسب‌وکار</span><h3>راه‌اندازی ${region.name}</h3></div><span class="build-count">${formatFa(built)} / ${formatFa(region.goal)}</span></div>${building}<div class="build-steps">${items}</div>`;
 }
+function renderCafeHomeCard() {
+  const count = state.cafe?.items?.length || 0;
+  const placed = (state.cafe?.items || []).filter((item) => item.placed).length;
+  const score = getCafeDecorationScore(state);
+  const rating = getCafeRating(score);
+  const countNode = $('#home-cafe-item-count');
+  const ratingNode = $('#home-cafe-rating');
+  const summaryNode = $('#home-cafe-summary');
+  if (countNode) countNode.textContent = `${formatFa(count)} وسیله`;
+  if (ratingNode) ratingNode.textContent = `★ ${rating.title}`;
+  if (summaryNode) summaryNode.textContent = `${formatFa(placed)} وسیله در سالن چیده شده؛ با درآمد سفارش‌ها کافه‌ات رو گسترش بده.`;
+}
+
+function cafeEquipmentArt(def, item) {
+  const safeId = String(item.instanceId).replace(/[^a-zA-Z0-9_-]/g, '');
+  const gold = item.level >= 3 ? '#d5b16b' : item.level === 2 ? '#9eb6a4' : '#c9b18a';
+  const body = {
+    espresso: `<rect x="22" y="25" width="56" height="42" rx="8" fill="url(#${safeId}-metal)"/><rect x="27" y="18" width="46" height="12" rx="4" fill="#45524b"/><rect x="31" y="34" width="38" height="10" rx="3" fill="#263831"/><circle cx="40" cy="39" r="3" fill="#e6c27b"/><circle cx="60" cy="39" r="3" fill="#e6c27b"/><path d="M37 46V54M63 46V54M35 55H65" stroke="#e9d8b8" stroke-width="3" stroke-linecap="round"/><path d="M35 63H65" stroke="#36433c" stroke-width="4" stroke-linecap="round"/><rect x="36" y="59" width="10" height="9" rx="2" fill="#f2e7d2"/><rect x="54" y="59" width="10" height="9" rx="2" fill="#f2e7d2"/>`,
+    grinder: `<path d="M35 23H65L70 48H30Z" fill="#51665b"/><path d="M38 23Q50 11 62 23V32H38Z" fill="#b8c5b5"/><rect x="39" y="47" width="22" height="22" rx="5" fill="url(#${safeId}-metal)"/><rect x="44" y="54" width="12" height="7" rx="2" fill="#273830"/><path d="M31 70H69" stroke="#37473e" stroke-width="4" stroke-linecap="round"/>`,
+    counter: `<path d="M13 35L50 22L87 35V70H13Z" fill="url(#${safeId}-wood)"/><path d="M13 35L50 22L87 35L50 48Z" fill="#b88a5f"/><path d="M20 46L50 58L80 46V68L50 79L20 68Z" fill="#76503a"/><path d="M30 50V67M69 51V67" stroke="#d5b28a" stroke-width="3"/><rect x="39" y="58" width="22" height="12" rx="2" fill="#4b3529"/>`,
+    table: `<ellipse cx="50" cy="40" rx="34" ry="13" fill="#e0bb8b"/><path d="M25 42L50 52L75 42" fill="none" stroke="#8a6040" stroke-width="4"/><path d="M38 49L34 73M62 49L66 73" stroke="#6e4a32" stroke-width="6" stroke-linecap="round"/><ellipse cx="50" cy="75" rx="24" ry="5" fill="#4c382d" opacity=".18"/>`,
+    chair: `<path d="M31 22Q31 17 37 17H63Q69 17 69 23V48H31Z" fill="#9a6946"/><path d="M31 43H69V56H31Z" fill="#d5b48b"/><path d="M35 56L31 76M65 56L69 76" stroke="#704a32" stroke-width="5" stroke-linecap="round"/><path d="M36 22V42M64 22V42" stroke="#e5c69a" stroke-opacity=".48" stroke-width="3"/>`,
+    stool: `<path d="M29 27Q50 18 71 27L66 39H34Z" fill="#b38b58"/><path d="M50 39V71M36 70H64M50 51L33 59M50 51L67 59" stroke="#6b4a32" stroke-width="5" stroke-linecap="round"/>`,
+    sofa: `<path d="M20 43Q20 30 31 30H69Q80 30 80 43V66H20Z" fill="#698d7b"/><rect x="15" y="43" width="70" height="24" rx="8" fill="#93ae9b"/><path d="M29 44V64M71 44V64" stroke="#d8e0cb" stroke-opacity=".55" stroke-width="3"/><path d="M25 66L23 76M75 66L77 76" stroke="#594438" stroke-width="5" stroke-linecap="round"/>`,
+    fridge: `<rect x="29" y="12" width="42" height="65" rx="7" fill="url(#${safeId}-metal)"/><path d="M29 43H71" stroke="#59685f" stroke-width="3"/><path d="M63 24V37M63 50V65" stroke="#6e7c72" stroke-width="3" stroke-linecap="round"/><rect x="34" y="18" width="32" height="20" rx="3" fill="#dce7dc" opacity=".3"/>`,
+    'fridge-glass': `<rect x="24" y="13" width="52" height="64" rx="6" fill="#718f87"/><rect x="29" y="18" width="42" height="54" rx="4" fill="#cfe2d7" opacity=".72"/><path d="M30 38H70M30 55H70" stroke="#54766b" stroke-width="3"/><path d="M39 27H49M54 27H63" stroke="#f7e4ba" stroke-width="7" stroke-linecap="round"/>`,
+    oven: `<rect x="22" y="18" width="56" height="51" rx="7" fill="url(#${safeId}-metal)"/><rect x="29" y="32" width="42" height="29" rx="4" fill="#32463d"/><rect x="34" y="37" width="32" height="18" rx="3" fill="#d7b985" opacity=".5"/><circle cx="35" cy="25" r="3" fill="#d8b56e"/><circle cx="50" cy="25" r="3" fill="#d8b56e"/><circle cx="65" cy="25" r="3" fill="#d8b56e"/>`,
+    mixer: `<path d="M31 18H69L65 32H35Z" fill="#c3d0c4"/><path d="M35 32Q28 52 50 61Q72 52 65 32Z" fill="#9eb2a5"/><path d="M50 12V43" stroke="#68796e" stroke-width="5" stroke-linecap="round"/><path d="M30 67H70" stroke="#77614a" stroke-width="7" stroke-linecap="round"/>`,
+    display: `<path d="M18 30L50 17L82 30V67H18Z" fill="#9b704d"/><path d="M22 30L50 22L78 30V58H22Z" fill="#d4e5d8" fill-opacity=".78" stroke="#f5ebd6" stroke-width="3"/><path d="M22 45H78" stroke="#8e6648" stroke-width="3"/><circle cx="36" cy="39" r="5" fill="#c68c5c"/><circle cx="54" cy="39" r="5" fill="#e8cb91"/><circle cx="66" cy="51" r="5" fill="#9eaa79"/>`,
+    plant: `<path d="M30 51H70L64 76H36Z" fill="#b5764c"/><path d="M50 52Q26 38 29 18Q47 20 50 42Q53 18 72 14Q77 39 52 51" fill="#628d6d"/><path d="M50 53Q38 27 50 11Q65 27 50 53" fill="#8eb38b"/><path d="M50 50V20" stroke="#547a5e" stroke-width="3"/>`,
+    painting: `<rect x="19" y="15" width="62" height="55" rx="4" fill="#9a704a"/><rect x="25" y="21" width="50" height="43" rx="2" fill="#e6d9bf"/><path d="M27 58L43 36L53 47L63 30L73 58Z" fill="#8ba18a"/><circle cx="61" cy="30" r="5" fill="#d6aa66"/>`,
+    lamp: `<path d="M50 8V28" stroke="#5d4b37" stroke-width="4"/><path d="M24 28Q50 45 76 28L68 49H32Z" fill="#d5b16e"/><path d="M35 51Q50 42 65 51" fill="none" stroke="#fff0c8" stroke-width="5"/><path d="M38 54L50 78L62 54" fill="#ffe3a2" opacity=".3"/>`,
+    tea: `<path d="M31 33Q50 21 69 33L65 61Q50 73 35 61Z" fill="#d7b985"/><path d="M69 39Q87 35 82 51Q79 60 66 55" fill="none" stroke="#946c45" stroke-width="6"/><path d="M35 32Q50 19 65 32" fill="none" stroke="#f5e1bd" stroke-width="4"/><path d="M45 18Q38 10 46 5M55 18Q62 10 54 5" fill="none" stroke="#e3e3d1" stroke-width="3" stroke-linecap="round"/>`,
+    cash: `<rect x="20" y="31" width="60" height="37" rx="6" fill="#5b776a"/><rect x="29" y="19" width="42" height="19" rx="3" fill="#253a31"/><rect x="34" y="23" width="32" height="10" rx="2" fill="#a8d0b5"/><path d="M27 48H73" stroke="#d9c18e" stroke-width="3"/><circle cx="39" cy="57" r="3" fill="#f0d7a4"/><circle cx="50" cy="57" r="3" fill="#f0d7a4"/><circle cx="61" cy="57" r="3" fill="#f0d7a4"/>`,
+    sign: `<rect x="19" y="14" width="62" height="57" rx="5" fill="#674a34"/><rect x="24" y="19" width="52" height="47" rx="3" fill="#273a30"/><path d="M33 31H67M33 42H63M33 53H58" stroke="#e6c98f" stroke-width="4" stroke-linecap="round"/>`,
+    bar: `<path d="M13 31L50 18L87 31V68H13Z" fill="#647c6c"/><path d="M13 31L50 18L87 31L50 44Z" fill="#d9c09a"/><path d="M24 47H76V63H24Z" fill="#2e4539"/><path d="M33 50V62M50 50V62M67 50V62" stroke="#c29b64" stroke-width="3"/>`,
+    grill: `<rect x="21" y="28" width="58" height="38" rx="7" fill="#555e55"/><path d="M27 37H73M27 45H73M27 53H73" stroke="#d1ad71" stroke-width="4"/><path d="M31 66L27 76M69 66L73 76" stroke="#4b3b2d" stroke-width="5"/>`,
+    'kitchen-line': `<rect x="12" y="32" width="76" height="37" rx="6" fill="#74867a"/><path d="M20 38H80" stroke="#e0c596" stroke-width="5"/><circle cx="31" cy="52" r="8" fill="#394a40"/><circle cx="52" cy="52" r="8" fill="#394a40"/><rect x="68" y="45" width="12" height="18" rx="2" fill="#cfdbd0"/>`,
+    'coffee-pot': `<path d="M30 27H70L65 63Q50 73 35 63Z" fill="#d9c6a5"/><path d="M70 37Q87 34 83 49Q80 57 67 54" fill="none" stroke="#916b45" stroke-width="5"/><path d="M39 22Q50 12 61 22" fill="none" stroke="#7d5b3e" stroke-width="4"/>`,
+    hood: `<path d="M21 25H79L70 45H30Z" fill="#9ca99e"/><rect x="30" y="45" width="40" height="23" rx="3" fill="#65776b"/><path d="M39 68V77M61 68V77" stroke="#526258" stroke-width="4"/>`,
+    fryer: `<rect x="24" y="23" width="52" height="48" rx="7" fill="#8b9b8d"/><rect x="30" y="31" width="18" height="20" rx="3" fill="#3a5145"/><rect x="52" y="31" width="18" height="20" rx="3" fill="#3a5145"/><path d="M32 57H68" stroke="#e6c98f" stroke-width="4"/>`,
+    'ice-maker': `<rect x="25" y="17" width="50" height="57" rx="6" fill="#89a89f"/><rect x="31" y="23" width="38" height="20" rx="3" fill="#e1efeb"/><path d="M34 53L42 47L50 55L59 48L67 55" fill="none" stroke="#d9f3f5" stroke-width="5"/><path d="M38 64H62" stroke="#536e65" stroke-width="3"/>`,
+    blender: `<path d="M37 18H63L68 49H32Z" fill="#cce1d8" fill-opacity=".8" stroke="#688779" stroke-width="3"/><rect x="30" y="51" width="40" height="17" rx="5" fill="#547b68"/><path d="M40 23L60 42" stroke="#fff" stroke-opacity=".5" stroke-width="3"/>`,
+    sconce: `<path d="M50 10V27" stroke="#b68c55" stroke-width="5"/><path d="M29 30Q50 47 71 30L63 49H37Z" fill="#e8c986"/><circle cx="50" cy="52" r="5" fill="#fff1c8"/>`,
+    chandelier: `<path d="M50 8V28M25 25L50 42L75 25" fill="none" stroke="#9b7748" stroke-width="4"/><path d="M24 25L16 43H32ZM50 42L40 61H60ZM76 25L68 43H84Z" fill="#e7c57f"/><circle cx="50" cy="70" r="5" fill="#fff0c8"/>`,
+    neon: `<rect x="18" y="17" width="64" height="50" rx="8" fill="#273c32" stroke="#e5c27b" stroke-width="3"/><path d="M31 43Q39 29 47 43T64 43" fill="none" stroke="#f3c7a2" stroke-width="5" stroke-linecap="round"/>`,
+    clock: `<circle cx="50" cy="43" r="29" fill="#f0dfc1" stroke="#8f6947" stroke-width="7"/><path d="M50 24V44L64 51" fill="none" stroke="#674b36" stroke-width="4" stroke-linecap="round"/><circle cx="50" cy="43" r="3" fill="#674b36"/>`,
+    vase: `<path d="M39 22H61L58 34Q77 52 63 72H37Q23 52 42 34Z" fill="#bc825a"/><path d="M44 21H56" stroke="#e4c49a" stroke-width="4"/><path d="M50 34V10M50 18Q35 17 34 7M50 21Q65 20 68 8" stroke="#698c68" stroke-width="4" stroke-linecap="round"/>`,
+    shelf: `<path d="M20 18H80V70H20Z" fill="#8e6949"/><path d="M24 39H76M24 56H76" stroke="#d7b48b" stroke-width="5"/><path d="M33 24V36M48 24V36M64 24V36M35 42V53M60 42V53" stroke="#d9e2d4" stroke-width="8" stroke-linecap="round"/>`,
+    booth: `<path d="M17 38Q17 22 32 22H68Q83 22 83 38V62H17Z" fill="#8d6951"/><path d="M23 41H77V62H23Z" fill="#c29a73"/><path d="M28 62L25 76M72 62L75 76" stroke="#594437" stroke-width="5"/>`,
+    stool: `<ellipse cx="50" cy="29" rx="22" ry="9" fill="#d0a873"/><path d="M50 38V73M36 73H64" stroke="#6d4e36" stroke-width="5" stroke-linecap="round"/>`,
+    dishwasher: `<rect x="24" y="18" width="52" height="54" rx="5" fill="#9eaea3"/><rect x="30" y="26" width="40" height="31" rx="3" fill="#385449"/><path d="M34 33H66M34 40H66" stroke="#a8c9b9" stroke-width="4"/><circle cx="50" cy="64" r="3" fill="#e6cb8f"/>`,
+    dispenser: `<rect x="33" y="20" width="34" height="51" rx="7" fill="#e4e6d8"/><rect x="37" y="9" width="26" height="22" rx="8" fill="#b7d4ca"/><path d="M43 40H57M50 31V46" stroke="#688c80" stroke-width="4"/>`,
+    fountain: `<path d="M20 61Q50 42 80 61V72H20Z" fill="#a7c7bb"/><path d="M50 54Q31 37 50 18Q69 37 50 54Z" fill="#86b9ae"/><path d="M50 54V24M42 46Q31 35 38 27M58 46Q69 35 62 27" fill="none" stroke="#e6f4eb" stroke-width="4"/>`,
+    sculpture: `<path d="M50 14Q73 25 61 45L75 65H25L39 45Q27 25 50 14Z" fill="#c9a46c"/><path d="M32 70H68" stroke="#6f5540" stroke-width="6" stroke-linecap="round"/>`,
+    proofer: `<rect x="24" y="15" width="52" height="58" rx="6" fill="#9aa99d"/><rect x="31" y="22" width="38" height="39" rx="3" fill="#40564a"/><circle cx="40" cy="67" r="2.5" fill="#e8cb8c"/><circle cx="60" cy="67" r="2.5" fill="#e8cb8c"/>`,
+  }[def.kind] || `<rect x="22" y="19" width="56" height="52" rx="10" fill="url(#${safeId}-metal)"/><text x="50" y="53" text-anchor="middle" font-size="26">${def.icon}</text>`;
+  return `<svg viewBox="0 0 100 88" aria-hidden="true" focusable="false"><defs><linearGradient id="${safeId}-metal" x2="1" y2="1"><stop stop-color="#e4e7da"/><stop offset=".48" stop-color="#95a69a"/><stop offset="1" stop-color="#566b5d"/></linearGradient><linearGradient id="${safeId}-wood" x2="0" y2="1"><stop stop-color="#d4ac7d"/><stop offset="1" stop-color="#785037"/></linearGradient></defs><ellipse cx="50" cy="78" rx="34" ry="6" fill="#1c2822" opacity=".28"/>${body}<path d="M8 80H92" stroke="${gold}" stroke-opacity=".65" stroke-width="1.5" stroke-linecap="round"/></svg>`;
+}
+
+function renderCafeObjects() {
+  const root = $('#cafe-scene-objects');
+  if (!root) return;
+  const placed = (state.cafe?.items || []).filter((item) => item.placed);
+  root.innerHTML = placed.map((item) => {
+    const def = getCafeDefinition(item.sku);
+    if (!def) return '';
+    const selected = cafeSelectedId === item.instanceId;
+    return `<button type="button" class="cafe-object kind-${def.kind} ${selected ? 'selected' : ''} ${cafeEditing ? 'is-editable' : ''}" data-action="cafe-select" data-cafe-id="${escapeHtml(item.instanceId)}" style="left:${item.x}%;top:${item.y}%;z-index:${Math.round(item.y)};" aria-label="${escapeHtml(def.name)}، سطح ${formatFa(item.level)}" title="${escapeHtml(def.name)}"><span class="cafe-object-art">${cafeEquipmentArt(def, item)}</span><span class="cafe-object-level">${'★'.repeat(item.level)}</span><span class="cafe-object-name">${escapeHtml(def.name)}</span></button>`;
+  }).join('');
+  const empty = $('#cafe-scene-empty');
+  if (empty) empty.hidden = placed.length > 0;
+  const grid = $('#cafe-room-grid');
+  if (grid) grid.hidden = !cafeEditing;
+  const editButton = $('#cafe-edit-button');
+  if (editButton) { editButton.classList.toggle('active', cafeEditing); const label = editButton.querySelector?.('b'); if (label) label.textContent = cafeEditing ? 'پایان چیدمان' : 'چیدمان وسایل'; }
+  const hint = $('#cafe-layout-hint');
+  if (hint) hint.textContent = cafeEditing ? 'وسیله رو با انگشت نگه دار، به جای دلخواه ببر و رها کن؛ تغییرات خودکار ذخیره می‌شن.' : 'روی هر دستگاه یا وسیله بزن تا جزئیات، هزینهٔ ارتقا و امکان قراردادن آن را ببینی.';
+}
+
+function renderCafeStore() {
+  const root = $('#cafe-store-panel');
+  if (!root) return;
+  const category = CAFE_CATEGORIES.find((entry) => entry.id === cafeCategory) || CAFE_CATEGORIES[0];
+  const tabs = CAFE_CATEGORIES.map((entry) => `<button type="button" class="cafe-category-tab ${entry.id === cafeCategory ? 'active' : ''}" data-action="cafe-category" data-category="${entry.id}"><span>${entry.icon}</span><b>${entry.name}</b></button>`).join('');
+  const cards = CAFE_CATALOG.filter((entry) => entry.category === cafeCategory).map((entry) => {
+    const owned = state.cafe.items.filter((item) => item.sku === entry.id);
+    const cost = cafePurchaseCost(state, entry.id);
+    const locked = state.level < entry.unlockLevel;
+    const full = state.cafe.items.length >= CAFE_MAX_OWNED;
+    const noFunds = cost !== null && state.coins < cost;
+    const unavailable = locked || cost === null || full || noFunds;
+    const status = locked ? `باز شدن در سطح ${formatFa(entry.unlockLevel)}` : cost === null ? 'تعداد کامل شده' : full ? `انبار پر است · سقف ${formatFa(CAFE_MAX_OWNED)}` : noFunds ? `سکه کم داری · ${formatCashHud(cost)} لازم است` : `🪙 ${formatCashHud(cost)} سکه`;
+    const art = cafeEquipmentArt(entry, { instanceId: `catalog-${entry.id}`, level: 1 });
+    return `<article class="cafe-product-card ${locked ? 'locked' : ''}"><div class="cafe-product-art kind-${entry.kind}">${art}<small>★ ${formatFa(entry.prestige)}</small></div><div class="cafe-product-copy"><b>${entry.name}</b><p>${entry.description}</p><small>${owned.length ? `موجودی: ${formatFa(owned.length)} از ${formatFa(entry.maxOwned)}` : `بازشدن: سطح ${formatFa(entry.unlockLevel)}`}</small></div><div class="cafe-product-actions"><strong class="${noFunds ? 'is-unaffordable' : ''}">${status}</strong><button type="button" class="cafe-buy-coin" data-action="cafe-buy" data-sku="${entry.id}" ${unavailable ? 'disabled' : ''}>${locked ? 'قفل' : cost === null ? 'تکمیل' : noFunds ? 'سکه کم داری' : 'خرید با سکه'}</button><button type="button" class="cafe-buy-cash" disabled aria-disabled="true" title="درگاه پرداخت هنوز به بازی متصل نشده است.">خرید ریالی · به‌زودی</button></div></article>`;
+  }).join('');
+  root.hidden = cafePanel !== 'shop';
+  root.innerHTML = `<header class="cafe-panel-heading"><div><span class="eyebrow">فروشگاه شعبه</span><h3>تجهیزات و دکور کافه</h3><p>${category.description}</p></div><button type="button" class="cafe-panel-close" data-action="cafe-close-panel" aria-label="بستن فروشگاه">×</button></header><nav class="cafe-category-tabs" aria-label="دسته‌بندی تجهیزات">${tabs}</nav><div class="cafe-products-grid">${cards}</div><p class="cafe-payment-note">🪙 خرید با سکه در همین نسخه فعال است. پرداخت ریالی پس از اتصال امن درگاه و تأیید خرید سمت سرور فعال خواهد شد؛ فعلاً هیچ پرداخت واقعی انجام نمی‌شود.</p>`;
+}
+
+function renderCafeInventory() {
+  const root = $('#cafe-inventory-panel');
+  if (!root) return;
+  const stored = state.cafe.items.filter((item) => !item.placed);
+  const cards = stored.map((item) => {
+    const def = getCafeDefinition(item.sku);
+    if (!def) return '';
+    return `<article class="cafe-inventory-card"><span>${def.icon}</span><div><b>${def.name}</b><small>سطح ${formatFa(item.level)} · آمادهٔ چیدمان</small></div><button type="button" data-action="cafe-place-item" data-cafe-id="${item.instanceId}">قرار دادن در سالن</button></article>`;
+  }).join('');
+  root.hidden = cafePanel !== 'inventory';
+  root.innerHTML = `<header class="cafe-panel-heading"><div><span class="eyebrow">وسایل خریداری‌شده</span><h3>انبار مغازه</h3><p>${formatFa(stored.length)} وسیله هنوز در سالن چیده نشده.</p></div><button type="button" class="cafe-panel-close" data-action="cafe-close-panel" aria-label="بستن انبار">×</button></header>${stored.length ? `<div class="cafe-inventory-list">${cards}</div>` : '<div class="cafe-empty-state"><span>📦</span><b>انبارت خالیه</b><small>وقتی وسیله‌ای بخری ولی فضای سالن پر باشه، اینجا قرار می‌گیره.</small></div>'}`;
+}
+
+function renderCafePage() {
+  if (!$('#page-cafe')) return;
+  const score = getCafeDecorationScore(state);
+  const rating = getCafeRating(score);
+  const placed = state.cafe.items.filter((item) => item.placed).length;
+  const stored = state.cafe.items.length - placed;
+  const values = {
+    '#cafe-room-name': state.cafeName || 'غذامذا',
+    '#cafe-room-placed': `${formatFa(placed)} / ${formatFa(CAFE_MAX_PLACED)}`,
+    '#cafe-inventory-count': `${formatFa(stored)} وسیله`,
+    '#cafe-rating-title': rating.title,
+    '#cafe-rating-score': `${formatFa(score)} امتیاز دکور`,
+    '#cafe-decoration-score': formatFa(score),
+  };
+  for (const [selector, value] of Object.entries(values)) { const node = $(selector); if (node) node.textContent = value; }
+  renderCafeObjects();
+  renderCafeStore();
+  renderCafeInventory();
+}
+
+function renderCafeItemDetails(instanceId) {
+  const item = getCafeItem(state, instanceId);
+  const def = item && getCafeDefinition(item.sku);
+  if (!item || !def) return;
+  const upgradeCost = cafeUpgradeCost(state, instanceId);
+  const nextLevel = upgradeCost === null ? '' : `<div class="cafe-detail-upgrade"><span>ارتقا به سطح ${formatFa(item.level + 1)}</span><b>🪙 ${formatCashHud(upgradeCost)}</b></div>`;
+  const footer = `${upgradeCost === null ? '<button class="secondary-btn" data-action="close">بستن</button>' : `<button class="primary-btn" data-action="cafe-upgrade" data-cafe-id="${item.instanceId}" ${state.coins < upgradeCost ? 'disabled' : ''}>ارتقا · ${formatCashHud(upgradeCost)} سکه</button>`}<button class="secondary-btn" data-action="cafe-store-item" data-cafe-id="${item.instanceId}">انتقال به انبار</button>`;
+  openModal(def.name, `<div class="cafe-item-detail"><div class="cafe-item-detail-art">${cafeEquipmentArt(def, item)}</div><div class="cafe-item-detail-copy"><b>${def.name}</b><p>${def.description}</p><span>سطح فعلی: ${formatFa(item.level)} از ${formatFa(def.maxLevel)}</span><span>امتیاز دکور: ${formatFa(def.prestige * item.level)}</span></div></div>${nextLevel || '<p class="cafe-max-level-note">این وسیله به بالاترین سطح ارتقا رسیده.</p>'}<small class="cafe-detail-footnote">ارتقا فقط روی ظاهر و امتیاز دکور این شعبه اثر دارد و امتیاز رقابتی جدول برترین‌ها را افزایش نمی‌دهد.</small>`, { action: 'cafe-item', footer });
+}
+
 function renderBoard() {
   const board = $('#board');
   board.style.gridTemplateColumns = `repeat(${COLS}, minmax(0, 1fr))`;
@@ -1358,6 +1514,7 @@ function rerenderCurrentModal() {
     case 'season': renderSeason(); break;
     case 'settings': renderSettings(); break;
     case 'market': renderMarket(); break;
+
     default: break;
   }
 }
@@ -1392,6 +1549,7 @@ function runAction(action, target) {
   switch (action) {
     case 'close': if (currentModal === 'player-name') break; if (currentModal === 'merge-batch') pendingMergeBatch = null; if (currentModal === 'tutorial') { clearTutorialHighlight(); saveState(); closeModal(); } else closeModal(); break;
     case 'home': if (currentModal) closeModal(); setMainPage('home'); break;
+    case 'cafe': if (currentModal) closeModal(); cafePanel = 'none'; cafeEditing = false; setMainPage('cafe'); break;
     case 'board': if (currentModal) closeModal(); setMainPage('board'); break;
     case 'workshop': if (currentModal) closeModal(); setMainPage('workshop'); break;
     case 'more': if (currentModal) closeModal(); setMainPage('more'); break;
@@ -1516,6 +1674,45 @@ function runAction(action, target) {
     case 'daily': renderDaily(); break;
     case 'event': renderEvent(); break;
     case 'market': renderMarket(); break;
+    case 'cafe-edit-toggle': cafeEditing = !cafeEditing; cafeSelectedId = null; renderCafePage(); toast(cafeEditing ? 'حالت چیدمان فعاله؛ وسایل رو بکش و در جای دلخواه رها کن.' : 'چیدمان کافه ذخیره شد.', 'gold'); break;
+    case 'cafe-open-store': cafePanel = 'shop'; renderCafePage(); break;
+    case 'cafe-open-inventory': cafePanel = 'inventory'; renderCafePage(); break;
+    case 'cafe-close-panel': cafePanel = 'none'; renderCafePage(); break;
+    case 'cafe-category': cafeCategory = CAFE_CATEGORIES.some((entry) => entry.id === target.dataset.category) ? target.dataset.category : 'furniture'; renderCafePage(); break;
+    case 'cafe-buy': {
+      const result = purchaseCafeItem(state, target.dataset.sku);
+      if (!result.ok) { playTone('fail'); toast(result.reason === 'funds' ? `برای خرید ${formatCashHud(result.cost)} سکه کم داری.` : result.reason === 'level' ? `این وسیله در سطح ${formatFa(result.requiredLevel)} باز می‌شه.` : result.reason === 'owned-limit' ? 'از این مدل به حداکثر تعداد مجاز رسیدی.' : 'خرید انجام نشد.'); }
+      else { cafeEditing = false; cafeSelectedId = result.item.instanceId; cafePanel = 'shop'; playTone('reward'); toast(result.stored ? 'خرید انجام شد؛ وسیله در انبار مغازه قرار گرفت.' : 'خرید انجام شد و وسیله به کافه اضافه شد!', 'gold'); saveState(); renderHud(); renderCafePage(); }
+      break;
+    }
+    case 'cafe-select': {
+      if (Date.now() < cafeSuppressClickUntil) break;
+      const entry = getCafeItem(state, target.dataset.cafeId);
+      if (!entry) break;
+      cafeSelectedId = entry.instanceId;
+      if (cafeEditing) { renderCafePage(); toast('برای جابه‌جایی، وسیله رو نگه دار و بکش. برای جزئیات، حالت چیدمان رو خاموش کن.'); }
+      else renderCafeItemDetails(entry.instanceId);
+      break;
+    }
+    case 'cafe-upgrade': {
+      const result = upgradeCafeItem(state, target.dataset.cafeId);
+      if (!result.ok) toast(result.reason === 'funds' ? `برای ارتقا ${formatCashHud(result.cost)} سکه لازم داری.` : 'این وسیله دیگه قابل ارتقا نیست.');
+      else { playTone('reward'); saveState(); renderHud(); renderCafePage(); renderCafeItemDetails(result.item.instanceId); toast('تجهیزات کافه ارتقا پیدا کرد.', 'gold'); }
+      break;
+    }
+    case 'cafe-store-item': {
+      const result = storeCafeItem(state, target.dataset.cafeId);
+      if (result.ok) { cafeSelectedId = null; cafeEditing = false; cafePanel = 'inventory'; saveState(); renderHud(); renderCafePage(); toast('وسیله به انبار مغازه منتقل شد.'); }
+      break;
+    }
+    case 'cafe-place-item': {
+      const result = placeCafeItem(state, target.dataset.cafeId);
+      if (!result.ok) toast(result.reason === 'room-full' ? 'فضای چیدمان پره؛ اول یک وسیله رو به انبار منتقل کن.' : 'امکان قراردادن وسیله وجود نداره.');
+      else { cafeSelectedId = result.item.instanceId; saveState(); renderHud(); renderCafePage(); toast('وسیله در کافه قرار گرفت.', 'gold'); }
+      break;
+    }
+    case 'cafe-visitor': openModal('بازدید از کافه‌ها', '<div class="cafe-future-note"><span>🌐</span><b>ویترین آنلاین کافه‌ها</b><p>ساختار نمایش عمومی چیدمان کافه در این نسخه آماده‌سازی شده؛ جست‌وجوی بازیکن‌ها و بازدید آنلاین بعد از راه‌اندازی سرویس عمومی و کنترل‌های حریم خصوصی فعال می‌شه.</p><small>در حال حاضر کافهٔ تو فقط روی همین دستگاه ذخیره می‌شه.</small></div>', { action: 'cafe-visitor', footer: '<button class="primary-btn full-btn" data-action="close">متوجه شدم</button>' }); break;
+
     case 'season': renderSeason(); break;
     case 'achievements': renderAchievements(); break;
     case 'spawn': {
@@ -1758,6 +1955,16 @@ function pointerMidpoint(a, b) { return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2
 document.addEventListener('pointerdown', (event) => {
   ensureAudio(); resumeGameAudio();
   if (!state.settings.silent && state.settings.music > 0) startMusic();
+  const cafeObject = event.target.closest?.('.cafe-object');
+  if (cafeObject && cafeEditing) {
+    const scene = $('#cafe-scene');
+    const rect = scene?.getBoundingClientRect?.();
+    if (rect?.width > 0 && rect?.height > 0) {
+      cafePointerGesture = { pointerId: event.pointerId, id: cafeObject.dataset.cafeId, rect, element: cafeObject, startX: event.clientX, startY: event.clientY, moved: false };
+      try { cafeObject.setPointerCapture?.(event.pointerId); } catch { /* Pointer capture is optional in embedded WebViews. */ }
+      return;
+    }
+  }
   const viewport = event.target.closest('.board-viewport');
   if (!viewport) return;
   activeBoardPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
@@ -1778,6 +1985,21 @@ document.addEventListener('pointerdown', (event) => {
   }
 });
 document.addEventListener('pointermove', (event) => {
+  if (cafePointerGesture?.pointerId === event.pointerId) {
+    const gesture = cafePointerGesture;
+    const dx = event.clientX - gesture.startX;
+    const dy = event.clientY - gesture.startY;
+    if (!gesture.moved && Math.hypot(dx, dy) > 6) gesture.moved = true;
+    if (gesture.moved) {
+      const x = Math.min(92, Math.max(8, ((event.clientX - gesture.rect.left) / gesture.rect.width) * 100));
+      const y = Math.min(88, Math.max(30, ((event.clientY - gesture.rect.top) / gesture.rect.height) * 100));
+      gesture.element.classList.add('is-dragging');
+      gesture.element.style.left = `${x}%`;
+      gesture.element.style.top = `${y}%`;
+      if (event.cancelable) event.preventDefault();
+    }
+    return;
+  }
   if (activeBoardPointers.has(event.pointerId)) activeBoardPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
   if (pinchGesture && activeBoardPointers.size >= 2) {
     const points = [...activeBoardPointers.values()].slice(0, 2);
@@ -1802,6 +2024,25 @@ document.addEventListener('pointermove', (event) => {
   }
 });
 document.addEventListener('pointerup', (event) => {
+  if (cafePointerGesture?.pointerId === event.pointerId) {
+    const gesture = cafePointerGesture;
+    cafePointerGesture = null;
+    if (gesture.moved) {
+      const x = ((event.clientX - gesture.rect.left) / gesture.rect.width) * 100;
+      const y = ((event.clientY - gesture.rect.top) / gesture.rect.height) * 100;
+      const result = moveCafeItem(state, gesture.id, x, y);
+      cafeSuppressClickUntil = Date.now() + 500;
+      if (result.ok) {
+        saveState(); renderHud(); renderCafePage();
+        toast('جای وسیله ذخیره شد.', 'gold');
+      } else {
+        renderCafePage();
+        toast(result.reason === 'occupied' ? 'این جایگاه با وسیلهٔ دیگری تداخل دارد؛ یک محل خالی انتخاب کن.' : 'امکان جابه‌جایی این وسیله وجود ندارد.');
+      }
+      if (event.cancelable) event.preventDefault();
+    }
+    return;
+  }
   activeBoardPointers.delete(event.pointerId);
   if (pinchGesture) {
     if (activeBoardPointers.size < 2) pinchGesture = null;
@@ -1818,6 +2059,7 @@ document.addEventListener('pointerup', (event) => {
   else if (!gesture.moved) handleBoardTap(gesture.from);
 });
 document.addEventListener('pointercancel', () => {
+  if (cafePointerGesture) { cafePointerGesture = null; renderCafePage(); }
   pointerGesture = null;
   pinchGesture = null;
   activeBoardPointers.clear();
@@ -1876,6 +2118,7 @@ function tick() {
 function handleBack() {
   if (currentModal === 'player-name' && !playerName()) return;
   if (currentModal) closeModal();
+  else if (currentMainPage === 'cafe') { cafeEditing = false; cafePanel = 'none'; setMainPage('home'); }
   else if (selectedBoardIndex !== null) { selectedBoardIndex = null; renderBoard(); }
 }
 window.addEventListener('keydown', (event) => {
@@ -1885,7 +2128,7 @@ window.addEventListener('keydown', (event) => {
   else if (event.key === 'Backspace' && !isEditingText) { event.preventDefault(); handleBack(); }
 });
 window.addEventListener('gameback', handleBack);
-window.__ghazamazaCanHandleBack = () => Boolean(currentModal) || selectedBoardIndex !== null;
+window.__ghazamazaCanHandleBack = () => Boolean(currentModal) || selectedBoardIndex !== null || currentMainPage === 'cafe';
 window.addEventListener('beforeunload', saveState);
 window.__ghazamazaScheduleNotification = scheduleReturnNotification;
 window.addEventListener('pagehide', pauseGameAudio);
