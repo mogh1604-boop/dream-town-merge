@@ -5,7 +5,7 @@ import {
   createInitialCafeState, normalizeCafeState, getCafeItem, getCafeDefinition,
   cafePurchaseCost, cafeUpgradeCost, purchaseCafeItem, upgradeCafeItem,
   moveCafeItem, storeCafeItem, placeCafeItem, getCafeDecorationScore,
-  getCafeRating, getCafeShowcaseSnapshot,
+  getCafeRating, getCafeShowcaseSnapshot, getCafeOperationalBonus,
 } from '../cafe.mjs';
 import { createInitialState, normalizeState, SAVE_VERSION } from '../game.mjs';
 
@@ -19,7 +19,7 @@ test('catalog is a structured long-term progression set with unique IDs and eigh
     assert.ok(CAFE_CATEGORIES.some((category) => category.id === item.category));
     assert.ok(item.baseCost > 0);
     assert.ok(item.unlockLevel >= 1);
-    assert.equal(item.maxLevel, 3);
+    assert.equal(item.maxLevel, 5);
     assert.ok(item.description.length > 10);
   }
 });
@@ -99,8 +99,9 @@ test('catalog unlock level and per-item ownership cap are enforced', () => {
   assert.ok(CAFE_MAX_OWNED >= CAFE_CATALOG.length);
 });
 
-test('upgrades have a deterministic coin cost, increment one level and stop at level three', () => {
+test('upgrades have a deterministic coin cost, increment one level and stop at level five', () => {
   const state = createInitialState();
+  state.coins = 100_000_000;
   const item = state.cafe.items.find((entry) => entry.sku === 'counter-basic');
   const beforeCoins = state.coins;
   const firstCost = cafeUpgradeCost(state, item.instanceId);
@@ -111,6 +112,8 @@ test('upgrades have a deterministic coin cost, increment one level and stop at l
   assert.equal(state.coins, beforeCoins - firstCost);
   assert.ok(cafeUpgradeCost(state, item.instanceId) > firstCost);
   assert.equal(upgradeCafeItem(state, item.instanceId).item.level, 3);
+  assert.equal(upgradeCafeItem(state, item.instanceId).item.level, 4);
+  assert.equal(upgradeCafeItem(state, item.instanceId).item.level, 5);
   assert.equal(cafeUpgradeCost(state, item.instanceId), null);
   assert.equal(upgradeCafeItem(state, item.instanceId).ok, false);
 });
@@ -209,4 +212,47 @@ test('cafe equipment rendering supports distinct level tiers and scene-first tra
   assert.match(css, /\.cafe-object\.level-3/);
   assert.match(css, /scene-first café equipment presentation/);
   assert.match(html, /assets\/cafe\/interior\.webp/);
+});
+
+
+test('five upgrade tiers have strictly rising costs and preserve old saved levels', () => {
+  const state = createInitialState();
+  state.coins = 100_000_000;
+  const item = state.cafe.items.find((entry) => entry.sku === 'pendant-light');
+  const costs = [];
+  for (let tier = 1; tier < 5; tier += 1) {
+    costs.push(cafeUpgradeCost(state, item.instanceId));
+    const result = upgradeCafeItem(state, item.instanceId);
+    assert.equal(result.ok, true);
+    assert.equal(result.item.level, tier + 1);
+  }
+  assert.ok(costs.every((cost, index) => index === 0 || cost > costs[index - 1]));
+  assert.equal(item.level, 5);
+  assert.equal(cafeUpgradeCost(state, item.instanceId), null);
+  assert.equal(upgradeCafeItem(state, item.instanceId).ok, false);
+  const restored = normalizeCafeState({ items: [{ instanceId: 'old-tier-item', sku: 'pendant-light', level: 3, x: 50, y: 60, placed: true }] });
+  assert.equal(restored.items[0].level, 3);
+});
+
+test('café equipment is rendered in independent readable zone grids, never over the room photograph', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const app = await readFile(new URL('../app.mjs', import.meta.url), 'utf8');
+  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const css = await readFile(new URL('../styles.css', import.meta.url), 'utf8');
+  assert.match(app, /cafe-zone-group/);
+  assert.match(app, /cafe-equipment-card/);
+  assert.match(html, /id="cafe-scene-objects" aria-label="تجهیزات فعال کافه"/);
+  assert.match(css, /\.cafe-equipment-grid\s*\{/);
+  assert.match(css, /\.cafe-room-objects\s*\{\s*position:static/);
+});
+
+
+test('active café equipment adds a small capped coin-only order bonus without affecting ranked score', () => {
+  const state = createInitialState();
+  const base = getCafeOperationalBonus(state);
+  assert.equal(base, 0);
+  for (const item of state.cafe.items) item.level = 5;
+  assert.ok(getCafeOperationalBonus(state) > base && getCafeOperationalBonus(state) <= 0.08);
+  const snapshot = getCafeShowcaseSnapshot(state);
+  assert.ok(!('leaderboardPoints' in snapshot));
 });

@@ -94,7 +94,7 @@ const rows = [
 ];
 
 export const CAFE_CATALOG = Object.freeze(rows.map(([id, category, name, kind, icon, baseCost, unlockLevel, prestige, maxOwned, description]) => Object.freeze({
-  id, category, name, kind, icon, baseCost, unlockLevel, prestige, maxOwned, description, maxLevel: 3,
+  id, category, name, kind, icon, baseCost, unlockLevel, prestige, maxOwned, description, maxLevel: 5,
   billingSku: `ghazamaza.cafe.${id}`,
 })));
 const CATALOG_BY_ID = new Map(CAFE_CATALOG.map((item) => [item.id, item]));
@@ -187,7 +187,7 @@ export function cafeUpgradeCost(state, instanceId) {
   const entry = getCafeItem(state, instanceId);
   const def = entry && CATALOG_BY_ID.get(entry.sku);
   if (!entry || !def || entry.level >= def.maxLevel) return null;
-  return Math.ceil(def.baseCost * (0.5 + (entry.level - 1) * 0.45) / 1_000) * 1_000;
+  return Math.ceil(def.baseCost * (0.55 * Math.pow(entry.level, 1.65)) / 1_000) * 1_000;
 }
 
 function nextFreePosition(items) {
@@ -261,6 +261,16 @@ export function placeCafeItem(state, instanceId) {
   Object.assign(item, position, { placed: true });
   state.cafe.layoutRevision += 1;
   return { ok: true, item: clone(item) };
+}
+
+/** Small, capped service-quality bonus for coin rewards from completed orders. */
+export function getCafeOperationalBonus(state) {
+  const weights = { coffee: 1, kitchen: 1.2, cold: 1, bakery: 1.1, service: 1, furniture: 0.4, decor: 0.2, lighting: 0.3 };
+  const points = (state?.cafe?.items || []).filter((item) => item.placed).reduce((sum, item) => {
+    const def = CATALOG_BY_ID.get(item.sku);
+    return sum + (weights[def?.category] || 0) * Math.max(0, clamp(Number(item.level) || 1, 1, 5) - 1);
+  }, 0);
+  return Math.min(0.08, points * 0.003);
 }
 
 export function getCafeDecorationScore(state) {

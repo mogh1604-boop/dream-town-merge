@@ -297,6 +297,21 @@ test('order delivery consumes required item and grants currency and XP', () => {
   assert.equal(state.orders.length, 3);
 });
 
+test('upgraded café equipment increases order coin rewards without changing XP or ranked events', () => {
+  const basic = emptyState();
+  const upgraded = emptyState();
+  basic.board[0] = { id: 'needed-basic', chain: 'wood', level: 3 };
+  upgraded.board[0] = { id: 'needed-upgraded', chain: 'wood', level: 3 };
+  upgraded.cafe.items.find((item) => item.sku === 'espresso-compact').level = 5;
+  const basicResult = fulfillOrder(basic, basic.orders[0].id);
+  const upgradedResult = fulfillOrder(upgraded, upgraded.orders[0].id);
+  assert.equal(basicResult.ok, true);
+  assert.equal(upgradedResult.ok, true);
+  assert.ok(upgradedResult.reward.coins > basicResult.reward.coins);
+  assert.equal(upgradedResult.reward.xp, basicResult.reward.xp);
+  assert.equal(upgraded.ordersDone, basic.ordersDone);
+});
+
 test('orders can consume exact quantities from both board and warehouse', () => {
   const state = emptyState();
   state.inventory.push({ id: 'inbox', chain: 'wood', level: 2 });

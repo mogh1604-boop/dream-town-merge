@@ -8,7 +8,7 @@ import {
   generatorUpgradeCost, upgradeGenerator, createCourierOrder, findMergePairs,
 } from './game.js';
 import {
-  CAFE_CATEGORIES, CAFE_CATALOG, CAFE_MAX_OWNED, CAFE_MAX_PLACED, getCafeDefinition, getCafeItem, cafePurchaseCost, cafeUpgradeCost,
+  CAFE_CATEGORIES, CAFE_CATALOG, CAFE_MAX_OWNED, CAFE_MAX_PLACED, getCafeDefinition, getCafeItem, cafePurchaseCost, cafeUpgradeCost, getCafeOperationalBonus,
   purchaseCafeItem, upgradeCafeItem, moveCafeItem, storeCafeItem, placeCafeItem,
   getCafeDecorationScore, getCafeRating,
 } from './cafe.js';
@@ -16,7 +16,7 @@ import { isOnlineConfigured, cleanPlayerHandle, isValidPlayerHandle, checkPlayer
 
 const SAVE_KEY = 'dreamtown-merge-save-v2';
 const LEGACY_SAVE_KEY = 'dreamtown-merge-save-v1';
-const APP_VERSION = '3.3.1';
+const APP_VERSION = '3.4.0';
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 let state = loadState();
@@ -530,8 +530,10 @@ function cafeEquipmentArt(def, item) {
     sculpture: `<path d="M50 14Q73 25 61 45L75 65H25L39 45Q27 25 50 14Z" fill="#c9a46c"/><path d="M32 70H68" stroke="#6f5540" stroke-width="6" stroke-linecap="round"/>`,
     proofer: `<rect x="24" y="15" width="52" height="58" rx="6" fill="#9aa99d"/><rect x="31" y="22" width="38" height="39" rx="3" fill="#40564a"/><circle cx="40" cy="67" r="2.5" fill="#e8cb8c"/><circle cx="60" cy="67" r="2.5" fill="#e8cb8c"/>`,
   }[def.kind] || `<rect x="22" y="19" width="56" height="52" rx="10" fill="url(#${safeId}-metal)"/><text x="50" y="53" text-anchor="middle" font-size="26">${def.icon}</text>`;
-  const premiumDetails = item.level >= 3
-    ? '<path d="M18 18H82M22 22V68M78 22V68" stroke="#e7c77f" stroke-width="2.5" stroke-linecap="round" opacity=".9"/><path d="M50 4L54 11L62 12L56 18L58 26L50 22L42 26L44 18L38 12L46 11Z" fill="#f1d58f" stroke="#9c7744" stroke-width="1"/>'
+  const premiumDetails = item.level >= 4
+    ? '<path d="M14 16H86M18 20V72M82 20V72" stroke="#f1d58f" stroke-width="3" stroke-linecap="round" opacity=".95"/><path d="M50 3L55 12L65 13L58 21L60 31L50 26L40 31L42 21L35 13L45 12Z" fill="#f7dfa1" stroke="#9c7744" stroke-width="1"/><circle cx="50" cy="45" r="3" fill="#fff2c7"/>'
+    : item.level === 3
+      ? '<path d="M18 18H82M22 22V68M78 22V68" stroke="#e7c77f" stroke-width="2.5" stroke-linecap="round" opacity=".9"/><path d="M50 4L54 11L62 12L56 18L58 26L50 22L42 26L44 18L38 12L46 11Z" fill="#f1d58f" stroke="#9c7744" stroke-width="1"/>'
     : item.level === 2
       ? '<path d="M23 27H77M23 68H77" stroke="#d9bd80" stroke-width="2" stroke-linecap="round" opacity=".85"/>'
       : '';
@@ -542,22 +544,32 @@ function renderCafeObjects() {
   const root = $('#cafe-scene-objects');
   if (!root) return;
   const placed = (state.cafe?.items || []).filter((item) => item.placed);
-  root.innerHTML = placed.map((item) => {
-    const def = getCafeDefinition(item.sku);
-    if (!def) return '';
-    const selected = cafeSelectedId === item.instanceId;
-    return `<button type="button" class="cafe-object kind-${def.kind} level-${item.level} ${selected ? 'selected' : ''} ${cafeEditing ? 'is-editable' : ''}" data-action="cafe-select" data-cafe-id="${escapeHtml(item.instanceId)}" style="left:${item.x}%;top:${item.y}%;z-index:${Math.round(item.y)};" aria-label="${escapeHtml(def.name)}، سطح ${formatFa(item.level)}" title="${escapeHtml(def.name)}"><span class="cafe-object-art">${cafeEquipmentArt(def, item)}</span><span class="cafe-object-level">سطح ${formatFa(item.level)}</span><span class="cafe-object-name">${escapeHtml(def.name)}</span></button>`;
+  const groups = CAFE_CATEGORIES.map((category) => {
+    const items = placed.filter((item) => getCafeDefinition(item.sku)?.category === category.id);
+    if (!items.length) return '';
+    const cards = items.map((item) => {
+      const def = getCafeDefinition(item.sku);
+      if (!def) return '';
+      const selected = cafeSelectedId === item.instanceId;
+      const nextCost = cafeUpgradeCost(state, item.instanceId);
+      return `<button type="button" class="cafe-equipment-card level-${item.level} ${selected ? 'selected' : ''}" data-action="cafe-select" data-cafe-id="${escapeHtml(item.instanceId)}" aria-label="${escapeHtml(def.name)}، سطح ${formatFa(item.level)}، مشاهده جزئیات">
+        <span class="cafe-equipment-art">${cafeEquipmentArt(def, item)}</span>
+        <span class="cafe-equipment-copy"><b>${escapeHtml(def.name)}</b><small>سطح ${formatFa(item.level)} از ${formatFa(def.maxLevel)}</small><span class="cafe-level-track"><i style="width:${Math.round(item.level / def.maxLevel * 100)}%"></i></span></span>
+        <span class="cafe-equipment-action">${nextCost === null ? 'تکمیل' : `ارتقا · ${formatCashHud(nextCost)}`}</span>
+      </button>`;
+    }).join('');
+    return `<section class="cafe-zone-group" aria-label="${category.name}"><header><span class="cafe-zone-icon">${category.icon}</span><div><b>${category.name}</b><small>${formatFa(items.length)} وسیله فعال در این بخش</small></div><span class="cafe-zone-count">${formatFa(items.length)}</span></header><div class="cafe-equipment-grid">${cards}</div></section>`;
   }).join('');
+  root.innerHTML = groups || `<div class="cafe-empty-state"><span>🏡</span><b>کافه هنوز تجهیز نشده</b><small>از فروشگاه اولین وسیله‌ات را انتخاب کن.</small></div>`;
   const empty = $('#cafe-scene-empty');
   if (empty) empty.hidden = placed.length > 0;
   const grid = $('#cafe-room-grid');
-  if (grid) grid.hidden = !cafeEditing;
+  if (grid) grid.hidden = true;
   const editButton = $('#cafe-edit-button');
-  if (editButton) { editButton.classList.toggle('active', cafeEditing); const label = editButton.querySelector?.('b'); if (label) label.textContent = cafeEditing ? 'پایان چیدمان' : 'چیدمان وسایل'; }
+  if (editButton) editButton.hidden = true;
   const hint = $('#cafe-layout-hint');
-  if (hint) hint.textContent = cafeEditing ? 'وسیله رو با انگشت نگه دار، به جای دلخواه ببر و رها کن؛ تغییرات خودکار ذخیره می‌شن.' : 'روی هر دستگاه یا وسیله بزن تا جزئیات، هزینهٔ ارتقا و امکان قراردادن آن را ببینی.';
+  if (hint) hint.textContent = 'هر بخش کافه تجهیزات مستقل دارد؛ وسیله را انتخاب کن تا ارتقا، ارزش دکور و جزئیات آن را ببینی.';
 }
-
 function renderCafeStore() {
   const root = $('#cafe-store-panel');
   if (!root) return;
@@ -604,6 +616,7 @@ function renderCafePage() {
     '#cafe-rating-title': rating.title,
     '#cafe-rating-score': `${formatFa(score)} امتیاز دکور`,
     '#cafe-decoration-score': formatFa(score),
+    '#cafe-operational-bonus': `+${formatFa(Math.round(getCafeOperationalBonus(state) * 100))}٪`,
   };
   for (const [selector, value] of Object.entries(values)) { const node = $(selector); if (node) node.textContent = value; }
   renderCafeObjects();

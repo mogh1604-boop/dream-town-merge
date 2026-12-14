@@ -330,7 +330,7 @@ test('merge assistant is collapsible, searchable, shows a recipe and offers one 
   assert.equal(manifest.background_color, '#101513');
   assert.match(app, /findMergePairs\(state, target.chain, level\)/);
   assert.match(app, /data-action=\"merge-pair\"/);
-  assert.match(app, /const APP_VERSION = '3\.3\.1'/);
+  assert.match(app, /const APP_VERSION = '3\.4\.0'/);
 
   clickAction('merge-assistant-toggle');
   assert.equal(nodes.get('#merge-assistant-panel').hidden, false);
@@ -554,8 +554,8 @@ test('Android app uses immersive full-screen and PWA requests fullscreen display
   assert.match(androidManifest, /android:windowSoftInputMode="adjustResize"/);
   assert.match(java, /onWindowFocusChanged/);
   assert.equal(manifest.display, 'fullscreen');
-  assert.match(gradle, /versionCode 27/);
-  assert.match(gradle, /versionName '3\.3\.1'/);
+  assert.match(gradle, /versionCode 28/);
+  assert.match(gradle, /versionName '3\.4\.0'/);
   assert.match(gradle, /applicationId 'com\.dreamtown\.merge'/);
   assert.match(androidManifest, /android:label="غذامذا"/);
 });
@@ -655,7 +655,7 @@ test('region cards and build view use separate Iranian scene artwork per region'
 
 test('offline cache is versioned for 3.2.0 redesign and updated board assets', () => {
   const sw = readFileSync(join(root, 'sw.js'), 'utf8');
-  assert.match(sw, /ghazamaza-full-v331/);
+  assert.match(sw, /ghazamaza-full-v340/);
   assert.match(sw, /iranian-cafe-home\.webp/);
   assert.match(sw, /\$\{x\}-scene\.webp/);
   assert.match(sw, /assets\/items\/custom/);

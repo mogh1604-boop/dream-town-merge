@@ -1,4 +1,4 @@
-import { createInitialCafeState, normalizeCafeState } from './cafe.mjs';
+import { createInitialCafeState, normalizeCafeState, getCafeOperationalBonus } from './cafe.mjs';
 
 export const COLS = 7;
 export const START_ROWS = 6;
@@ -686,6 +686,8 @@ export function fulfillOrder(state, orderId) {
   if (activeCosmetic === 'lantern') paidReward.coins = Math.round(paidReward.coins * 1.03 / 100) * 100;
   if (activeCosmetic === 'turquoise') paidReward.xp = Math.round(paidReward.xp * 1.05);
   if (activeCosmetic === 'seasonal') { paidReward.coins = Math.round(paidReward.coins * 1.02 / 100) * 100; paidReward.xp += 1; }
+  const cafeBonusRate = getCafeOperationalBonus(state);
+  if (cafeBonusRate > 0) paidReward.coins = Math.round(paidReward.coins * (1 + cafeBonusRate) / 100) * 100;
   state.coins += paidReward.coins;
   state.stats.totalCoinsEarned += paidReward.coins;
   state.gems += paidReward.gems || 0;

@@ -128,21 +128,24 @@
           <div class="cafe-room-topline"><div><b id="cafe-room-name">غذامذا</b><small><span class="cafe-status-dot"></span> شعبهٔ اصلی · ذخیرهٔ خودکار</small></div><div class="cafe-room-count"><b id="cafe-room-placed">۱۰</b><small>جایگاه‌های پرشده</small></div></div>
           <div class="cafe-room-scene" id="cafe-scene">
             <img class="cafe-room-backdrop" src="assets/cafe/interior.webp" alt="نمای داخلی کافه غذامذا با فضای آزاد برای چیدمان تجهیزات" draggable="false" />
-            <div class="cafe-room-objects" id="cafe-scene-objects"></div>
-            <div class="cafe-scene-empty" id="cafe-scene-empty" hidden><span>🏡</span><b>سالن آمادهٔ چیدمانه</b><small>از فروشگاه یک وسیله انتخاب کن.</small></div>
-            <div class="cafe-room-grid" id="cafe-room-grid" hidden aria-hidden="true"></div>
-            <span class="cafe-scene-label">نمای داخلی کافه · برای جزئیات روی هر وسیله بزن</span>
+            <div class="cafe-scene-empty" id="cafe-scene-empty" hidden><span>🏡</span><b>کافه در انتظار تجهیزاته</b><small>از فروشگاه اولین وسیله‌ات را تهیه کن.</small></div>
+            <span class="cafe-scene-label">نمای کلی شعبه · تجهیزات در بخش‌های پایین مدیریت می‌شوند</span>
           </div>
+          <div class="cafe-room-objects" id="cafe-scene-objects" aria-label="تجهیزات فعال کافه"></div>
           <div class="cafe-room-actions">
-            <button type="button" class="cafe-layout-button" id="cafe-edit-button" data-action="cafe-edit-toggle"><span>↔</span><b>چیدمان وسایل</b><small>جابجایی با لمس و کشیدن</small></button>
-            <button type="button" class="cafe-store-button" data-action="cafe-open-store"><span>🛍️</span><b>فروشگاه تجهیزات</b><small>۷۴ مدل قابل خرید و ارتقا</small></button>
+            <button type="button" class="cafe-store-button" data-action="cafe-open-store"><span>🛍️</span><b>فروشگاه تجهیزات</b><small>۸ بخش تخصصی · ۷۴ مدل</small></button>
             <button type="button" class="cafe-inventory-button" data-action="cafe-open-inventory"><span>📦</span><b>انبار مغازه</b><small id="cafe-inventory-count">۰ وسیله</small></button>
+            <button type="button" class="cafe-layout-button" data-action="cafe-open-store"><span>＋</span><b>توسعه کافه</b><small>تجهیزات تازه بخر</small></button>
           </div>
           <p class="cafe-layout-hint" id="cafe-layout-hint">روی دستگاه یا وسیله بزن تا جزئیات، هزینهٔ ارتقا و امکان قراردادن آن را ببینی.</p>
         </section>
         <section class="cafe-progress-card">
-          <div><span class="cafe-progress-icon">🏅</span><div><b>اعتبار طراحی کافه</b><small>با خرید و چیدمان تجهیزات، امتیاز دکور بیشتری جمع کن.</small></div></div>
+          <div><span class="cafe-progress-icon">🏅</span><div><b>اعتبار طراحی کافه</b><small>با توسعه بخش‌های مختلف، اعتبار و هویت شعبه‌ات را بالا ببر.</small></div></div>
           <strong id="cafe-decoration-score">۰</strong>
+        </section>
+        <section class="cafe-progress-card cafe-service-card">
+          <div><span class="cafe-progress-icon">📈</span><div><b>کیفیت خدمات شعبه</b><small>ارتقای تجهیزات فعال، پاداش سکه سفارش‌ها را کمی افزایش می‌دهد؛ این امتیاز در رتبه‌بندی اثر ندارد.</small></div></div>
+          <strong id="cafe-operational-bonus">+۰٪</strong>
         </section>
         <section class="cafe-panel" id="cafe-store-panel" hidden aria-label="فروشگاه تجهیزات کافه"></section>
         <section class="cafe-panel" id="cafe-inventory-panel" hidden aria-label="انبار تجهیزات کافه"></section>
