@@ -1,0 +1,19 @@
+اصلاح نهایی غذامذا 3.2.1
+========================
+
+اصلاح:
+- رفع خطای تست UI در activeNav با بررسی وجود removeAttribute پیش از فراخوانی.
+- در مرورگر واقعی رفتار aria-current بدون تغییر می‌ماند؛ در mockهای تستی فاقد removeAttribute خطا رخ نمی‌دهد.
+
+محدودیت بسته:
+این فایل یک Web Source Overlay است و پروژه کامل Android نیست.
+فقط app.mjs را در ریشه مخزن کامل جایگزین می‌کند.
+پوشه android، تنظیمات Gradle، workflow، Supabase و فایل‌های دیگر مخزن فعلی را نگه دارید.
+
+تأیید در محیط بسته:
+- node --check app.mjs: موفق
+- node --test tests/*.test.mjs: 16 موفق، 0 ناموفق
+- ZIP integrity: باید با unzip -t بررسی شود.
+
+تست نهایی کامل باید در مخزن اصلی اجرا شود:
+bash scripts/verify-v321.sh
